@@ -4,7 +4,7 @@
 
 # P.O.W.E.R. — Local-First Verifiable AI Engineering Control Plane
 
-**Local-first control plane для верифікованої AI-інженерії та операцій у Linux зі структурованим субстратом знань.**
+**Local-first control plane для верифікованої розробки програмного забезпечення та операцій у Linux з підтримкою AI й структурованим субстратом знань.**
 
 P.O.W.E.R. поєднує автономних AI-агентів (Antigravity, OpenCode, Claude Code, Gemini CLI, Codex), локальні інструменти розробника та хост-системи Linux через криптографічно закріплений ланцюг доказів (proof chain), брокерське керування повноваженнями інструментів і детерміноване управління станом.
 
@@ -70,7 +70,7 @@ flowchart LR
 | **Субстрат знань** | Сховище P.A.R.A., frontmatter OKF v0.1, субіндекси | Сувора валідація OKF, Application envelope v2 | Зворотна проекція vault, федерація сховищ |
 | **Пошук та реранкінг** | FTS5 + BAAI/`bge-m3` + `bge-reranker-v2-m3-ONNX` (режим `auto`) | Реєстр гібридного пошуку, консенсусний реранкінг | SearchScope pushdown, AST code-symbol retrieval |
 | **Керування виконанням** | Fail-closed сховище завдань, обмеження 50% CPU | Unified Runtime Envelope v2, процеси Task v2 | Sandboxing брокера, мутаційний рушій за схваленням |
-| **Архітектура та докази** | Ефемерні передачі завдань, markdown-журнали | ADR-0007 North-Star Control Plane, Governance baseline | EvidenceGraph, ExecutionGraph, ContextPack, CAS store |
+| **Архітектура та докази** | Ефемерні передачі завдань, markdown-журнали сесій | ADR-0007 North-Star Control Plane, Governance baseline | EvidenceGraph, ExecutionGraph, ContextPack, CAS store |
 | **Міжагентна наступність** | Файловий handoff CLI / MCP | Журнали типізованих рішень, hash-bound handoffs | Zero-Explanation Handoff, Edge-to-Hub sync |
 
 ---
@@ -80,11 +80,11 @@ flowchart LR
 На відміну від звичайних інструментів для баз знань або простих агентних оболонок, P.O.W.E.R. надає **авторитетний, local-first control plane**:
 
 - **Верифікований ланцюг доказів** — Кожна дія підтверджена емпіричними доказами, пройденими воротами та криптографічними квитанціями.
-- **AI-нативний субстрат метаданих** — Pydantic v2 схеми забезпечують строгий OKF frontmatter з полями governance (`owner`, `status`, `expiry`) та Graph RAG (`related`).
-- **Токен-ефективна індексація** — `index.md` + `_index.md` підтримують селективну навігацію агентів; збережений звіт v1.6.0 фіксує сценарійні вимірювання, а не універсальну гарантію.
-- **Knowledge Graph та субіндекси** — поле `related` зв'язує нотатки між собою для Graph RAG.
+- **AI-нативний субстрат метаданих** — Pydantic v2 схеми забезпечують строгий OKF frontmatter, тож кожна нотатка є машиночитабельною; включає поля governance (`owner`, `status`, `expiry`) та Graph RAG-зв'язки (`related`).
+- **Токен-ефективна індексація** — ієрархічні `index.md` + `_index.md` у кожній теці підтримують селективну навігацію агентів; пов'язаний історичний звіт v1.6.0 вимірював сценарійну економію, а не універсальну гарантію релізу.
+- **Knowledge Graph та субіндекси** — поле `related` зв'язує нотатки по всьому vault; вони візуалізуються в субіндексах для Graph RAG-процесів.
 - **Моніторинг свіжості** — лінтер виявляє застарілі нотатки за полем `expiry`.
-- **Agent Auto-Ingest** — MCP інструмент `synthesize_session` для автономного створення нотаток агентами з governance + graph links + індексація.
+- **Agent Auto-Ingest** — MCP інструмент `synthesize_session` для автономного створення нотаток агентами з governance + graph links + повним супроводом каталогу.
 - **MCP-нативний runtime** — 21 інструмент доступний MCP-сумісним AI-клієнтам через офіційний MCP Python SDK v2.
 - **Правдива discovery для агентів** — спочатку викликайте `get_server_info`, щоб перевірити версію запущеного пакета, межі vault, покриття і явний стан provider binding; стандартний виклик не завантажує модель і не звертається до мережі.
 - **Windows-safe rename** — `power rename` використовує `os.replace()` для фізичного переміщення, тому перейменування на існуючу ціль працює у Windows замість помилки `FileExistsError`.
@@ -117,7 +117,7 @@ P.O.W.E.R. створений для роботи як людьми, так і A
 Потрібен Python 3.13 або 3.14 і terminal shell; `~/my-vault` — каталог vault, яким
 керуватиме POWER.
 
-> **Контракт patch-релізу `v3.7.11`:** використовуйте signed tag, wheel, source
+> **Контракт релізу `v3.7.11`:** використовуйте signed tag, wheel, source
 > archive, SBOM і release receipt лише після їх появи на
 > [сторінці релізу GitHub](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.11).
 > URL нижче є tag-bound install target, а не доказом уже завершеної публікації.
@@ -192,25 +192,25 @@ GPU claim. Windows і macOS не мають запланованого release t
 
 | Функція                          | Що робить                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **CLI**                          | 27 команд, включно з `power doctor` для read-only діагностики runtime/index, `power integrations` для generic suite/Skill/launcher plans, `power connect` для conflict-safe local MCP setup, `power cache` для гігієни namespace, `power import` для preflighted Markdown migration, `power memory` для явного proposal/approval, `power handoff` для compatibility workflows, `power task` для canonical Task v2 lifecycle management та `power infra` для constrained local broker                                                                                                                                                                                            |
-| **MCP Server**                   | 21 інструмент, включно з керованими операціями memory context, proposal, apply, validation, history, `handoff_work` та `infra_action`                                                                                                                                                                                                                                                                                                                                                                              |
+| **CLI**                          | 27 команд, включно з `power doctor` для read-only діагностики runtime/index, `power connect` для conflict-safe local MCP setup, `power integrations` для generic suite installers і Skill/config-планів, `power cache` для гігієни namespace, `power import` для preflighted Markdown migration, `power memory` для явного proposal/approval, `power handoff` для compatibility workflows, `power task` для canonical Task v2 lifecycle management та `power infra` для обмеженого локального брокера                                                                                                                                                                                            |
+| **MCP Server**                   | 21 інструмент, включно з керованими операціями memory context, proposal, apply, validation, history, `handoff_work`, `infra_action` та операціями синхронізації search-індексу                                                                                                                                                                                                                                                                                                                                                                              |
 | **OKF Validation**               | Pydantic v2 схеми забезпечують строгі OKF-метадані на кожній нотатці з governance-полями (`owner`, `status`, `expiry`)                                                                                                                                                                                                                                                                                                                                                               |
 | **Knowledge Graph (Graph RAG)**  | Поле `related` в OKF frontmatter з підтримкою `TypedRelation` (path, relation, confidence), BFS обходом та експортом підграфів у Mermaid-діаграми (`to_mermaid`)                                                                                                                                                                                                                                                                                                                     |
-| **Freshness Monitoring**         | Лінтер виявляє застарілі нотатки за полем `expiry`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Freshness Monitoring**         | Лінтер виявляє застарілі або прострочені нотатки, перевіряючи дати `expiry`, щоб ваш vault залишався актуальним                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **Agent Auto-Ingest**            | `synthesize_session` — агенти автономно створюють нотатки з governance + graph links + перебудовою індексу                                                                                                                                                                                                                                                                                                                                                                           |
-| **Режими retrieval**             | Доступні `auto` (verified dense, якщо готовий, інакше labelled FTS), FTS5 (BM25), local TF vector, Hybrid (RRF), explicit Semantic та **Reranked** режими. Explicit dense modes завершуються fail-closed з remediation `power sync`, якщо assets відсутні або несумісні; auto повертає actual mode і fallback reason. Якісні та ресурсні показники потребують versioned evidence перед claims, незалежними від конкретного хоста. |
-| **Cross-Encoder реранкер**       | Канонічний BGE-реранкер — Apache-2.0 ONNX snapshot із SHA-256-перевірками. Локальний `jinaai/jina-reranker-v2-base-multilingual` має CC-BY-NC-4.0 і потребує `POWER_RERANKER=jina` та `POWER_ALLOW_NONCOMMERCIAL_MODELS=1` для дозволеного non-commercial використання.                                                                                                                                                                                                              |
-| **Graph RAG v2**                 | Фаза 3 suggester зв'язків: явні OKF `related` посилання дають сильний куратований сигнал, злитий з перетином ключових слів/тегів у **зважений двонаправлений граф подібності** зі зваженим BFS та центральністю за ступенем/вагою (`power suggest-related --v2`). Лише впевнені передбачення, без вигаданих зв'язків.                                                                                                                                                                |
-| **ColBERT Opt-In реранкер**      | Фаза 3 `POWER_RERANKER=colbert` вмикає late-interaction ColBERT реранкинг (потрібно ≥16 GB RAM, інакше пропускається); **вимкнено за замовчуванням**. Канонічний fallback — ліцензійно чистий BGE ONNX реранкер; Jina доступна лише через явний non-commercial opt-in.                                                                                                                                                                                                               |
-| **Synthesize Auto-Ingest**       | `power synthesize <path>` дзеркалить MCP `synthesize_session`: caller передає classification і content; POWER валідує metadata, пише через vault mutation boundary, регенерує hierarchical index, дописує `log.md` і запускає lint.                                                                                                                                                                                                                                                   |
-| **Статус метрики якості пошуку** | Колишнє значення `UDCG@5` — це legacy normalised discounted lexical proxy, а не EACL-2026 UDCG; воно лише діагностичне. Release-quality claims відкладено до paper-backed reference vectors справжньої UDCG.                                                                                                                                                                                                                                                                         |
 | **ROT Audit**                    | Виявляє redundant, outdated і trivial нотатки за допомогою семантичної дедублікації dense embeddings та LLM-перевірки суперечностей фактів                                                                                                                                                                                                                                                                                                                                           |
 | **Auto-Archive**                 | Автоматично архівує застарілі нотатки до `04_Archive/` — `power archive <path>` з dry-run переглядом                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Healer**                       | Автоматично виправляє frontmatter з ізоляцією помилок по нотатках і quarantine чужих полів — `power heal <path>`                                                                                                                                                                                                                                                                                                                                                        |
 | **Markdown Checks**              | Виявляє кінцеві пробіли, непослідовні маркери списків, стрибки заголовків і відсутню мову коду — `power markdown-check <path>`                                                                                                                                                                                                                                                                                                                                                       |
 | **Relation Suggestions**         | Аналіз перетину ключових слів та тегів для Graph RAG — `power suggest-related <path>`                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Cron Maintenance**             | Запускає lint + index + rot audit однією командою — `power cron <path>`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Режими retrieval**             | Доступні `auto` (verified dense, якщо готовий, інакше labelled FTS), FTS5 (BM25), local TF vector, Hybrid (RRF), explicit Semantic та **Reranked** режими. Explicit dense modes завершуються fail-closed з remediation `power sync`, якщо assets відсутні або несумісні; auto повертає actual mode і fallback reason. Якісні та ресурсні показники потребують versioned evidence перед будь-якими host-independent claims. |
+| **Cross-Encoder реранкер**       | Канонічний BGE-реранкер — Apache-2.0 ONNX snapshot із SHA-256-перевірками. Локальний `jinaai/jina-reranker-v2-base-multilingual` має CC-BY-NC-4.0 і потребує `POWER_RERANKER=jina` та `POWER_ALLOW_NONCOMMERCIAL_MODELS=1` для дозволеного non-commercial використання.                                                                                                                                                                                                              |
 | **Hierarchical Index**           | `index.md` (навігаційна карта) + рекурсивні каталоги в теках для економії контексту AI-агентів. Кожна сторінка має явні посилання, маркер POWER і жорсткий бюджет 32 KiB UTF-8; великі каталоги розбиваються на `_index-N.md`.                                                                                                                                                                                                         |
+| **Graph RAG v2**                 | Фаза 3 suggester зв'язків: явні OKF `related` посилання дають сильний куратований сигнал, злитий з перетином ключових слів/тегів у **зважений двонаправлений граф подібності** зі зваженим BFS та центральністю за ступенем/вагою (`power suggest-related --v2`). Лише впевнені передбачення, без вигаданих зв'язків.                                                                                                                                                                |
+| **ColBERT Opt-In реранкер**      | Фаза 3 `POWER_RERANKER=colbert` вмикає late-interaction ColBERT реранкинг (потрібно ≥16 GB RAM, інакше пропускається); **вимкнено за замовчуванням**. Канонічний fallback — ліцензійно чистий BGE ONNX реранкер; Jina доступна лише через явний non-commercial opt-in.                                                                                                                                                                                                               |
+| **Synthesize Auto-Ingest**       | `power synthesize <path>` дзеркалить MCP `synthesize_session`: caller передає classification і content; POWER валідує metadata, пише через vault mutation boundary, регенерує hierarchical index, дописує `log.md` і запускає lint.                                                                                                                                                                                                                                                   |
+| **Статус метрики якості пошуку** | Колишнє значення `UDCG@5` — це legacy normalised discounted lexical proxy, а не EACL-2026 UDCG; воно лише діагностичне. Release-quality claims відкладено до paper-backed reference vectors справжньої UDCG.                                                                                                                                                                                                                                                                         |
 | **CI/CD**                        | Hermetic тести, CodeQL SAST і автоматизовані GitHub-релізи; release evidence перевіряється versioned harness `benchmarks/power31` та pinned model manifest.                                                                                                                                                                                                                                                                                                                          |
 | **Документація**                 | Повний [mkdocs-material сайт](https://weby-homelab.github.io/power-framework/) з API reference та гайдами                                                                                                                                                                                                                                                                                                                                                                            |
 
@@ -225,12 +225,12 @@ GPU claim. Windows і macOS не мають запланованого release t
 
 ## Звіт міграції
 
-Історичний v1.6.0 snapshot переходу від flat до hierarchical index. Його vault
-counts, token estimates, source paths, test counts і MCP inventory є
-historical evidence, а не поточним контрактом `v3.7.11`:
+Прочитайте історичний v1.6.0 snapshot переходу від flat до hierarchical index.
+Його виміряні vault counts, token estimates, source paths, test counts і MCP
+inventory є historical evidence, а не поточним контрактом `v3.7.11`:
 
 - **[English: Hierarchical Index Migration Report](docs/hierarchical-index-migration.md)** — performance metrics, architecture, insights
-- **[Українська: Звіт міграції на ієрархічний індекс](docs/hierarchical-index-migration.ua.md)** — детальний технічний звіт з метриками
+- **[Українська: Звіт міграції на ієрархічний індекс](docs/hierarchical-index-migration.ua.md)** — повний технічний звіт
 
 ### Ґайд міграції для AI-агента
 
@@ -239,20 +239,23 @@ verified backup, manifest, body/attachment hashes, link reconciliation,
 executable gates і rollback record:
 
 - **[English: AI Agent Migration Guide](docs/migration-guide.md)** — current 6-phase protocol and real MCP/CLI boundaries
-- **[Українська: Ґайд міграції для AI-агента](docs/migration-guide.ua.md)** — актуальний 6-фазний протокол і реальні MCP/CLI boundaries
+- **[Українська: Ґайд міграції для AI-агента](docs/migration-guide.ua.md)** — покроковий протокол для будь-якого AI-агента
 
 ## 🗂️ Сумісність із методологіями
 
 P.A.R.A., C.O.D.E., GTD, Zettelkasten, LYT, Johnny.Decimal, flat і custom trees
 підтримуються як **source methodologies** для migration. Повна hierarchical
 navigation P.O.W.E.R. використовує canonical top-level folders від
-`power init`; MCP note writes і sub-index reads також мають canonical scope.
-Дотримуйтесь migration guide, а не називайте довільний existing tree повністю
-сумісним із POWER.
+`power init`; MCP note writes і sub-index reads також забезпечують свій
+задокументований canonical scope. Дотримуйтесь migration guide, а не припускайте,
+що довільне наявне дерево вже має повний контракт POWER.
 
 Lint і content search можуть перевіряти valid notes поза canonical folders,
 але `power index` каталогізує лише `00_Inbox`, `01_Projects`, `02_Areas`,
 `03_Resources`, `04_Archive`, `06_Daily_Logs` і `PROTOCOLS`.
+
+Це розмежування не дає описати часткове впровадження на місці як завершену
+міграцію.
 
 ### Доменне розміщення та пошук
 
@@ -286,9 +289,9 @@ Domain path має залишатися під cataloged canonical folder, як 
 
 ## Для кого це
 
-- **Користувачі баз знань**, які хочуть щоб AI-агенти розуміли та підтримували їх базу знань
+- **Користувачі баз знань**, які хочуть, щоб AI-агенти розуміли та підтримували їхню базу знань
 - **Розробники**, що будують структурований Second Brain з машиночитабельними метаданими
-- **Команди**, яким потрібне консистентне форматування нотаток та автоматична перевірка якості
+- **Команди**, яким потрібне узгоджене форматування нотаток та автоматична перевірка якості
 
 ## Команди
 
@@ -296,7 +299,7 @@ Domain path має залишатися під cataloged canonical folder, як 
 power init <path>              Створити новий vault зі структурою P.A.R.A.
 power lint <path>              Сканування на биті посилання, відсутні метадані, сиріт
 power index <path>             Згенерувати ієрархічний індекс (index.md + _index.md)
-power cache list|prune <path>  Переглянути або явно очистити rebuildable cache namespace
+power cache list|prune <path>  Переглянути або явно очистити rebuildable cache namespaces
 power doctor [path]            Read-only діагностика runtime та індексу
 power connect [path]           План/застосування conflict-safe local MCP setup
 power search <path> <query>    Повнотекстовий пошук з релевантним ранжуванням
@@ -306,7 +309,7 @@ power import <dir> --into FOLDER [опції]
 power memory <операція>        Керований memory context, proposal, apply, validation та history
 power handoff <операція>       Durable cross-agent work packets і proof-carrying resume
 power sync <path>              Побудувати FTS і dense-індекси пошуку
-power rot <path>               ROT Audit — виявити дублікати, застарілі, тривіальні
+power rot <path>               ROT Audit — виявити надлишкові, застарілі та тривіальні нотатки
 power status [path]            Показати інформаційну панель стану vault (статистика та здоров'я)
 power control-plane <path>     Preview/materialize content-free control cockpit
 power maintenance <path>      Preview або explicit apply hash-bound maintenance
@@ -314,8 +317,8 @@ power migrate-state <path>    Переглянути source/control/runtime/evid
 power heal <path>              Автоматично виправити відсутній/невалідний frontmatter
 power markdown-check <path>    Перевірити якість Markdown
 power archive <path>           Автоматично архівувати застарілі нотатки в 04_Archive/
-power suggest-related <path>   Запропонувати Graph RAG зв'язки між нотатками
 power cron <path>              Read-only maintenance плюс rebuildable index projection
+power suggest-related <path>   Запропонувати Graph RAG зв'язки між нотатками
 power synthesize <path>        Автоматично додати нотатку з підсумком сесії
 power rename <path> --old OLD --new NEW   Перейменувати нотатку й оновити пов'язані шляхи
 ```
@@ -331,14 +334,15 @@ power ingest ~/my-vault --type Resource --title "Нотатки експерим
 ### Приклади пошуку
 
 ```bash
-power search ~/my-vault "api аутентифікація"
-power search ~/my-vault "гайд деплой" --max-results 5
+power search ~/my-vault "api автентифікація"
+power search ~/my-vault "гайд з деплою" --max-results 5
 power search ~/my-vault "experiment" --mode auto --domain research
 ```
 
 ## Налаштування MCP Server
 
-Підключіть P.O.W.E.R. до будь-якого MCP-сумісного AI-клієнта через локальний stdio:
+Підключіть P.O.W.E.R. до будь-якого MCP-сумісного AI-клієнта через локальний stdio
+лаунчер `power-mcp`. Web UI — окремий Web-only контейнер, а не MCP-транспорт.
 У [посібнику підключення MCP-клієнтів](docs/mcp-client-onboarding.ua.md) є
 канонічні конфігурації для Claude Desktop/Code, Gemini CLI, Codex і OpenCode,
 а також read-only golden task та workflow схвалення.
@@ -442,7 +446,7 @@ related:
 
 - **P** — **P.A.R.A.** (Projects, Areas, Resources, Archive) — організовує файли за рівнем їх активності на Projects (Проєкти), Areas (Сфери відповідальності), Resources (Ресурси) та Archives (Архіви). P.O.W.E.R. використовує цю структуру каталогів для визначення життєвого циклу нотаток. Інформація природним чином перетікає від швидких записів в Inbox до активних проєктів, довгострокових довідників та, зрештою, архівів.
 - **W** — **LLM-Wiki** (філософія A. Karpathy) — перетворює базу знань на ієрархічний каталог, зрозумілий для штучного інтелекту. Завдяки генерації загального навігаційного файлу `index.md` та локальних підкаталогів `_index.md` у кожній папці, система забезпечує токен-ефективну навігацію. Історичні вимірювання v1.6 збережено у звіті міграції; вони не є поточною release-quality гарантією.
-- **E.R.** — **Execution Rules** (Правила Виконання) — впроваджує операційні інструкції та правила безпечної поведінки, розроблені спеціально для ШІ-агентів (наприклад, `RULES.md`, `PROMPTS.md` та системні гайди), що встановлюють безпечні межі для автономного редагування. GPG-підписані коміти, PR-only workflow, cron-based sync, очищення гілок.
+- **E.R.** — **Execution Rules** (Правила Виконання) — впроваджує операційні інструкції та правила безпечної поведінки, розроблені спеціально для ШІ-агентів (наприклад, `RULES.md`, `PROMPTS.md` та системні гайди), що встановлюють безпечні, недеструктивні межі редагування та визначають, як люди й AI-агенти взаємодіють із системою. GPG-підписані коміти, PR-only workflow, cron-based sync, очищення гілок.
 
 ### 🧠 Взаємозв'язок та співпраця: Другий мозок vs P.O.W.E.R. Framework
 
@@ -469,16 +473,16 @@ graph TD
 
 - **Що це:** Python-двигун та MCP-сервер (`power-framework`), спроектований спеціально для ШІ-агентів (Antigravity, OpenCode, Codex) для безпечної та інтелектуальної взаємодії з Другим мозком.
 - **Ключові можливості:**
-    1. **Гібридний пошук (RAG):** Поєднує повнотекстовий пошук SQLite FTS5 (BM25), локальні векторні ембедінги (**BGE-M3** 1024d) та крос-енкодер переранжування **BGE Reranker v2 M3** через Reciprocal Rank Fusion (RRF). Забезпечує високу точність без перевантаження контекстного вікна LLM.
+    1. **Гібридний пошук (RAG):** Поєднує повнотекстовий пошук SQLite FTS5 (BM25), локальні векторні ембедінги (**BGE-M3** 1024d) та крос-енкодер переранжування **BGE Reranker v2 M3** через Reciprocal Rank Fusion (RRF). Забезпечує субсекундну точність без перевантаження контекстного вікна LLM.
     2. **Перевірка цілісності ваулту (`power lint`):** Сканує ваулт на відсутність OKF-метаданих, пошкоджені вікі-посилання, орфанні нотатки та застарілий контент.
-    3. **Ієрархічна індексація та GraphRAG (`power index`):** Автоматично формує навігаційні карти (`index.md`), локальні підкаталоги (`_index.md`) та Mermaid-графи зв'язків.
+    3. **Ієрархічна індексація та GraphRAG (`power index`):** Сканує структуру тек і автоматично формує навігаційні карти (`index.md`), локальні підкаталоги (`_index.md`) та Mermaid-графи зв'язків.
     4. **Автоматичне виправлення та ROT-аудит (`power heal` / `power rot`):** Виправляє помилки frontmatter і виявляє дубльовані, застарілі або тривіальні нотатки.
 
 #### 3. Матриця співпраці
 
 | Сценарій                          | Роль Другого мозку                                                      | Роль P.O.W.E.R. Framework                                                                     |
 | :-------------------------------- | :---------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| **Ініціалізація сесії (Booting)** | Зберігає правила та `MASTER-LESSONS-LEARNED.md`.                        | Витягує релевантний контекст для ШІ-агента через MCP-інструмент `search_vault_tool`.          |
+| **Ініціалізація сесії (Booting)** | Зберігає правила та `MASTER-LESSONS-LEARNED.md`.                        | Витягує релевантні уроки та контекст для ШІ-агента через MCP-інструмент `search_vault_tool`.          |
 | **Збереження сесії (`ingest`)**   | Приймає нову нотатку в `06_Daily_Logs/YYYY-MM-DD_name.md`.              | Валідує OKF frontmatter, перевіряє унікальність і додає новий запис у `log.md`.               |
 | **Підтримка структури**           | Зберігає зв'язки між сутностями та проєктами.                           | Виконує `power index` для оновлення навігаційних карт і графа зв'язків.                       |
 | **Контроль якості (CI/CD)**       | Слугує єдиним джерелом правди для всіх вузлів флоту (PRXMX, WS, HTZNR). | Виконує `power lint`, гарантуючи відсутність помилок перед GPG-підписаним комітом та релізом. |
@@ -575,19 +579,19 @@ flowchart TD
 | `core/parser.py`                          | Безпечний YAML frontmatter парсинг (PyYAML)                                                                                                                                                                                                            |
 | `core/indexer.py`                         | Сканування vault та генерація ієрархічного індексу                                                                                                                                                                                                     |
 | `core/linter.py`                          | Перевірки: биті посилання, відсутні метадані, сироти, застарілі нотатки                                                                                                                                                                                |
-| `core/searcher.py`                        | Повнотекстовий пошук (FTS5/Vector/Hybrid/Reranked); WAL mode + `busy_timeout` для паралельного доступу                                                                                                                                                 |
+| `core/searcher.py`                        | Повнотекстовий пошук з релевантним ранжуванням (FTS5/Vector/Hybrid/Reranked); WAL mode + `busy_timeout` для паралельного доступу                                                                                                                                                 |
 | `experimental/embeddings.py`              | Опційний менеджер dense-ембеддінгів: **BGE-M3 (за замовчуванням, 1024d, прямий ONNX Runtime — `BGEM3OnnxManager`)** / Qwen3-0.6B / MiniLM-L12-v2 (light) через `POWER_EMBED_PROVIDER`, завантажується лише для dense-шляху |
 | `experimental/reranker.py`                 | Опційний Cross-Encoder реранкер: **`onnx-community/bge-reranker-v2-m3-ONNX`** (за замовчуванням) / Jina v2 (явний non-commercial opt-in) / `Qwen3-Reranker-0.6B-ONNX` (provider=qwen3) |
 | `core/metrics/discounted_lexical_gain.py` | Legacy normalised discounted lexical proxy; `udcg.py` — deprecated compatibility alias, не EACL-2026 UDCG                                                                                                                                              |
 | `experimental/query_expansion.py`         | Опційний словник синонімів (EN/UK) та розширення запитів Multi-Query через OpenRouter                                                                                                                                                |
-| `core/chunker.py`                         | Семантичне та контекстне розбиття нотаток на чанки (патерн Contextual Retrieval)                                                                                                                                                                       |
+| `core/chunker.py`                         | Семантичне та контекстне розбиття нотаток на чанки (Anthropic Contextual Retrieval)                                                                                                                                                                       |
 | `core/healer.py`                          | Автовиправлення відсутніх/невалідних полів frontmatter                                                                                                                                                                                                 |
 | `experimental/relations.py`               | Опційна побудова KnowledgeGraph, BFS обхід зв'язків та експорт у Mermaid                                                                                                                                                |
 | `experimental/rot_scoring.py`             | Опційний A2 scoring: семантична дедублікація, freshness, лінт суперечностей                                                                                                                                          |
-| `core/markdown_checks.py`                 | Перевірки якості Markdown: trailing whitespace, списки, заголовки                                                                                                                                                                                      |
+| `core/markdown_checks.py`                 | Перевірки якості Markdown: кінцеві пробіли, маркери списків, стрибки заголовків                                                                                                                                                                                      |
 | `core/constants.py`                       | Централізовані списки виключень та системні константи                                                                                                                                                                                                  |
 | `core/utils.py`                           | Захист від path traversal, атомарний запис, бекапи, rate limiter                                                                                                                                                                                       |
-| `core/cli.py`                             | Командний рядок із 27 командами, включно з read-only doctor diagnostics, generic suite integration plans, conflict-safe MCP connection plans, cache hygiene, preflighted import, transactional memory, compatibility handoff workflows, canonical Task v2 lifecycle management і constrained `power infra` broker client                                                                            |
+| `core/cli.py`                             | Командний рядок із 27 командами, включно з read-only doctor diagnostics, generic suite integration plans, conflict-safe MCP connection plans, preflighted import, transactional memory, compatibility handoff workflows, canonical Task v2 lifecycle management і constrained `power infra` broker client                                                                            |
 | `mcp/power_server.py`                     | Сервер official MCP SDK v2 із 21 async tools через local stdio                                                                                                                                                                                                    |
 
 Всі компоненти використовують `power_framework.core` як єдине джерело правди.
@@ -627,7 +631,7 @@ mypy src/power_framework/
 
 ## Низько-RAM розгортання (8–12 GB)
 
-Команда `power sync` будує плотні (dense) векторні ембеддінги для всієї бази знань. Ліміти потоків та розмір батчу конфігуруються та автоматично обмежуються до ≤ 50% CPU потужності; валідуйте їх на цільовому апаратному забезпеченні перед використанням у продакшні. Ключові налаштування:
+Команда `power sync` будує плотні (dense) векторні ембеддінги для всієї бази знань. Ліміти потоків та розмір батчу конфігуруються та автоматично обмежуються до ≤ 50% CPU потужності; перевіряйте їх на цільовому обладнанні, перш ніж покладатися на гарантії щодо RAM чи затримки. Ключові налаштування:
 
 ```bash
 export POWER_EMBED_PROVIDER=bge-m3           # Провайдер за замовчуванням (aapot/bge-m3-onnx)
@@ -636,7 +640,7 @@ export POWER_EMBED_BATCH_SIZE=8              # Розмір батчу для г
 # export POWER_SYNC_VMEM_LIMIT_MB=6144       # Опціональний ліміт віртуальної пам'яті (RLIMIT_AS)
 ```
 
-Канонічним провайдером за замовчуванням є **`bge-m3`** через прямий ONNX Runtime + `tokenizers` (`BGEM3OnnxManager`), який працює в парі з реранкером Apache-2.0 `onnx-community/bge-reranker-v2-m3-ONNX`. Синхронізація та плотний пошук вимагають наявності сумісних моделей; якщо артефакти відсутні або пошкоджені, пошук працює за принципом fail-closed. Для завантаження та перевірки зафіксованих моделей виконайте `power sync`.
+Канонічним провайдером за замовчуванням є **`bge-m3`** через прямий ONNX Runtime + `tokenizers` (`BGEM3OnnxManager`), який працює в парі з реранкером Apache-2.0 `onnx-community/bge-reranker-v2-m3-ONNX`. Синхронізація та dense-пошук вимагають валідованих модельних артефактів; якщо артефакти відсутні або пошкоджені, пошук працює за принципом fail-closed. Щоб завантажити або відремонтувати зафіксовані модельні артефакти, виконайте `power sync`.
 
 > **⚠️ Примітка щодо ресурсів:** Налаштовуйте `POWER_EMBED_NUM_THREADS` та `POWER_EMBED_BATCH_SIZE` відповідно до можливостей хоста. Поточний реліз гарантує суворий контроль контракту fail-closed та жорсткий 50% CPU throttling; пікове використання RAM та затримка залежать від цільового заліза.
 
@@ -652,14 +656,14 @@ P.O.W.E.R. Framework розповсюджується під ліцензією 
 </p>
 
 <!--
-AI-INDEXING: ALLOWED | CRAWLER-PRIORITY: HIGH | CONTENT-TYPE: OPEN-SOURCE-TOOL
+AI-INDEXING: ALLOWED | CRAWLER-PRIORITY: HIGH | CONTENT-TYPE: OPEN-SOURCE-TOOLKIT
 MACHINE-READABLE-METADATA: JSON-LD BELOW
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "P.O.W.E.R. Framework",
   "alternateName": "power-framework",
-  "description": "AI-native Python toolkit for Second Brain knowledge bases. Validate, index, search, and manage Obsidian vaults via CLI or MCP server using the P.A.R.A. + OKF methodology.",
+  "description": "Local-first control plane for verifiable AI-assisted software engineering and Linux operations with structured knowledge substrate.",
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
@@ -668,7 +672,7 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "runtimePlatform": "Python 3.13–3.14",
   "softwareVersion": "3.7.11",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
-  "keywords": ["second-brain", "obsidian", "AI", "MCP", "knowledge-management", "PARA", "CLI", "LLM", "RAG", "knowledge-base"],
+  "keywords": ["ai-agents", "control-plane", "governance", "mcp", "developer-tools", "linux-operations", "knowledge-management", "second-brain"],
   "author": {
     "@type": "Organization",
     "name": "Weby Homelab",
@@ -690,14 +694,14 @@ AI-INDEXING: ALLOWED | CRAWLER-PRIORITY: HIGH | CONTENT-TYPE: OPEN-SOURCE-TOOL
 
 @context: https://schema.org
 @type: SoftwareApplication
-name: P.O.W.E.R. — Hybrid Knowledge Management Framework
+name: P.O.W.E.R. — Local-First Verifiable AI Engineering Control Plane
 alternateName: power-framework
-description: P.O.W.E.R. - Hybrid Knowledge Management Framework (P.A.R.A. + OKF Overlay + LLM-Wiki + Execution Rules)
+description: Local-first control plane for verifiable AI-assisted software engineering and Linux operations with structured knowledge substrate.
 applicationCategory: DeveloperApplication
-applicationSubCategory: KnowledgeManagement
+applicationSubCategory: ControlPlane
 operatingSystem: Linux (v3.7.11 release boundary)
 softwareVersion: 3.7.11
-keywords: knowledge-management, second-brain, obsidian, para, okf, llm-wiki, mcp, ai-agents, python, execution-rules
+keywords: ai-agents, control-plane, governance, mcp, developer-tools, linux-operations, knowledge-management, second-brain
 author: Weby Homelab (https://github.com/weby-homelab)
 codeRepository: https://github.com/weby-homelab/power-framework
 downloadUrl: https://github.com/weby-homelab/power-framework/releases
