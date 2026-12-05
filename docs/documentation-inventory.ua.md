@@ -11,8 +11,8 @@
 
 | Документ | Призначення | Перевірений стан |
 | --- | --- | --- |
-| `README.md` | Англійський огляд і маршрути для агента | Вирівняно з 3.7.11 release |
-| `README.ua.md` | Український огляд і маршрути для агента | Вирівняно з англійським описом |
+| `README.md` | Англійський огляд і маршрути для агента | Маршрути Start here; посилання на latest release і changelog замість фіксованої версії |
+| `README.ua.md` | Український огляд і маршрути для агента | Семантично паритетний з `README.md` (робоче дерево 3.8) |
 | `docs/getting-started.md` | Чисте встановлення на POSIX | Повний acceptance gate |
 | `docs/getting-started.ua.md` | Українська чиста установка | Семантично паритетна з 3.7.11 release |
 | `docs/windows-11-installation.md` | Windows 11 25H2 / PowerShell | Повна окрема процедура |
@@ -48,7 +48,7 @@
 
 - Старий MCP-інвентар замінено на фактичні `21` інструментів; CLI
   задокументовано як `27` top-level команд.
-- До surface додано `power integrations` для unified native, Skill і launcher plans.
+- До surface додано `power integrations` для unified native, Skill і config plans.
 - `reranked` більше не називається стандартним режимом: код використовує `auto`,
   а reranking вмикається явно.
 - Видалено небезпечне оновлення через destructive reset, непереносний `/tmp`,
@@ -60,6 +60,17 @@
   всіх посилань або відновлення тексту через LLM. Додано manifest/hash reconciliation,
   вкладення, неоднозначні посилання, rollback і заборону автоматичного cutover.
 - Приватний roadmap іншої бази знань вилучено з публічної навігації MkDocs.
+- `README.ua.md` повторно вирівняно з англійським описом після ребейзлайну
+  ідентичності 3.8: відновлено межу «Web UI не є MCP-транспортом», параграф про
+  часткове впровадження, порядок таблиці функцій і machine-readable JSON-LD.
+- 2026-12-05: після переписування `README.md` на `main` український опис
+  синхронізовано повторно: новий hero, блок `Start here`, видалені матриця
+  функцій, контракт `v3.7.11` і розділ тестових звітів, швидкий старт замінено
+  посиланням на `docs/quick-start-linux.md`, оновлено `Migrate an existing
+  vault`, OpenCode-конфігурацію, low-RAM контракт і JSON-LD без
+  `softwareVersion`/release-boundary. Це також знімає три зауваження CodeRabbit:
+  per-folder indexing claim, `sub-second` і розмежування fail-closed dense проти
+  `auto` fallback.
 
 ## Межі перевірки
 
