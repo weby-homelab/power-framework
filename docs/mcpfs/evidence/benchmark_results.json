@@ -1,0 +1,176 @@
+{
+  "comparison": {
+    "discovery_plus_skill_vs_matched_readonly_pct": 26.67,
+    "discovery_reduction_vs_full_20_tools_pct": 88.29,
+    "discovery_reduction_vs_matched_readonly_10_tools_pct": 71.98,
+    "document_read_cat_warm_p50_delta_vs_readonly_ms": 17.998,
+    "document_read_inproc_warm_p50_delta_vs_readonly_ms": 12.86,
+    "memory_search_warm_p50_delta_vs_readonly_ms": 5.53,
+    "server_rss_delta_vs_readonly_kib": 19736,
+    "startup_overhead_vs_readonly_ms": 323.225
+  },
+  "generated_at": "2026-12-05T23:49:14.298252+00:00",
+  "mcpfs_bridge": {
+    "backend_rss_kib": 89324,
+    "client_subproc_cpu_time_s": 0.5959,
+    "combined_unshared_sum_rss_kib": 103180,
+    "discovery_ms": 16.587,
+    "discovery_tokens": {
+      "chars_div_4": 621,
+      "utf8_bytes": 2481,
+      "whitespace_words": 256
+    },
+    "errors": 0,
+    "fuse_pid_rss_kib": 13856,
+    "mcp_tool_call_count": 50,
+    "policy_profile": "readonly",
+    "scenarios": {
+      "document_read_cat_subproc": {
+        "cold_ms": 19.534,
+        "warm_mean_ms": 19.371,
+        "warm_p50_ms": 19.402,
+        "warm_p95_ms": 19.811
+      },
+      "document_read_inproc": {
+        "cold_ms": 14.659,
+        "warm_mean_ms": 14.273,
+        "warm_p50_ms": 14.264,
+        "warm_p95_ms": 14.621
+      },
+      "memory_search": {
+        "cold_ms": 15.002,
+        "warm_mean_ms": 17.985,
+        "warm_p50_ms": 17.709,
+        "warm_p95_ms": 19.754
+      },
+      "parallel_4_workers_total_ms": 42.642,
+      "project_context": {
+        "cold_ms": 19.302,
+        "warm_mean_ms": 19.4,
+        "warm_p50_ms": 19.412,
+        "warm_p95_ms": 20.18
+      },
+      "skill_read_cat_subproc": {
+        "cold_ms": 19.558,
+        "warm_mean_ms": 18.528,
+        "warm_p50_ms": 18.369,
+        "warm_p95_ms": 19.608
+      },
+      "task_status_cat_subproc": {
+        "cold_ms": 18.517,
+        "warm_mean_ms": 18.498,
+        "warm_p50_ms": 18.555,
+        "warm_p95_ms": 19.099
+      }
+    },
+    "server_cpu_time_s": 1.78,
+    "skill_prompt_tokens_disclosed": {
+      "chars_div_4": 1004,
+      "utf8_bytes": 4030,
+      "whitespace_words": 499
+    },
+    "startup_ms": 823.734,
+    "success_rate": 1.0,
+    "tool_count_exposed": 10,
+    "total_calls": 146,
+    "transport": "power_mcpfs_fuse3_bridge"
+  },
+  "methodology": {
+    "cache_and_threading_note": "mcp==2.2.0 ReadResourceResult emits ttlMs=0 (disabling mcpfs-vfs 30s resource cache), while FUSE kernel entry/attr TTL=1s remains active; native handoff_work uses run_blocking() (10ms polling floor), whereas read_sub_index and mcpfs read_scoped_resource run directly.",
+    "cold_iterations": 1,
+    "isolated_vaults_per_arm": true,
+    "offline_mode": true,
+    "parallel_workers": 4,
+    "rss_note": "combined_unshared_sum_rss_kib sums VmHWM across fuse and python backend without deduplicating shared libc pages.",
+    "token_estimation": "Deterministic approximation: ceil(len(text)/4) and UTF-8 bytes; not billing tokens.",
+    "vault_notes_per_arm": 12,
+    "warm_iterations": 20,
+    "warmup_discarded": 2
+  },
+  "native_mcp_full": {
+    "discovery_ms": 3.408,
+    "discovery_tokens": {
+      "chars_div_4": 5304,
+      "utf8_bytes": 21220,
+      "whitespace_words": 2001
+    },
+    "errors": 0,
+    "mcp_request_count": 97,
+    "policy_profile": "unrestricted_native",
+    "scenarios": {
+      "document_read": {
+        "cold_ms": 1.504,
+        "warm_mean_ms": 0.794,
+        "warm_p50_ms": 0.751,
+        "warm_p95_ms": 0.995
+      },
+      "memory_search": {
+        "cold_ms": 37.558,
+        "warm_mean_ms": 12.541,
+        "warm_p50_ms": 12.464,
+        "warm_p95_ms": 13.24
+      },
+      "parallel_4_workers_total_ms": 36.623,
+      "project_context": {
+        "cold_ms": 12.993,
+        "warm_mean_ms": 12.8,
+        "warm_p50_ms": 12.582,
+        "warm_p95_ms": 14.001
+      },
+      "task_status": {
+        "cold_ms": 13.514,
+        "warm_mean_ms": 15.237,
+        "warm_p50_ms": 15.249,
+        "warm_p95_ms": 15.515
+      }
+    },
+    "server_cpu_time_s": 1.1,
+    "server_peak_rss_kib": 83492,
+    "startup_ms": 537.629,
+    "success_rate": 1.0,
+    "tool_count_exposed": 20,
+    "total_calls": 97,
+    "transport": "native_power_mcp_stdio_full"
+  },
+  "native_mcp_readonly": {
+    "discovery_ms": 2.312,
+    "discovery_tokens": {
+      "chars_div_4": 2216,
+      "utf8_bytes": 8863,
+      "whitespace_words": 829
+    },
+    "errors": 0,
+    "mcp_request_count": 74,
+    "policy_profile": "readonly",
+    "scenarios": {
+      "document_read": {
+        "cold_ms": 4.871,
+        "warm_mean_ms": 1.715,
+        "warm_p50_ms": 1.404,
+        "warm_p95_ms": 2.939
+      },
+      "memory_search": {
+        "cold_ms": 13.07,
+        "warm_mean_ms": 12.366,
+        "warm_p50_ms": 12.179,
+        "warm_p95_ms": 13.184
+      },
+      "parallel_4_workers_total_ms": 23.11,
+      "project_context": {
+        "cold_ms": 14.259,
+        "warm_mean_ms": 13.198,
+        "warm_p50_ms": 13.077,
+        "warm_p95_ms": 13.792
+      },
+      "task_status": null
+    },
+    "server_cpu_time_s": 0.96,
+    "server_peak_rss_kib": 83444,
+    "startup_ms": 500.509,
+    "success_rate": 1.0,
+    "tool_count_exposed": 10,
+    "total_calls": 74,
+    "transport": "native_power_mcp_stdio_readonly"
+  },
+  "schema_version": "power.mcpfs.benchmark.v2"
+}
