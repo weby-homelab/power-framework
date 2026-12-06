@@ -74,8 +74,6 @@ class KnowledgeSidecarServer:
                 if isinstance(raw_tid, str) and _TRACE_ID_RE.fullmatch(raw_tid):
                     trace_id = raw_tid
             req = KnowledgeRpcRequest.model_validate(raw_obj)
-            req_id = req.id
-            trace_id = req.trace_id
         except Exception as exc:
             return KnowledgeRpcResponse(
                 id=req_id,
@@ -219,14 +217,12 @@ class KnowledgeSidecarServer:
         parent.mkdir(parents=True, exist_ok=True)
         if not existed_before:
             os.chmod(parent, 0o700)
-        try:
+        with contextlib.suppress(FileNotFoundError):
             st = os.lstat(self.socket_path)
             if stat.S_ISLNK(st.st_mode) or not stat.S_ISSOCK(st.st_mode):
                 msg = f"Refusing symlink or non-socket file at sidecar socket path: {self.socket_path}"
                 raise PermissionError(msg)
             self.socket_path.unlink()
-        except FileNotFoundError:
-            pass
         self._server = await asyncio.start_unix_server(
             self._handle_client, path=str(self.socket_path), limit=MAX_RPC_LINE_BYTES
         )
@@ -250,11 +246,13 @@ class KnowledgeSidecarServer:
             self._server = None
         if self._socket_inode is not None:
             try:
-                st = os.lstat(self.socket_path)
-                if not stat.S_ISLNK(st.st_mode) and (st.st_dev, st.st_ino) == self._socket_inode:
-                    self.socket_path.unlink(missing_ok=True)
-            except FileNotFoundError:
-                pass
+                with contextlib.suppress(FileNotFoundError):
+                    st = os.lstat(self.socket_path)
+                    if (
+                        not stat.S_ISLNK(st.st_mode)
+                        and (st.st_dev, st.st_ino) == self._socket_inode
+                    ):
+                        self.socket_path.unlink(missing_ok=True)
             finally:
                 self._socket_inode = None
 

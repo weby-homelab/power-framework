@@ -313,7 +313,7 @@ async def test_full_hybrid_control_plane_e2e(tmp_path: Path) -> None:
         assert ws_event["project_id"] == "prj_e2e"
         assert ws_event["correlation_id"] == TRACE_ID
 
-        # Verify chain integrity & replay state via CLI and project 0o444 read-only Obsidian views.
+        # Verify chain integrity & replay state via CLI and project 0o400 read-only Obsidian views.
         subprocess.run(  # noqa: S603
             [
                 str(cli_bin),
@@ -343,8 +343,8 @@ async def test_full_hybrid_control_plane_e2e(tmp_path: Path) -> None:
         )
         state_json = json.loads(state_proc.stdout)
         proj = generate_readonly_projections(vault, state_json)
-        assert (os.stat(proj["power_status_path"]).st_mode & 0o777) == 0o444
-        assert (os.stat(proj["power_control_base_path"]).st_mode & 0o777) == 0o444
+        assert (os.stat(proj["power_status_path"]).st_mode & 0o777) == 0o400
+        assert (os.stat(proj["power_control_base_path"]).st_mode & 0o777) == 0o400
 
         # 3. Landlock constrained exec via CLI + HTTP inspection of BrokerAuditEvent.
         exec_proc = subprocess.run(  # noqa: S603

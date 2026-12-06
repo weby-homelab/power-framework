@@ -28,7 +28,7 @@ contracts/*.schema.json (Draft 2020-12 Single Schema Authority)
 
 In `v3.8+`, `release/models.lock.json` is retired in favor of the external
 OpenAI-compatible `/v1/embeddings` and `/v1/rerank` SPI (Apache-2.0 2026 defaults),
-while Obsidian `POWER_STATUS.md` and `POWER Control.base` are generated as `0o444`
+while Obsidian `POWER_STATUS.md` and `POWER Control.base` are generated as `0o400`
 read-only projections derived from `powerd`.
 
 ## Package layout

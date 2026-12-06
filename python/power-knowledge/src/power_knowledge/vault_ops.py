@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -111,13 +112,11 @@ def _atomic_write_text(
 ) -> None:
     """Write atomically inside `target.parent` without symlink substitution."""
     if refuse_symlink:
-        try:
+        with contextlib.suppress(FileNotFoundError):
             st = os.lstat(target)
             if stat.S_ISLNK(st.st_mode):
                 msg = f"Refusing to overwrite symlink at '{target}'"
                 raise PermissionError(msg)
-        except FileNotFoundError:
-            pass
     fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     tmp_path = Path(tmp_name)
     try:
@@ -439,7 +438,7 @@ def generate_readonly_projections(
         ]
     )
     status_path = root / "POWER_STATUS.md"
-    _atomic_write_text(status_path, status_md, mode=0o444, refuse_symlink=True)
+    _atomic_write_text(status_path, status_md, mode=0o400, refuse_symlink=True)
 
     control_base = yaml.safe_dump(
         {
@@ -459,7 +458,7 @@ def generate_readonly_projections(
         allow_unicode=True,
     )
     base_path = root / "POWER Control.base"
-    _atomic_write_text(base_path, control_base, mode=0o444, refuse_symlink=True)
+    _atomic_write_text(base_path, control_base, mode=0o400, refuse_symlink=True)
 
     return {
         "power_status_path": str(status_path),

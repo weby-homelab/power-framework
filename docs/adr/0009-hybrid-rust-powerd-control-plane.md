@@ -32,7 +32,7 @@ P.O.W.E.R. transitions to a **hybrid Rust + Python bounded-context modular monor
 
 ### 2. Elimination of Split-Brain
 
-The `powerd` event ledger (`crates/power-ledger`) is the sole canonical System of Record for workflow state and governance decisions. Vault Markdown views (`POWER_STATUS.md`, `POWER Control.base`) are regenerated deterministically with filesystem mode `0o444` (read-only projections) and never parsed back as authoritative ledger transitions.
+The `powerd` event ledger (`crates/power-ledger`) is the sole canonical System of Record for workflow state and governance decisions. Vault Markdown views (`POWER_STATUS.md`, `POWER Control.base`) are regenerated deterministically with filesystem mode `0o400` (read-only projections) and never parsed back as authoritative ledger transitions.
 
 ### 3. Machine-Readable Contracts (`contracts/`)
 

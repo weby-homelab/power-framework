@@ -294,8 +294,8 @@ def test_okf_audit_heal_with_powerd_report_and_readonly_projection(tmp_path: Pat
     )
     status_path = Path(proj["power_status_path"])
     base_path = Path(proj["power_control_base_path"])
-    assert (os.stat(status_path).st_mode & 0o777) == 0o444
-    assert (os.stat(base_path).st_mode & 0o777) == 0o444
+    assert (os.stat(status_path).st_mode & 0o777) == 0o400
+    assert (os.stat(base_path).st_mode & 0o777) == 0o400
     # Overwriting read-only projections remains idempotent via atomic replace.
     generate_readonly_projections(
         vault,
