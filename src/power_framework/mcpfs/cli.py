@@ -10,24 +10,11 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .lifecycle import (
-    DEFAULT_STARTUP_TIMEOUT_S,
-    apply_install_plan,
-    build_install_plan,
-    doctor,
-    list_mounts,
-    mount,
-    refresh,
-    status,
-    uninstall,
-    unmount,
-)
-from .redaction import redact_secrets
-
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
 logger = logging.getLogger(__name__)
+_DEFAULT_STARTUP_TIMEOUT_S = 15.0
 
 
 def register_mcpfs_subparser(integration_sub: argparse._SubParsersAction[Any]) -> None:
@@ -72,7 +59,7 @@ def add_mcpfs_subcommands(parser: argparse.ArgumentParser) -> None:
     p_mount.add_argument(
         "--timeout",
         type=float,
-        default=DEFAULT_STARTUP_TIMEOUT_S,
+        default=_DEFAULT_STARTUP_TIMEOUT_S,
         help="Mount readiness timeout in seconds",
     )
     p_mount.set_defaults(func=cmd_mcpfs)
@@ -89,7 +76,7 @@ def add_mcpfs_subcommands(parser: argparse.ArgumentParser) -> None:
     p_refresh.add_argument(
         "--timeout",
         type=float,
-        default=DEFAULT_STARTUP_TIMEOUT_S,
+        default=_DEFAULT_STARTUP_TIMEOUT_S,
         help="Mount readiness timeout in seconds",
     )
     p_refresh.set_defaults(func=cmd_mcpfs)
@@ -114,6 +101,19 @@ def _write_json(payload: object) -> None:
 
 def cmd_mcpfs(args: argparse.Namespace) -> int:
     """Execute one ``mcpfs`` lifecycle subcommand with redacted diagnostics."""
+    from .lifecycle import (
+        apply_install_plan,
+        build_install_plan,
+        doctor,
+        list_mounts,
+        mount,
+        refresh,
+        status,
+        uninstall,
+        unmount,
+    )
+    from .redaction import redact_secrets
+
     try:
         command = args.mcpfs_command
         if command == "doctor":

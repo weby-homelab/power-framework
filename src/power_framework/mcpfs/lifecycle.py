@@ -427,7 +427,7 @@ def apply_install_plan(plan: dict[str, Any], *, approved: bool = False) -> dict[
         if dst.is_symlink():
             raise PermissionError(f"Target provenance file {name} must not be a symlink")
         shutil.copyfile(src_dir / name, dst)
-        os.chmod(dst, 0o644)
+        os.chmod(dst, 0o600)
 
     manifest_payload = {
         "schema_version": MCPFS_SCHEMA_VERSION,
@@ -440,10 +440,12 @@ def apply_install_plan(plan: dict[str, Any], *, approved: bool = False) -> dict[
         "binary_sha256": plan["binary_sha256"],
         "installed_at": datetime.now(UTC).isoformat(),
     }
+    manifest_path = target_root / _MANIFEST_FILENAME
     atomic_write(
-        target_root / _MANIFEST_FILENAME,
+        manifest_path,
         json.dumps(manifest_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
     )
+    os.chmod(manifest_path, 0o600)
     return {
         "schema_version": MCPFS_SCHEMA_VERSION,
         "action": "install",

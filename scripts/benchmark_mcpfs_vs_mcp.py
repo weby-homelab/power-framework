@@ -76,7 +76,7 @@ def _proc_vm_hwm_kib(pid: int) -> int:
             if line.startswith("VmHWM:"):
                 return int(line.split()[1])
     except (OSError, ValueError, IndexError):
-        pass
+        return 0
     return 0
 
 
