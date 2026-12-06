@@ -368,3 +368,103 @@ async fn ssrf_guard_blocks_loopback_metadata_mapped_ipv6_and_redirects() {
         "url crate verified"
     );
 }
+
+#[tokio::test]
+async fn landlock_denies_tcp_connect_under_network_policy_deny() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind local listener");
+    let port = listener.local_addr().expect("listener addr").port();
+    let accept_task = tokio::spawn(async move {
+        loop {
+            if listener.accept().await.is_err() {
+                break;
+            }
+        }
+    });
+
+    let ws = TempDir::new().expect("ws");
+    let mut deny_profile = test_profile(ws.path());
+    deny_profile
+        .allowed_commands
+        .push("/usr/bin/python3".to_owned());
+
+    let mut allow_profile = deny_profile.clone();
+    allow_profile.profile_id = "sandbox_net_allow".to_owned();
+    allow_profile.network_policy = NetworkPolicy::Allowlist;
+
+    let mut reg = PolicyRegistry::new();
+    reg.register(deny_profile);
+    reg.register(allow_profile);
+
+    let ledger = Arc::new(Mutex::new(
+        SqliteLedgerStore::open_in_memory().expect("mem ledger"),
+    ));
+    let broker = ExecutionBroker::new(reg, Arc::clone(&ledger), "prj_broker_net_deny");
+
+    let py_code = format!(
+        "import errno, socket, sys\ns = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\ns.settimeout(1.0)\ntry:\n    s.connect(('127.0.0.1', {port}))\n    sys.stdout.write('CONNECTED_OK\\n')\n    sys.exit(0)\nexcept PermissionError as exc:\n    sys.stderr.write(f'LANDLOCK_CONNECT_ERR:{{exc.errno == errno.EACCES}}:{{exc.errno}}\\n')\n    sys.exit(42 if exc.errno == errno.EACCES else 43)\nfinally:\n    s.close()\n"
+    );
+
+    // 1. Positive control: identical command succeeds when NetworkPolicy != Deny.
+    let mut req_allow = make_request(
+        "req_tcp_allow_control",
+        ws.path(),
+        "/usr/bin/python3",
+        vec!["-c", &py_code],
+        5_000,
+    );
+    req_allow.capability_profile = "sandbox_net_allow".to_owned();
+    req_allow.network_policy = NetworkPolicy::Allowlist;
+    let outcome_allow = broker.execute(&req_allow).await.expect("tcp allow control");
+    assert_eq!(outcome_allow.decision, BrokerDecision::Allow);
+    assert!(!outcome_allow.timed_out);
+    assert_eq!(
+        outcome_allow.exit_code,
+        Some(0),
+        "positive control connect failed: stdout={} stderr={}",
+        outcome_allow.stdout_redacted,
+        outcome_allow.stderr_redacted
+    );
+    assert!(outcome_allow.stdout_redacted.contains("CONNECTED_OK"));
+
+    // 2. Negative enforcement: NetworkPolicy::Deny blocks socket.connect() in kernel Landlock ABI v4+ with EACCES.
+    let req_deny = make_request(
+        "req_tcp_deny",
+        ws.path(),
+        "/usr/bin/python3",
+        vec!["-c", &py_code],
+        5_000,
+    );
+    let outcome = broker.execute(&req_deny).await.expect("tcp deny exec");
+    accept_task.abort();
+
+    assert_eq!(outcome.decision, BrokerDecision::Allow);
+    assert_eq!(outcome.sandbox_backend, SandboxBackend::LandlockRlimit);
+    assert!(!outcome.timed_out);
+    assert_eq!(
+        outcome.exit_code,
+        Some(42),
+        "expected exit code 42 (PermissionError EACCES on connect), got stdout={} stderr={}",
+        outcome.stdout_redacted,
+        outcome.stderr_redacted
+    );
+    assert!(!outcome.stdout_redacted.contains("CONNECTED_OK"));
+    assert!(
+        outcome
+            .stderr_redacted
+            .contains("LANDLOCK_CONNECT_ERR:True:"),
+        "expected EACCES on socket.connect under Landlock, got stderr: {}",
+        outcome.stderr_redacted
+    );
+
+    let events = ledger
+        .lock()
+        .expect("lock")
+        .replay("prj_broker_net_deny", 1)
+        .expect("replay");
+    assert_eq!(events.len(), 2);
+    for ev in &events {
+        assert!(subschema("BrokerAuditEvent").is_valid(&Value::Object(ev.payload.clone())));
+    }
+}

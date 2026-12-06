@@ -92,7 +92,10 @@ async fn uds_call(sock: &Path, method: &str, params: Value, trace_id: &str) -> V
 
     let mut reader = BufReader::new(rd);
     let mut line = String::new();
-    reader.read_line(&mut line).await.expect("read");
+    tokio::time::timeout(Duration::from_secs(5), reader.read_line(&mut line))
+        .await
+        .expect("uds_call timeout")
+        .expect("read");
     serde_json::from_str(line.trim()).expect("valid JSON response")
 }
 
@@ -398,4 +401,132 @@ async fn mcp_broker_exec_audits_trace_id_and_blocks_vault_escape() {
         .expect("json");
     assert_eq!(search["degraded"], json!(true));
     assert_eq!(search["available"], json!(false));
+}
+
+#[tokio::test]
+async fn uds_so_peercred_allows_same_uid_and_rejects_mismatched_uid() {
+    // 1. Positive UDS SO_PEERCRED control on powerd.sock: matching UID returns ok=true.
+    let tmp = TempDir::new().expect("tempdir");
+    let allow_sock = tmp.path().join("run_ok").join("powerd.sock");
+    let allow_cfg = DaemonConfig {
+        ledger_db: tmp.path().join("ok.db"),
+        uds_socket: allow_sock.clone(),
+        http_bind: None,
+        allow_non_loopback: false,
+        knowledge_socket: None,
+        capability_token: None,
+        web_dir: None,
+        workspace_root: tmp.path().to_path_buf(),
+    };
+    let allow_state = ControlPlaneState::initialize(&allow_cfg).expect("init allow state");
+    let allow_listener = bind_uds_listener(&allow_sock).expect("bind ok uds");
+    let allow_task = tokio::spawn(serve_uds(allow_listener, allow_state));
+
+    let allow_resp = uds_call(
+        &allow_sock,
+        "status",
+        json!({}),
+        "1234567890abcdef1234567890abcdef",
+    )
+    .await;
+    assert_eq!(allow_resp["ok"], json!(true));
+    allow_task.abort();
+
+    // 2. Negative UDS SO_PEERCRED: mismatched allowed_uid must close socket before payload.
+    let mismatch_sock = tmp.path().join("run_deny").join("powerd.sock");
+    let mismatch_cfg = DaemonConfig {
+        ledger_db: tmp.path().join("peercred.db"),
+        uds_socket: mismatch_sock.clone(),
+        http_bind: None,
+        allow_non_loopback: false,
+        knowledge_socket: None,
+        capability_token: None,
+        web_dir: None,
+        workspace_root: tmp.path().to_path_buf(),
+    };
+    let mut state = ControlPlaneState::initialize(&mismatch_cfg).expect("init state");
+    Arc::get_mut(&mut state).expect("unique Arc").allowed_uid = state.allowed_uid.saturating_add(1);
+    let listener = bind_uds_listener(&mismatch_sock).expect("bind peercred uds");
+    let uds_task = tokio::spawn(serve_uds(listener, Arc::clone(&state)));
+
+    let stream = UnixStream::connect(&mismatch_sock)
+        .await
+        .expect("connect UDS");
+    let (rd, mut wr) = stream.into_split();
+    let req = json!({
+        "id": 1,
+        "method": "status",
+        "params": {},
+        "trace_id": "1234567890abcdef1234567890abcdef"
+    });
+    let mut bytes = serde_json::to_vec(&req).expect("ser");
+    bytes.push(b'\n');
+    let _ = wr.write_all(&bytes).await;
+    let _ = wr.flush().await;
+
+    let mut reader = BufReader::new(rd);
+    let mut line = String::new();
+    let read_outcome = tokio::time::timeout(Duration::from_secs(2), reader.read_line(&mut line))
+        .await
+        .expect("timed out waiting for SO_PEERCRED close");
+    match read_outcome {
+        Ok(0) => {}
+        Ok(_) => panic!("SO_PEERCRED UID mismatch must close socket without payload; got: {line}"),
+        Err(err)
+            if matches!(
+                err.kind(),
+                std::io::ErrorKind::ConnectionReset
+                    | std::io::ErrorKind::BrokenPipe
+                    | std::io::ErrorKind::UnexpectedEof
+            ) => {}
+        Err(err) => panic!("unexpected UDS read error after SO_PEERCRED rejection: {err}"),
+    }
+    assert_eq!(line, "");
+    uds_task.abort();
+}
+
+#[tokio::test]
+async fn http_exec_allows_readonly_and_blocks_workspace_write() {
+    let daemon = start_daemon(false).await;
+    let canary = daemon.tmp.path().join("readonly_canary.txt");
+    std::fs::write(&canary, "READONLY_CANARY_OK\n").expect("write canary");
+
+    let http = reqwest::Client::new();
+    let forbidden_resp = http
+        .post(format!("{}/api/v1/exec", daemon.base_url))
+        .bearer_auth(&daemon.token)
+        .json(&json!({
+            "capability_profile": "workspace_write",
+            "command": "/usr/bin/cat",
+            "args": [canary.to_string_lossy()],
+            "working_dir": daemon.tmp.path().to_string_lossy(),
+            "actor": "agent:http_test"
+        }))
+        .send()
+        .await
+        .expect("http workspace_write");
+    assert_eq!(forbidden_resp.status(), reqwest::StatusCode::FORBIDDEN);
+
+    let ok_resp = http
+        .post(format!("{}/api/v1/exec", daemon.base_url))
+        .bearer_auth(&daemon.token)
+        .json(&json!({
+            "capability_profile": "readonly",
+            "command": "/usr/bin/cat",
+            "args": [canary.to_string_lossy()],
+            "working_dir": daemon.tmp.path().to_string_lossy(),
+            "actor": "agent:http_test"
+        }))
+        .send()
+        .await
+        .expect("http readonly");
+    assert_eq!(ok_resp.status(), reqwest::StatusCode::OK);
+    let ok_json: Value = ok_resp.json().await.expect("ok json");
+    assert_eq!(ok_json["exit_code"], json!(0));
+    assert!(
+        ok_json["stdout_redacted"]
+            .as_str()
+            .unwrap_or("")
+            .contains("READONLY_CANARY_OK")
+    );
 }
