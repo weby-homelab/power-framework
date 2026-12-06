@@ -1,4 +1,5 @@
 //! `power` CLI & `mcp-proxy` entrypoint (full runtime implemented in Phase 4).
+#![forbid(unsafe_code)]
 
 use clap::{Parser, Subcommand};
 

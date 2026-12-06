@@ -1,4 +1,5 @@
 //! MCP 2026-07-28 Streamable HTTP protocol & tool contract scaffold (Phase 4 target).
+#![forbid(unsafe_code)]
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

@@ -19,6 +19,8 @@ clap = { version = "4", features = ["derive"] }
 hex = "0.4"
 jiff = { version = "0.2", features = ["serde"] }
 jsonschema = "0.29"
+landlock = "0.4"
+libc = "0.2"
 proptest = "1"
 regex = "1"
 rusqlite = { version = "0.41", features = ["bundled"] }
@@ -30,9 +32,10 @@ tempfile = "3"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
+url = "2"
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

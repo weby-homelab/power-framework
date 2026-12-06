@@ -1,4 +1,5 @@
 //! UDS JSON-RPC contract types for `powerd` <-> `power-knowledge` IPC.
+#![forbid(unsafe_code)]
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

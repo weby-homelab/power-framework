@@ -1,7 +1,36 @@
-//! Constrained Linux execution broker contract scaffold (Phase 3 implementation target).
+//! Constrained Linux execution broker (`power-broker`): Policy -> Landlock Sandbox -> Redaction -> Ledger Audit.
+
+pub mod broker;
+pub mod policy;
+pub mod redaction;
+pub mod sandbox;
+pub mod ssrf;
+
+pub use broker::ExecutionBroker;
+pub use policy::{PolicyRegistry, ValidatedExecutionPlan};
+pub use redaction::{collect_parent_sensitive_values, is_sensitive_key, redact_text};
+pub use sandbox::{SandboxMode, SandboxOutput, detect_optional_wrappers, run_sandboxed};
+pub use ssrf::{
+    ValidatedRemoteUrl, is_unsafe_ip, validate_and_pin_url, validate_redirect_target,
+    validate_url_syntax_and_literal,
+};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+/// Errors raised by `power-broker` policy, sandboxing, SSRF, or audit boundaries.
+#[derive(Debug, Error)]
+pub enum BrokerError {
+    #[error("policy denied: {0}")]
+    PolicyDenied(String),
+    #[error("ssrf denied: {0}")]
+    SsrfDenied(String),
+    #[error("sandbox failure: {0}")]
+    Sandbox(String),
+    #[error("audit failure: {0}")]
+    Audit(String),
+}
 
 /// Network isolation mode for brokered subprocess execution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
