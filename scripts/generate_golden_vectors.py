@@ -96,6 +96,17 @@ def _build_canonical_json_vectors() -> dict[str, Any]:
                 "max_attempts": 3,
             },
         },
+        {
+            "name": "float_int_and_control_char_edges",
+            "value": {
+                "neg_zero": -0.0,
+                "one_point_zero": 1.0,
+                "large_exp": 1e20,
+                "small_exp": 1e-6,
+                "beyond_f64_int": 9007199254740993,
+                "control_chars": '\n\t"\\/\x00\x1f\x08\x0c\r',
+            },
+        },
     ]
 
     serialization_vectors = []
@@ -185,6 +196,7 @@ def _build_canonical_json_vectors() -> dict[str, Any]:
         "command_fingerprint_vectors": fingerprint_vectors,
         "deterministic_event_id_vectors": deterministic_ids,
         "rejected_non_finite": ["NaN", "Infinity", "-Infinity"],
+        "rejected_nested_non_finite_paths": ["nested[1].x"],
     }
 
 

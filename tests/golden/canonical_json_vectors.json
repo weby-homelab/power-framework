@@ -52,6 +52,20 @@
       "canonical_json": "{\"attempt\":1,\"correlation_id\":\"corr_01\",\"idempotency_key\":\"idem_01\",\"max_attempts\":3,\"project_id\":\"prj_golden_01\",\"relation\":\"contributes_to\",\"task_id\":\"task_alpha\"}",
       "canonical_utf8_hex": "7b22617474656d7074223a312c22636f7272656c6174696f6e5f6964223a22636f72725f3031222c226964656d706f74656e63795f6b6579223a226964656d5f3031222c226d61785f617474656d707473223a332c2270726f6a6563745f6964223a2270726a5f676f6c64656e5f3031222c2272656c6174696f6e223a22636f6e74726962757465735f746f222c227461736b5f6964223a227461736b5f616c706861227d",
       "payload_digest_sha256": "1ac9cfbe9e3d8e3dbca944a3b2253ba32ab7b63be7f871a0cf8e7255b8126a08"
+    },
+    {
+      "name": "float_int_and_control_char_edges",
+      "input": {
+        "neg_zero": -0.0,
+        "one_point_zero": 1.0,
+        "large_exp": 1e+20,
+        "small_exp": 1e-06,
+        "beyond_f64_int": 9007199254740993,
+        "control_chars": "\n\t\"\\/\u0000\u001f\b\f\r"
+      },
+      "canonical_json": "{\"beyond_f64_int\":9007199254740993,\"control_chars\":\"\\n\\t\\\"\\\\/\\u0000\\u001f\\b\\f\\r\",\"large_exp\":1e+20,\"neg_zero\":-0.0,\"one_point_zero\":1.0,\"small_exp\":1e-06}",
+      "canonical_utf8_hex": "7b226265796f6e645f6636345f696e74223a393030373139393235343734303939332c22636f6e74726f6c5f6368617273223a225c6e5c745c225c5c2f5c75303030305c75303031665c625c665c72222c226c617267655f657870223a31652b32302c226e65675f7a65726f223a2d302e302c226f6e655f706f696e745f7a65726f223a312e302c22736d616c6c5f657870223a31652d30367d",
+      "payload_digest_sha256": "a38a24fb28aa27cd4731f980c67252c1c6352293a7f0ca0a5bbf9aaae712eff0"
     }
   ],
   "command_fingerprint_vectors": [
@@ -119,5 +133,8 @@
     "NaN",
     "Infinity",
     "-Infinity"
+  ],
+  "rejected_nested_non_finite_paths": [
+    "nested[1].x"
   ]
 }

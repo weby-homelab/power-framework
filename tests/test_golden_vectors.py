@@ -54,6 +54,8 @@ def test_golden_canonical_json_vectors() -> None:
         non_finite = float(marker)
         with pytest.raises(ValueError, match="NaN and Infinity"):
             canonical_json_dumps({"value": non_finite})
+        with pytest.raises(ValueError, match="NaN and Infinity"):
+            canonical_json_dumps({"nested": [1, {"x": non_finite}]})
 
 
 def test_golden_valid_ledger_chains(tmp_path: Path) -> None:
