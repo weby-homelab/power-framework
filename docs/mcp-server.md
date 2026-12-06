@@ -1,6 +1,6 @@
 # MCP Server (official Python SDK v2)
 
-P.O.W.E.R. `v3.7.11` exposes 20 governed tools through the
+P.O.W.E.R. `v3.7.16` exposes 20 governed tools through the
 [Model Context Protocol](https://modelcontextprotocol.io), powered by
 the official [MCP Python SDK v2](https://github.com/modelcontextprotocol/python-sdk).
 MCP-compatible agents can validate, index, retrieve, and perform bounded writes
@@ -421,6 +421,20 @@ The report distinguishes configured/listed providers from a provider bound by
 an actual session. Agents should call this first after connecting to a
 long-lived MCP process to detect package/version skew and verify the vault
 boundary before retrieval or mutation.
+
+## Optional MCPFS Bridge & Policy Profiles
+
+Native `power-mcp` stdio stays the primary transport with all 20 tools unchanged
+when policy environment variables are unset (`POWER_MCPFS_ENABLED=0` by
+default). Setting `POWER_MCP_POLICY_PROFILE` (or `POWER_MCPFS_PROFILE`, and
+optionally `POWER_MCPFS_PROJECT`) activates the shared fail-closed policy
+boundary (`power_framework.mcp.policy` + `power_framework.mcp.redaction`) with
+explicit `disabled`, `readonly`, or `operator` allowlists and `--project`
+isolation.
+
+For terminal agents using progressive filesystem discovery over Linux FUSE3, see
+[MCPFS Bridge Architecture](mcpfs/POWER-MCPFS-ARCHITECTURE.md) and
+[MCPFS Security](mcpfs/POWER-MCPFS-SECURITY.md).
 
 ## Security controls
 

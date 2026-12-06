@@ -2,7 +2,7 @@
   <b>ENG</b> | <a href="README.ua.md">UKR</a>
 </p>
 
-# P.O.W.E.R. 3.7.11 — AI-Native Toolkit for Second Brain
+# P.O.W.E.R. 3.7.16 — AI-Native Toolkit for Second Brain
 
 Validate, index, search, and manage your knowledge base from the command line — or let AI agents do it through MCP. Built for knowledge workers who want machine-readable notes, automated quality checks, and token-efficient AI access to their Second Brain.
 
@@ -39,17 +39,14 @@ Unlike generic knowledge management tools, P.O.W.E.R. is designed from the groun
   move, so renaming onto an existing destination works on Windows instead of
   raising `FileExistsError`
 - **Strict 50% CPU Throttling Mandate** — hard concurrency bounds (`max_workers <= max(1, os.cpu_count() // 2)`) and automatic environment throttling (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) ensure P.O.W.E.R. never starves host resources
-- **P.O.W.E.R. 3.7.11 patch release** — publication requires a verified
-  wheel, source archive, SBOM, Linux upgrade matrix, and fresh release
-  receipts. Version 3.7.11 carries canonical Task v2 and typed decision workflows,
-  fail-closed task persistence, Application envelope v2, and consensus-aware
-  reranked search. Platform support remains bounded by the
+- **Opt-in POWER MCPFS Bridge (Linux FUSE3)** — expose allowlisted POWER tools, bounded read-only `power://` resources, and verified agent skills (`power`, `power-mcpfs`) as a standard read-only filesystem via pinned `openai/mcpfs` (`48b359f59fb5`) and `power integrations mcpfs ...`. Disabled by default; native `power-mcp` stdio stays the primary fast path
+- **P.O.W.E.R. 3.7.16 patch release** — published under the `core-cli-mcp-v1` Linux release profile (wheel, source archive, hash-pinned native lock, SBOM, Linux upgrade matrix, and provenance receipts; no Web container image is published in `3.7.16`, while Web source remains in the repository). Carries the opt-in POWER MCPFS Bridge alongside canonical Task v2, typed decision workflows, fail-closed task persistence, Application envelope v2, and consensus-aware reranked search. Platform support remains bounded by the
   [support matrix](docs/support-matrix.md).
 
 ## For AI Agents
 
 P.O.W.E.R. is designed to be operated by human workflows and AI agents alike.
-Agents (Antigravity, OpenCode, Claude Code, Gemini, Devin, DeepSeek) should read
+Agents (Antigravity, OpenCode, Claude Code, Gemini, Codex, Devin, DeepSeek) should read
 the role-specific guides before touching a vault:
 
 - **[Clean installation](docs/getting-started.md)** — isolated runtime, new vault,
@@ -59,12 +56,16 @@ the role-specific guides before touching a vault:
 - **[CLI reference](docs/cli.md)** — all 26 commands, flags, and actual exit behavior
 - **[MCP server](docs/mcp-server.md)** — all 20 governed tools, rate limits,
   configured-vault boundary, and untrusted retrieval contract
+- **[MCPFS Bridge Agent Guide](docs/mcpfs/POWER-MCPFS-AGENT-GUIDE.md)** —
+  optional Linux FUSE3 progressive-disclosure workflow, `$MOUNT/search`,
+  [`MCPFS Installation`](docs/mcpfs/POWER-MCPFS-INSTALLATION.md), and
+  [`MCPFS Security`](docs/mcpfs/POWER-MCPFS-SECURITY.md)
 - **[Migration guide](docs/migration-guide.md)** — 6-phase, manifest/hash-driven
   migration from any Markdown source methodology into a canonical POWER vault
 - **[Documentation inventory](docs/documentation-inventory.ua.md)** — audited
   entry points, linked documents, corrected drift, and evidence boundaries
 - **[Platform support matrix](docs/support-matrix.md)** — Linux is the
-  `v3.7.11` release platform; CI currently validates it on Ubuntu, while macOS
+  `v3.7.16` release platform; CI currently validates it on Ubuntu, while macOS
   and Windows are deferred indefinitely
 
 ## Quick Start (Linux)
@@ -73,9 +74,9 @@ The commands below are the shortest supported path for Linux. They
 assume Python 3.13 or 3.14 and a terminal shell; `~/my-vault` is the vault directory
 you want POWER to manage.
 
-> **`v3.7.11` release contract:** use the signed tag, wheel, source archive,
+> **`v3.7.16` release contract:** use the signed tag, wheel, source archive,
 > SBOM, and release receipt only after they appear on the
-> [GitHub release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.11).
+> [GitHub release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.16).
 > The URL below is the tag-bound install target, not evidence that publication
 > has already completed. The release
 > receipt covers the declared Linux release boundary; check the
@@ -83,10 +84,10 @@ you want POWER to manage.
 > claims about another host.
 
 ```bash
-POWER_RELEASE_DIR="$HOME/.cache/power-release-3.7.11"
+POWER_RELEASE_DIR="$HOME/.cache/power-release-3.7.16"
 mkdir -p "$POWER_RELEASE_DIR"
-gh release download v3.7.11 --repo weby-homelab/power-framework \
-  --pattern 'power_framework-3.7.11-py3-none-any.whl' \
+gh release download v3.7.16 --repo weby-homelab/power-framework \
+  --pattern 'power_framework-3.7.16-py3-none-any.whl' \
   --pattern 'power-native-requirements.txt' \
   --dir "$POWER_RELEASE_DIR"
 python3 -m venv "$POWER_RELEASE_DIR/venv"
@@ -94,7 +95,7 @@ POWER_PYTHON="$POWER_RELEASE_DIR/venv/bin/python"
 "$POWER_PYTHON" -m pip install --require-hashes \
   -r "$POWER_RELEASE_DIR/power-native-requirements.txt"
 "$POWER_PYTHON" -m pip install --no-deps \
-  "$POWER_RELEASE_DIR/power_framework-3.7.11-py3-none-any.whl"
+  "$POWER_RELEASE_DIR/power_framework-3.7.16-py3-none-any.whl"
 export PATH="$POWER_RELEASE_DIR/venv/bin:$PATH"
 
 power init ~/my-vault          # Create vault structure
@@ -111,8 +112,10 @@ power markdown-check ~/my-vault  # Check markdown quality issues
 host-side POWER Skill, and one canonical vault. Docker and Web UI are not
 required.
 
-**Profile B — full human + agent server** starts from Profile A and adds exactly
-one matching `power-web` container. The Web UI calls the same
+**Profile B — full human + agent server** starts from Profile A and adds
+one separately built matching `power-web` container (`v3.7.15`–`v3.7.16`
+releases under `core-cli-mcp-v1` do not publish a prebuilt Web container image,
+while the Web UI source remains in the repository). The Web UI calls the same
 `ApplicationService`, mounts the same canonical vault read-write for governed
 proposal/apply, stores only rebuildable data in its named cache volume, and is
 published on host loopback `127.0.0.1:8080`. The container is non-root and has no
@@ -138,20 +141,21 @@ power --version
 
 ## Windows 11 25H2 installation (deferred)
 
-Windows 11 25H2 remains outside the `v3.7.11` supported-platform boundary. The
+Windows 11 25H2 remains outside the `v3.7.16` supported-platform boundary. The
 dedicated [Windows 11 25H2 guide](docs/windows-11-installation.md) describes a
 separate installation and host-validation path; it is not a Stable release
 platform certification.
 
 No Windows CI, upgrade-matrix, compatibility, performance, or GPU claim is
-made for `v3.7.11`. Windows and macOS have no scheduled release target.
+made for `v3.7.16`. Windows and macOS have no scheduled release target.
 
 ## What's Inside
 
 | Feature                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CLI**                          | 26 commands, including `power doctor` for read-only runtime/index diagnosis, `power connect` for conflict-safe local MCP setup, `power integrations` for generic suite installers and Skill/config plans, `power cache` for namespace hygiene, `power import` for preflighted Markdown migration, `power memory` for explicit proposal/approval, `power handoff` for compatibility workflows, and `power task` for canonical Task v2 lifecycle management                                                                                                                                                                                                                                  |
+| **CLI**                          | 26 commands, including `power doctor` for read-only runtime/index diagnosis, `power connect` for conflict-safe local MCP setup, `power integrations` (including `mcpfs` subcommands for the optional FUSE3 bridge, generic suite installers, and Skill/config plans), `power cache` for namespace hygiene, `power import` for preflighted Markdown migration, `power memory` for explicit proposal/approval, `power handoff` for compatibility workflows, and `power task` for canonical Task v2 lifecycle management |
 | **MCP Server**                   | 20 tools, including governed memory context, proposal, apply, validation, history, `handoff_work`, and search-index synchronization operations                                                                                                                                                                                                                                                                                                                                                    |
+| **MCPFS Bridge (Opt-In)**        | Optional Linux FUSE3 mount over pinned `openai/mcpfs@48b359f59fb5` with shared fail-closed policy profiles (`disabled`/`readonly`/`operator`), `--project` isolation, credential redaction, bounded read-only `power://` resources, and `power-mcpfs` agent skill                                                                                                                                                                                                                  |
 | **OKF Validation**               | Pydantic v2 schemas enforce strict metadata on every note with governance (`owner`, `status`, `expiry`)                                                                                                                                                                                                                                                                                                                                                                             |
 | **Knowledge Graph (Graph RAG)**  | `related` field in OKF frontmatter supporting `TypedRelation` (path, relation, confidence) with BFS traversal and Mermaid diagram export (`to_mermaid`)                                                                                                                                                                                                                                                                                                                             |
 | **Freshness Monitoring**         | Linter flags stale/expired notes by checking `expiry` dates, ensuring your vault stays current                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -172,7 +176,7 @@ made for `v3.7.11`. Windows and macOS have no scheduled release target.
 | **CI/CD**                        | Hermetic tests, CodeQL SAST, and automated GitHub Releases; release evidence is validated by the versioned `benchmarks/power31` harness and pinned model manifest.                                                                                                                                                                                                                                                                                                                  |
 | **Documentation**                | Full [mkdocs-material site](https://weby-homelab.github.io/power-framework/) with API reference and guides                                                                                                                                                                                                                                                                                                                                                                          |
 
-> **POWER 3.7.11 evidence contract:** publication requires machine validation
+> **POWER 3.7.16 evidence contract:** publication requires machine validation
 > gates, package/CI provenance, an SBOM, a Linux upgrade matrix executed on the
 > Ubuntu CI runner, and source-bound technical receipts. Real-vault and human
 > evaluation are optional benchmarks, not release secrets or publication
@@ -186,7 +190,7 @@ made for `v3.7.11`. Windows and macOS have no scheduled release target.
 
 Read the historical v1.6.0 snapshot of the transition from flat to hierarchical
 indexing. Its measured vault counts, token estimates, source paths, test counts,
-and MCP inventory are historical evidence, not the current `v3.7.11` contract:
+and MCP inventory are historical evidence, not the current `v3.7.16` contract:
 
 - **[English: Hierarchical Index Migration Report](docs/hierarchical-index-migration.md)** — performance metrics, architecture, insights
 - **[Українська: Звіт міграції на ієрархічний індекс](docs/hierarchical-index-migration.ua.md)** — повний технічний звіт
@@ -259,6 +263,8 @@ power lint <path>              Scan for broken links, missing metadata, orphans
 power index <path>             Generate hierarchical index (index.md + _index.md files)
 power cache list|prune <path>  Inspect or explicitly prune rebuildable cache namespaces
 power doctor [path]            Read-only runtime and index diagnosis
+power integrations <subcommand>
+                                Suite/Skill/native install plans and opt-in MCPFS FUSE3 bridge (`mcpfs`)
 power connect [path]           Plan/apply conflict-safe local MCP client setup
 power search <path> <query>    Full-text search with relevance scoring
 power ingest <path> [options]  Create a new note with validated OKF metadata
@@ -266,6 +272,7 @@ power import <dir> --into FOLDER [options]
                                 Preflight/import an existing Markdown tree
 power memory <operation>       Governed memory context, proposal, apply, validation, and history
 power handoff <operation>      Durable cross-agent work packets and proof-carrying resume
+power task <operation>         Canonical Task v2 lifecycle, transitions, and event stream
 power sync <path>              Build FTS and dense search indexes
 power rot <path>               ROT Audit — detect redundant, outdated, trivial notes
 power status [path]            Show vault status dashboard (statistics & health metrics)
@@ -341,6 +348,50 @@ install the wheel alone with floating dependency resolution.
   }
 }
 ```
+
+## POWER MCPFS Bridge (Opt-In, Linux FUSE3)
+
+For shell-capable agents (Antigravity, Claude Code, Codex, OpenCode, Gemini CLI,
+and local terminal LLMs) that benefit from **progressive discovery** instead of
+preloading the full MCP tool catalog, `v3.7.16` adds the optional **POWER MCPFS
+Bridge** backed by pinned `openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c`
+(Apache-2.0) over unprivileged Linux FUSE3:
+
+- **Opt-in & disabled by default:** native `power-mcp` stdio stays the primary
+  fast transport (`POWER_MCPFS_ENABLED=0` by default).
+- **Fail-closed policy boundary:** `mcpfs` exposes explicit capability profiles
+  (`disabled`, `readonly` default, `operator`) plus orthogonal
+  `--project <rel_dir>` isolation; destructive or approval-gated mutations
+  (`apply_memory_change`, `archive_notes`, `heal_frontmatter_tool`) are blocked
+  across all MCPFS mounts, secrets (`.env`, keys) and symlink escapes are
+  denied, and `POWER_MCP_POLICY_PROFILE` optionally enforces the exact same
+  policy on native `power-mcp`.
+
+```bash
+power integrations mcpfs doctor
+power integrations mcpfs install --source-dir /path/to/openai-mcpfs --apply --approved
+power integrations mcpfs mount ~/my-vault --profile readonly --enable
+
+MOUNT="$XDG_RUNTIME_DIR/power/mcpfs/default"
+"$MOUNT/search" --tools "search"
+"$MOUNT/tools/search_vault_tool" --help
+"$MOUNT/tools/search_vault_tool" --query "architecture" --max_results=5
+cat "$MOUNT/resources/power/system/info.json"
+cat "$MOUNT/skills/power-mcpfs/SKILL.md"
+power integrations mcpfs unmount
+```
+
+**Measured trade-off (3-arm synthetic Linux benchmark):** progressive discovery
+cut initial schema payload by **88.29%** vs unrestricted `power-mcp` (`5,304` →
+`621` estimated tokens, or `1,625` tokens including static `SKILL.md` vs
+`2,216` on policy-matched `readonly` `power-mcp`), while single FUSE3+CLI calls
+paid ~`5.5`–`18.0 ms` p50 overhead per call (`17.709 ms` search, `19.402 ms`
+`/bin/cat` read vs `1.404`–`12.179 ms` on persistent stdio MCP). Measured on one
+synthetic 12-note Linux vault, not a universal guarantee. See
+[MCPFS Agent Guide](docs/mcpfs/POWER-MCPFS-AGENT-GUIDE.md),
+[Installation](docs/mcpfs/POWER-MCPFS-INSTALLATION.md),
+[Security](docs/mcpfs/POWER-MCPFS-SECURITY.md), and
+[Benchmark](docs/mcpfs/POWER-MCPFS-BENCHMARK.md).
 
 ## Vault Structure
 
@@ -422,7 +473,7 @@ graph TD
 
 #### 1. Second Brain (Obsidian Vault) — _Passive Memory Store_
 
-- **What it is:** A file-system knowledge base (`/root/geminicli/brain`) composed of standard Markdown files (`.md`).
+- **What it is:** A file-system knowledge base (for example, `~/my-vault`) composed of standard Markdown files (`.md`).
 - **Structure:**
     - **P.A.R.A. directories:** `00_Inbox/`, `01_Projects/`, `02_Areas/`, `03_Resources/`, `04_Archive/`, `06_Daily_Logs/`.
     - **OKF Overlay (Open Knowledge Format):** Standardized YAML frontmatter for every note (type, title, description, tags, timestamp).
@@ -550,8 +601,10 @@ flowchart TD
 | `core/markdown_checks.py`                 | Markdown quality checks: trailing whitespace, list markers, header jumps                                                                                                                                                           |
 | `core/constants.py`                       | Centralized exclusion lists and system constants                                                                                                                                                                                   |
 | `core/utils.py`                           | Path traversal protection, atomic writes, backups, rate limiter                                                                                                                                                                    |
-| `core/cli.py`                             | Command-line interface with 26 commands, including read-only doctor diagnostics, generic suite integration plans, conflict-safe MCP connection plans, preflighted import, transactional memory, compatibility handoff workflows, and canonical Task v2 lifecycle management                                                                              |
-| `mcp/power_server.py`                     | Official MCP SDK v2 server with 20 async tools over local stdio                                                                                                                                                                                 |
+| `core/cli.py`                             | Command-line interface with 26 commands, including read-only doctor diagnostics, generic suite integration plans (plus optional `integrations mcpfs` bridge), conflict-safe MCP connection plans, preflighted import, transactional memory, compatibility handoff workflows, and canonical Task v2 lifecycle management |
+| `mcp/policy.py`, `mcp/redaction.py`       | Shared fail-closed capability profiles (`disabled`, `readonly`, `operator`), `--project` scope isolation, and credential/path redaction across MCP transports                                                                                                                                 |
+| `mcp/power_server.py`                     | Official MCP SDK v2 server with 20 async tools over local stdio (optional policy hook when `POWER_MCP_POLICY_PROFILE` is set)                                                                                                                                                                  |
+| `mcpfs/`                                  | Opt-in POWER MCPFS Bridge over pinned `openai/mcpfs` (Linux FUSE3): `server.py`, `resources.py`, unprivileged `lifecycle.py`, and `cli.py`                                                                                                                                                     |
 
 All components share `power_framework.core` as the single source of truth.
 
@@ -580,6 +633,8 @@ mypy src/power_framework/
 
 For current, reproducible release information and evidence:
 
+- [P.O.W.E.R. 3.7.16 release notes](docs/release-3.7.16.md) — Linux core, CLI, MCP, and opt-in POWER MCPFS Bridge (`core-cli-mcp-v1`).
+- [POWER MCPFS Bridge Benchmark](docs/mcpfs/POWER-MCPFS-BENCHMARK.md) — Controlled 3-arm synthetic comparison of native stdio MCP vs Linux FUSE3 MCPFS.
 - [Historical P.O.W.E.R. 3.6.3 release notes](docs/release-3.6.3.md) — Canonical Task v2, typed decisions, fail-closed persistence, reranked search, and evidence boundaries.
 - [P.O.W.E.R. 3.6.1 release notes](docs/release-3.6.1.md) — Strict 50% CPU throttling mandate, Linux-first architecture, evidence, and upgrade guidance.
 - [P.O.W.E.R. 3.6.0 release notes](docs/release-3.6.0.md) — Linux-first architecture, evidence, and upgrade guidance.
@@ -626,10 +681,10 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux (v3.7.11 release boundary)",
+  "operatingSystem": "Linux (v3.7.16 release boundary)",
   "programmingLanguage": "Python",
   "runtimePlatform": "Python 3.13–3.14",
-  "softwareVersion": "3.7.11",
+  "softwareVersion": "3.7.16",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
   "keywords": ["second-brain", "obsidian", "AI", "MCP", "knowledge-management", "PARA", "CLI", "LLM", "RAG", "knowledge-base"],
   "author": {
@@ -658,8 +713,8 @@ alternateName: power-framework
 description: P.O.W.E.R. - Hybrid Knowledge Management Framework (P.A.R.A. + OKF Overlay + LLM-Wiki + Execution Rules)
 applicationCategory: DeveloperApplication
 applicationSubCategory: KnowledgeManagement
-operatingSystem: Linux (v3.7.11 release boundary)
-softwareVersion: 3.7.11
+operatingSystem: Linux (v3.7.16 release boundary)
+softwareVersion: 3.7.16
 keywords: knowledge-management, second-brain, obsidian, para, okf, llm-wiki, mcp, ai-agents, python, execution-rules
 author: Weby Homelab (https://github.com/weby-homelab)
 codeRepository: https://github.com/weby-homelab/power-framework

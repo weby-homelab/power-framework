@@ -1,6 +1,6 @@
 # CLI Reference
 
-This reference is aligned with the executable P.O.W.E.R. `v3.7.11` parser.
+This reference is aligned with the executable P.O.W.E.R. `v3.7.16` parser.
 
 ## Synopsis
 
@@ -518,8 +518,18 @@ power integrations skill-check [--target PATH]
 power integrations skill-install [--target PATH] [--apply --approved]
 power integrations install --power-wheel POWER.whl --manifest RELEASE.json
                             [--home PATH] [--no-deps] [--apply --approved]
+power integrations mcpfs {doctor|install|mount|status|list|refresh|unmount|uninstall} ...
 ```
 
 `mcp-config` defaults to `~/.local/bin/power-mcp`. `doctor`, all plan
 commands, and omitted `--apply` paths are read-only; no remote service or
 client configuration is contacted during planning.
+
+The nested `mcpfs` subcommand group manages the opt-in **POWER MCPFS Bridge**
+over unprivileged Linux FUSE3 backed by pinned
+`openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c` (disabled by default;
+requires `--enable` for `mount`, and `--apply --approved` for `install` /
+`uninstall`). Capabilities follow explicit fail-closed profiles (`disabled`,
+`readonly`, `operator`) plus `--project <rel_dir>` isolation. See
+[MCPFS Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md) and
+[MCPFS Security](mcpfs/POWER-MCPFS-SECURITY.md).

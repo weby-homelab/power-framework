@@ -9,7 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 No unreleased changes.
 
-## [3.7.15] - Candidate
+## [3.7.16] - Candidate
+
+### Added
+
+- Opt-in **POWER MCPFS Bridge** (`power integrations mcpfs ...` and
+  `power_framework.mcpfs`), exposing governed POWER tools, bounded read-only
+  `power://` resources, and `io.modelcontextprotocol/skills` over unprivileged
+  Linux FUSE3 backed by pinned `openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c`
+  (Apache-2.0). Disabled by default (`POWER_MCPFS_ENABLED=0`); native
+  `power-mcp` stdio behavior is unchanged.
+- Shared fail-closed MCP policy and credential redaction boundary in
+  `power_framework.mcp.policy` and `power_framework.mcp.redaction` with explicit
+  `disabled` / `readonly` / `operator` profiles, optional
+  `POWER_MCP_POLICY_PROFILE` / `POWER_MCPFS_PROFILE` enforcement, `--project`
+  scope isolation, runtime revocation, strict boolean argument guards, and
+  hard denial of `apply_memory_change`, `archive_notes`, and
+  `heal_frontmatter_tool` across MCPFS mounts.
+- Portable `power-mcpfs` agent skill (`skills/power-mcpfs/SKILL.md`), ADR 0006,
+  MCPFS architecture/installation/security/agent-guide/benchmark/rollback docs,
+  and 3-arm benchmark harness (`scripts/benchmark_mcpfs_vs_mcp.py`).
+
+### Changed & Fixed
+
+- Synchronized `README.md`, `README.ua.md`, agent instructions/skills, and
+  canonical documentation (`docs/cli.md`, `docs/mcp-server.md`,
+  `docs/index.md`, `docs/architecture.md`, onboarding, migration, support
+  matrix, Windows guide, and Ukrainian documentation inventory) to `v3.7.16`,
+  removing stale `v3.7.11` drift and the foreign `/root/geminicli/brain` path.
+- Restored missing `power task` and `power integrations` entries in README
+  command listings so all 26 top-level CLI commands are documented.
+
+## [3.7.15] - 2026-11-23
 
 - Publish the native Linux package, CLI and MCP without building or publishing
   a Web image. This includes the fixes prepared for the unpublished 3.7.14 tag.

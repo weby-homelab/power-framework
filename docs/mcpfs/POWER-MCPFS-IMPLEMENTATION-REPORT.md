@@ -1,15 +1,15 @@
 # POWER MCPFS Bridge — Implementation Report
 
-- **Base Version:** POWER Framework `v3.7.15` (`9798f151aafc89ddd3f4115304a0c986391b1f11`)
+- **Target Release:** POWER Framework `v3.7.16` (branched from `v3.7.15` commit `9798f151aafc89ddd3f4115304a0c986391b1f11`)
 - **Feature Branch:** `feature/3.7.16-mcpfs-bridge`
 - **Pinned Upstream `openai/mcpfs`:** `48b359f59fb58b7d679594d42dadaa205fd2e62c` (Apache-2.0)
 
 ## Delivered Components
 
-1. **Isolated Bridge Package (`src/power_framework/mcpfs/`):**
+1. **Isolated Bridge Package (`src/power_framework/mcpfs/`) & Shared Policy (`src/power_framework/mcp/`):**
+   - `src/power_framework/mcp/redaction.py` — canonical credential redaction and subprocess env scrubbing (re-exported by `src/power_framework/mcpfs/redaction.py` for compatibility).
+   - `src/power_framework/mcp/policy.py` — canonical fail-closed `MCPFSPolicyContext` (profiles `disabled`/`readonly`/`operator`, explicit allowlists, side-effect argument guards, project scope isolation, symlink/secret blocking, runtime revocation; re-exported by `src/power_framework/mcpfs/policy.py`).
    - `src/power_framework/mcpfs/__init__.py` — pinned upstream metadata and digests.
-   - `src/power_framework/mcpfs/redaction.py` — credential redaction and subprocess env scrubbing.
-   - `src/power_framework/mcpfs/policy.py` — fail-closed `MCPFSPolicyContext` (profiles `disabled`/`readonly`/`operator`, explicit allowlists, side-effect argument guards, project scope isolation, symlink/secret blocking, runtime revocation).
    - `src/power_framework/mcpfs/resources.py` — bounded read-only `power://` resources and `io.modelcontextprotocol/skills` provider.
    - `src/power_framework/mcpfs/server.py` — opt-in stdio MCP server wrapping existing POWER tools.
    - `src/power_framework/mcpfs/lifecycle.py` — unprivileged FUSE3 `doctor`, provenance-verified `install`, `mount`, `status`, `list`, `revoke`, `refresh`, `unmount`, `uninstall`.

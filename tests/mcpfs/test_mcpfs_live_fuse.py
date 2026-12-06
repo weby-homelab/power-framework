@@ -208,7 +208,7 @@ def test_live_fuse_mount_discovery_tools_resources_skills_refresh_and_rollback(
             check=True,
         )
         info_json = _parse_tool_json(info_proc.stdout)
-        assert info_json["runtime"]["power_framework"] == "3.7.15"
+        assert info_json["runtime"]["power_framework"] == "3.7.16"
         assert info_json["mcp"]["tool_count"] == 10
 
         search_proc = subprocess.run(  # noqa: S603
@@ -302,6 +302,7 @@ def test_live_fuse_mount_discovery_tools_resources_skills_refresh_and_rollback(
         ).exists()
         refreshed = refresh("live-ro", runtime_root=runtime_root, data_root=data_root)
         assert refreshed["health"] == "healthy"
+        refreshed_pid = int(refreshed["pid"])
         assert (
             mp / "resources" / "power" / "notes" / "03_Resources" / "added_after_mount.md"
         ).is_file()
@@ -325,6 +326,7 @@ def test_live_fuse_mount_discovery_tools_resources_skills_refresh_and_rollback(
         unmount("live-ro", runtime_root=runtime_root)
         time.sleep(0.2)
         assert not Path(f"/proc/{pid}").exists()
+        assert not Path(f"/proc/{refreshed_pid}").exists()
         assert status("live-ro", runtime_root=runtime_root)["fuse_mounted"] is False
 
         uninstall(apply=True, approved=True, runtime_root=runtime_root, data_root=data_root)

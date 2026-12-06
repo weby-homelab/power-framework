@@ -1489,7 +1489,7 @@ wheels = [
 
 [[package]]
 name = "power-framework"
-version = "3.7.15"
+version = "3.7.16"
 source = { editable = "." }
 dependencies = [
     { name = "defusedxml" },

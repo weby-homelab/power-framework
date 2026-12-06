@@ -2,7 +2,7 @@
 
 ## Status & Baseline Binding
 
-- **Base Release:** POWER Framework `v3.7.15` (`9798f151aafc89ddd3f4115304a0c986391b1f11`) — requested target label `3.7.16` (version string in `pyproject.toml` intentionally unchanged per Rule 13).
+- **Target Release:** POWER Framework `v3.7.16` (initial development baseline `v3.7.15`, `9798f151aafc89ddd3f4115304a0c986391b1f11`; pre-bump `3.7.15` acceptance evidence receipts preserved under `docs/mcpfs/evidence/`).
 - **Upstream `openai/mcpfs` Commit:** `48b359f59fb58b7d679594d42dadaa205fd2e62c` (Apache-2.0)
 - **Default State:** **Disabled** (`default_enabled: false`). Requires explicit opt-in (`--enable` or `POWER_MCPFS_ENABLED=1`).
 
@@ -61,7 +61,7 @@ Note on `mcp==2.2.0` + `MCPServer`: `ReadResourceResult` serializes `"ttlMs": 0,
 
 ## Phase 0 Capability Compatibility Matrix
 
-| POWER Capability | Current Implementation (`v3.7.15`) | MCP Interface | MCPFS Compatibility | Required Changes | Security Risks | Tests |
+| POWER Capability | Current Implementation (`v3.7.16`) | MCP Interface | MCPFS Compatibility | Required Changes | Security Risks | Tests |
 | --- | --- | --- | --- | --- | --- | --- |
 | `get_server_info` | `core/doctor.py` + `mcp/contract.py` | MCP tool + `power://system/info.json` | Full (`readonly`) | Wrap via `MCPFSPolicyContext`, redact paths | Absolute path / env disclosure | Unit + Live FUSE |
 | `search_vault_tool` | `ApplicationService.retrieve` + `searcher.py` | MCP tool | Full (`readonly`) | Enforce offline + `project_scope` filter on `content` and `structured_content` | Cross-project leak; prompt injection | Security + Live FUSE |

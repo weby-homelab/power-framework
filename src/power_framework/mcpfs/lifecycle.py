@@ -189,6 +189,21 @@ def _read_pid_starttime(pid: int) -> int | None:
         return None
 
 
+def _reap_child(pid: int, *, timeout: float = 0.5) -> None:
+    """Reap a direct child PID briefly so terminated processes leave no zombie."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            reaped_pid, _ = os.waitpid(pid, os.WNOHANG)
+        except ChildProcessError:
+            return
+        if reaped_pid == pid:
+            return
+        if time.monotonic() >= deadline:
+            return
+        time.sleep(0.02)
+
+
 def _pid_matches_mcpfs(pid: int, *, expected_starttime: int | None = None) -> bool:
     """Verify PID is alive, matches recorded start time, and is ``mcpfs-fusefs``."""
     if pid <= 1:
@@ -206,6 +221,9 @@ def _pid_matches_mcpfs(pid: int, *, expected_starttime: int | None = None) -> bo
         return False
     args = [part.decode("utf-8", errors="replace") for part in raw.split(b"\x00") if part]
     if not args:
+        # Empty cmdline indicates an exiting or zombie process; try reaping before returning.
+        with contextlib.suppress(ChildProcessError):
+            os.waitpid(pid, os.WNOHANG)
         return False
     return Path(args[0]).name == _BINARY_NAME
 
@@ -647,12 +665,16 @@ def _terminate_pid_if_mcpfs(pid: int, *, expected_starttime: int | None = None) 
     deadline = time.monotonic() + DEFAULT_SHUTDOWN_TIMEOUT_S
     while time.monotonic() < deadline:
         if not _pid_matches_mcpfs(pid, expected_starttime=expected_starttime):
+            _reap_child(pid, timeout=1.0)
             return
         time.sleep(0.05)
     if _pid_matches_mcpfs(pid, expected_starttime=expected_starttime):
         _signal_mcpfs_group(pid, signal.SIGKILL)
-        with contextlib.suppress(ChildProcessError):
-            os.waitpid(pid, os.WNOHANG)
+        _reap_child(pid, timeout=2.0)
+        proc_deadline = time.monotonic() + 1.0
+        proc_dir = Path(f"/proc/{pid}")
+        while proc_dir.exists() and time.monotonic() < proc_deadline:
+            time.sleep(0.02)
 
 
 def _cleanup_stale_state(runtime: Path, scope: str, state: dict[str, Any]) -> None:

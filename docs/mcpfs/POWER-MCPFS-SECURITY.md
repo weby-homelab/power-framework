@@ -4,7 +4,7 @@
 
 Mounting an MCP server via Linux FUSE exposes executable shell wrappers (`tools/*`) backed by `ioctl` calls to the `mcpfs-fusefs` daemon, which holds a live `stdio` session to the POWER backend. File permissions alone (`chmod 0700`) are insufficient as an authorization boundary.
 
-Therefore, POWER enforces **MCPFSPolicyContext** (`src/power_framework/mcpfs/policy.py`) identically across:
+Therefore, POWER enforces **MCPFSPolicyContext** (`src/power_framework/mcp/policy.py`, re-exported via `src/power_framework/mcpfs/policy.py` for compatibility) identically across:
 1. `power_framework.mcpfs.server` (the MCPFS stdio backend)
 2. `PowerMCPServer` (`src/power_framework/mcp/power_server.py`) whenever `POWER_MCP_POLICY_PROFILE` or `POWER_MCPFS_PROFILE` is set
 
