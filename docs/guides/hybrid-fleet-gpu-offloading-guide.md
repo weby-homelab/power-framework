@@ -34,10 +34,10 @@ intermittent GPU host may be evaluated later through the quarantined fleet track
 
 ```mermaid
 flowchart TD
-    S[Markdown source of truth] --> F[Local FTS generation]
-    F --> C[P.O.W.E.R. 3.5.0 canonical search]
-    G[Optional GPU dense generation] --> Q[Quarantine only]
-    Q -.->|not activated in 3.5.0| C
+    S["Markdown source of truth"] --> F["Local FTS generation"]
+    F --> C["P.O.W.E.R. 3.5.0 canonical search"]
+    G["Optional GPU dense generation"] --> Q["Quarantine only"]
+    Q -.->|"not activated in 3.5.0"| C
 ```
 
 ---

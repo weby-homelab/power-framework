@@ -40,13 +40,13 @@ $$\text{Goal} \longrightarrow \text{Evidence} \longrightarrow \text{Plan} \longr
 
 ```mermaid
 flowchart LR
-    G[Goal] --> E[Evidence]
-    E --> P[Plan]
-    P --> A[Authority Check]
-    A --> Act[Broker Action]
-    Act --> V[Verification Gate]
-    V --> R[Receipt]
-    R --> S[(Canonical State)]
+    G["Goal"] --> E["Evidence"]
+    E --> P["Plan"]
+    P --> A["Authority Check"]
+    A --> Act["Broker Action"]
+    Act --> V["Verification Gate"]
+    V --> R["Receipt"]
+    R --> S[("Canonical State")]
 ```
 
 ### The Three Authorities
@@ -409,12 +409,12 @@ The framework combines four complementary methodologies:
 The vault stores the Markdown notes. P.O.W.E.R. indexes and validates them and serves requests from CLI, MCP and Web clients. An agent or language model is a client, not a requirement for full-text search.
 
 ```mermaid
-graph TD
-    A[🤖 AI Agents: Antigravity / OpenCode / Codex] <-->|MCP Protocol / Skills / CLI| B[⚡ P.O.W.E.R. Control Plane: powerd + power-knowledge + Python]
-    B <-->|1. Hybrid Search FTS5 / SPI / BGE-M3 + Reranker| C[(🧠 Obsidian Second Brain Vault)]
-    B <-->|2. OKF Frontmatter Linter & Healer| C
-    B <-->|3. Indexer & Graph Builder| C
-    B <-->|4. ROT Audit & Maintenance| C
+flowchart TD
+    A["AI Agents: Antigravity / OpenCode / Codex"] <-->|"MCP Protocol / Skills / CLI"| B["P.O.W.E.R. Control Plane: powerd + power-knowledge + Python"]
+    B <-->|"1. Hybrid Search: FTS5 / SPI / BGE-M3 + Reranker"| C[("Obsidian Second Brain Vault")]
+    B <-->|"2. OKF Frontmatter Linter & Healer"| C
+    B <-->|"3. Indexer & Graph Builder"| C
+    B <-->|"4. ROT Audit & Maintenance"| C
 ```
 
 #### 1. Second Brain (Obsidian Vault) — _Passive Memory Store_
@@ -447,84 +447,75 @@ graph TD
 
 ```mermaid
 flowchart TD
-    %% Modern 2026 Styling
-    classDef human fill:#6366f1,stroke:#4338ca,stroke-width:2px,color:#fff,rx:8
-    classDef data fill:#0ea5e9,stroke:#0369a1,stroke-width:2px,color:#fff,rx:8
-    classDef wiki fill:#10b981,stroke:#047857,stroke-width:2px,color:#fff,rx:8
-    classDef rag fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff,rx:8
-    classDef agent fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#fff,rx:8
-    classDef security fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff,rx:8
+    classDef human fill:#6366f1,stroke:#4338ca,stroke-width:2px,color:#fff
+    classDef data fill:#0ea5e9,stroke:#0369a1,stroke-width:2px,color:#fff
+    classDef wiki fill:#10b981,stroke:#047857,stroke-width:2px,color:#fff
+    classDef rag fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff
+    classDef agent fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#fff
+    classDef security fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
 
-    subgraph Human ["👤 Human (Markdown UI)"]
-        PARA[["📁 P.A.R.A. Directory Structure"]]:::human
+    User["Human / Markdown Editor"]:::human
+
+    subgraph Vault ["Second Brain Vault (P.A.R.A. + OKF + LLM-Wiki)"]
+        PARA[["P.A.R.A. Directory Structure"]]:::human
+        YAML["OKF YAML Frontmatter + Typed Relations"]:::data
+        IndexMD[("index.md + _index.md (Hierarchical Catalog)")]:::wiki
+        LogMD[("log.md (Change Log)")]:::wiki
     end
 
-    subgraph OKF ["📄 OKF Overlay (Metadata & GraphRAG Schema)"]
-        YAML[/"📝 YAML Frontmatter with Typed Relations"\]:::data
+    subgraph ControlPlane ["Rust Control Plane (powerd)"]
+        Powerd["powerd Single-Writer Daemon (0600 UDS + Loopback HTTP)"]:::security
+        Ledger[("power-ledger (SQLite WAL + SHA-256 Chain)")]:::security
+        Broker["power-broker (Landlock FS/TCP + SSRF + Redaction)"]:::security
+        WebSPA["Thin Static Web SPA (Zero Vault Mounts)"]:::human
     end
 
-    subgraph RAG ["🔍 RAG & GraphRAG Pipeline"]
-        Chunker["✂️ Semantic Chunker (Anthropic Contextual)"]:::rag
-        Embeddings["🧠 Dense Embeddings<br/>(BGE-M3 1024d, direct ONNX)"]:::rag
-        SQLite[("🗄️ SQLite (FTS5 + chunk_embeddings)")]:::rag
-        Expander["🔄 Query Expander (Synonyms / LLM)"]:::rag
-        Reranker["🎯 Cross-Encoder Reranker (BGE reranker v2 M3)"]:::rag
-        KG["🕸️ Knowledge Graph (BFS / Mermaid Graph)"]:::rag
+    subgraph Knowledge ["Knowledge & Retrieval Layer"]
+        Sidecar["power-knowledge Sidecar (FTS5 + OpenAI SPI)"]:::rag
+        Chunker["Semantic Chunker (Anthropic Contextual)"]:::rag
+        Embeddings["Dense Embeddings (SPI or BGE-M3 1024d ONNX)"]:::rag
+        Reranker["Cross-Encoder Reranker (SPI or BGE reranker v2 M3)"]:::rag
+        KG["Knowledge Graph (BFS / Mermaid Graph)"]:::rag
     end
 
-    subgraph Wiki ["📖 LLM-Wiki (Hierarchical Catalog)"]
-        IndexMD[("🗂️ index.md (Navigation Map)")]:::wiki
-        SubIndex[("📂 _index.md (Per-Folder Details)")]:::wiki
-        LogMD[("📜 log.md (Change Log)")]:::wiki
+    subgraph AI ["AI Agents & MCP Transports"]
+        RustMCP[["power mcp-proxy / HTTP MCP 2026-07-28 (7 Compact Operations)"]]:::agent
+        Tools[["21 Async MCP Tools (Python power-mcp stdio)"]]:::agent
+        ROT{{"ROT & Contradiction Audit"}}:::agent
     end
 
-    subgraph AI ["🤖 AI Agent (official MCP SDK v2)"]
-        Tools[["🔌 21 Async MCP Tools (stdio)"]]:::agent
-        Search[["🔍 Hybrid / Reranked Search"]]:::agent
-        ROT{{"🛠️ ROT & Contradiction Audit (Semantic/LLM)"}}:::agent
+    subgraph ER ["Execution Rules"]
+        GPG(["GPG-Signed Commits"]):::security
+        PR(["PR-Only Workflow"]):::security
+        Sync(["Cron Maintenance: lint + index + rot"]):::security
     end
 
-    subgraph ER ["🔐 Execution Rules"]
-        GPG(("🔑 GPG-Signed Commits")):::security
-        PR(("🛡️ PR-Only Workflow")):::security
-        Sync(("⏱️ Cron Auto-Sync")):::security
-    end
+    User -->|"Writes Notes"| PARA
+    PARA -->|"Enforces OKF"| YAML
+    YAML -->|"Parsed by"| Chunker
+    YAML -->|"Defines Edges"| KG
 
-    %% Data Flow
-    Human -- "Writes Notes" --> PARA
-    PARA -- "Enforces OKF" --> YAML
-    YAML -- "Parsed by" --> Chunker
+    Chunker -->|"Contextual Chunks"| Embeddings
+    Embeddings -->|"Vectors & Lexical Index"| Sidecar
+    Sidecar -->|"Candidate Ranking"| Reranker
 
-    %% RAG Pipeline
-    Chunker -- "Contextual Chunks" --> Embeddings
-    Embeddings -- "Stores Vectors" --> SQLite
+    RustMCP -->|"UDS / HTTP Bearer"| Powerd
+    WebSPA -->|"Same-Origin Proxy (readonly exec)"| Powerd
+    Powerd -->|"Single-Writer Append/Replay"| Ledger
+    Powerd -->|"Sandboxed Exec"| Broker
+    Powerd -->|"knowledge.sock"| Sidecar
+    Tools -->|"Transition Vault & Search Ops"| Sidecar
+    KG -->|"Renders Subgraphs"| Tools
 
-    %% Search Pipeline
-    Tools -- "Issues Query" --> Expander
-    Expander -- "Multi-Queries" --> SQLite
-    SQLite -- "FTS5 + Vector Candidates" --> Reranker
-    Reranker -- "Top Ranked Results" --> Search
+    Tools -->|"Updates Index"| IndexMD
+    Tools -->|"Appends Entries"| LogMD
+    Tools -->|"Runs Audit"| ROT
+    ROT -->|"Deduplicates & Checks Conflicts"| Sidecar
 
-    %% GraphRAG Pipeline
-    YAML -- "Defines Edges" --> KG
-    KG -- "Renders Subgraphs" --> Tools
-
-    %% Wiki Operations
-    Tools -- "Auto-Ingests & Indexes" --> IndexMD
-    Tools -- "Updates" --> SubIndex
-    Tools -- "Appends Logs" --> LogMD
-
-    %% ROT Audit
-    Tools -- "Runs Audit" --> ROT
-    ROT -- "Deduplicates" --> Embeddings
-    ROT -- "Checks Conflicts" --> SQLite
-
-    %% Sync & Security
-    IndexMD -. "Synced via" .-> Sync
-    SubIndex -. "Synced via" .-> Sync
-    LogMD -. "Synced via" .-> Sync
-    Sync -- "Triggers" --> GPG
-    GPG -- "Enforces" --> PR
+    IndexMD -.->|"Synced via"| Sync
+    LogMD -.->|"Synced via"| Sync
+    Sync -->|"Triggers"| GPG
+    GPG -->|"Enforces"| PR
 ```
 
 ### Hybrid Control Plane Components (`v3.8.0`)

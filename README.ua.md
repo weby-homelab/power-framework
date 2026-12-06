@@ -40,13 +40,13 @@ $$\text{Ціль} \longrightarrow \text{Доказ} \longrightarrow \text{Пла
 
 ```mermaid
 flowchart LR
-    G[Ціль] --> E[Доказ]
-    E --> P[План]
-    P --> A[Перевірка повноважень]
-    A --> Act[Дія брокера]
-    Act --> V[Врата верифікації]
-    V --> R[Квитанція]
-    R --> S[(Канонічний стан)]
+    G["Ціль"] --> E["Доказ"]
+    E --> P["План"]
+    P --> A["Перевірка повноважень"]
+    A --> Act["Дія брокера"]
+    Act --> V["Врата верифікації"]
+    V --> R["Квитанція"]
+    R --> S[("Канонічний стан")]
 ```
 
 ### Три Влади (Three Authorities)
@@ -409,12 +409,12 @@ related:
 Vault зберігає Markdown-нотатки. P.O.W.E.R. індексує їх, валідує та обслуговує запити від клієнтів CLI, MCP і Web. Агент або мовна модель є клієнтом, а не вимогою для повнотекстового пошуку.
 
 ```mermaid
-graph TD
-    A[🤖 AI-Агенти: Antigravity / OpenCode / Codex] <-->|MCP Protocol / Skills / CLI| B[⚡ P.O.W.E.R. Control Plane: powerd + power-knowledge + Python]
-    B <-->|1. Гібридний пошук FTS5 / SPI / BGE-M3 + Reranker| C[(🧠 Obsidian Second Brain Vault)]
-    B <-->|2. OKF Frontmatter Linter & Healer| C
-    B <-->|3. Indexer & Graph Builder| C
-    B <-->|4. ROT Audit & Maintenance| C
+flowchart TD
+    A["AI-Агенти: Antigravity / OpenCode / Codex"] <-->|"MCP Protocol / Skills / CLI"| B["P.O.W.E.R. Control Plane: powerd + power-knowledge + Python"]
+    B <-->|"1. Гібридний пошук: FTS5 / SPI / BGE-M3 + Reranker"| C[("Obsidian Second Brain Vault")]
+    B <-->|"2. OKF Frontmatter Linter & Healer"| C
+    B <-->|"3. Indexer & Graph Builder"| C
+    B <-->|"4. ROT Audit & Maintenance"| C
 ```
 
 #### 1. Другий мозок (Obsidian Vault) — _Пасивне сховище пам'яті_
@@ -447,84 +447,75 @@ graph TD
 
 ```mermaid
 flowchart TD
-    %% Modern 2026 Styling
-    classDef human fill:#6366f1,stroke:#4338ca,stroke-width:2px,color:#fff,rx:8
-    classDef data fill:#0ea5e9,stroke:#0369a1,stroke-width:2px,color:#fff,rx:8
-    classDef wiki fill:#10b981,stroke:#047857,stroke-width:2px,color:#fff,rx:8
-    classDef rag fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff,rx:8
-    classDef agent fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#fff,rx:8
-    classDef security fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff,rx:8
+    classDef human fill:#6366f1,stroke:#4338ca,stroke-width:2px,color:#fff
+    classDef data fill:#0ea5e9,stroke:#0369a1,stroke-width:2px,color:#fff
+    classDef wiki fill:#10b981,stroke:#047857,stroke-width:2px,color:#fff
+    classDef rag fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff
+    classDef agent fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#fff
+    classDef security fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
 
-    subgraph Human ["👤 Людина (Markdown UI)"]
-        PARA[["📁 Структура каталогів P.A.R.A."]]:::human
+    User["Людина / Markdown-редактор"]:::human
+
+    subgraph Vault ["Сховище Second Brain (P.A.R.A. + OKF + LLM-Wiki)"]
+        PARA[["Структура каталогів P.A.R.A."]]:::human
+        YAML["OKF YAML Frontmatter і типізовані зв'язки"]:::data
+        IndexMD[("index.md + _index.md (Ієрархічний каталог)")]:::wiki
+        LogMD[("log.md (Журнал змін)")]:::wiki
     end
 
-    subgraph OKF ["📄 OKF Overlay (Схема Метаданих & GraphRAG)"]
-        YAML[/"📝 YAML Frontmatter з типізованими зв'язками"\]:::data
+    subgraph ControlPlane ["Контрольна площина Rust (powerd)"]
+        Powerd["powerd (демон із одним записувачем, 0600 UDS + HTTP)"]:::security
+        Ledger[("power-ledger (SQLite WAL + ланцюг SHA-256)")]:::security
+        Broker["power-broker (Landlock FS/TCP + SSRF + редагування)"]:::security
+        WebSPA["Тонка статична Web SPA (без монтування vault)"]:::human
     end
 
-    subgraph RAG ["🔍 Конвеєр RAG & GraphRAG"]
-        Chunker["✂️ Семантичний чанкер (Anthropic Contextual)"]:::rag
-        Embeddings["🧠 Dense ембеддінги<br/>(BGE-M3 1024d, прямий ONNX)"]:::rag
-        SQLite[("🗄️ SQLite (FTS5 + chunk_embeddings)")]:::rag
-        Expander["🔄 Розширювач запитів (Synonyms / LLM)"]:::rag
-        Reranker["🎯 Cross-Encoder реранкер (BGE reranker v2 M3)"]:::rag
-        KG["🕸️ Граф знань (BFS / Mermaid Graph)"]:::rag
+    subgraph Knowledge ["Шар знань і пошуку"]
+        Sidecar["power-knowledge Sidecar (FTS5 + OpenAI SPI)"]:::rag
+        Chunker["Семантичний чанкер (Anthropic Contextual)"]:::rag
+        Embeddings["Dense ембеддінги (SPI або BGE-M3 1024d ONNX)"]:::rag
+        Reranker["Cross-Encoder реранкер (SPI або BGE reranker v2 M3)"]:::rag
+        KG["Граф знань (BFS / Mermaid Graph)"]:::rag
     end
 
-    subgraph Wiki ["📖 LLM-Wiki (Ієрархічний каталог)"]
-        IndexMD[("🗂️ index.md (Навігаційна карта)")]:::wiki
-        SubIndex[("📂 _index.md (Локальні каталоги)")]:::wiki
-        LogMD[("📜 log.md (Лог змін)")]:::wiki
+    subgraph AI ["AI-Агенти та MCP-транспорти"]
+        RustMCP[["power mcp-proxy / HTTP MCP 2026-07-28 (7 компактних операцій)"]]:::agent
+        Tools[["21 асинхронний інструмент MCP (Python power-mcp stdio)"]]:::agent
+        ROT{{"Аудит ROT та суперечностей"}}:::agent
     end
 
-    subgraph AI ["🤖 AI-Агент (official MCP SDK v2)"]
-        Tools[["🔌 21 асинхронний інструмент MCP (stdio)"]]:::agent
-        Search[["🔍 Гібридний / Reranked пошук"]]:::agent
-        ROT{{"🛠️ Аудит ROT та суперечностей (Semantic/LLM)"}}:::agent
+    subgraph ER ["Execution Rules (Правила)"]
+        GPG(["GPG-підписані коміти"]):::security
+        PR(["PR-Only Workflow"]):::security
+        Sync(["Cron-обслуговування: lint + index + rot"]):::security
     end
 
-    subgraph ER ["🔐 Execution Rules (Правила)"]
-        GPG(("🔑 GPG-підписані коміти")):::security
-        PR(("🛡️ PR-Only Workflow")):::security
-        Sync(("⏱️ Cron Auto-Sync")):::security
-    end
+    User -->|"Пише нотатки"| PARA
+    PARA -->|"Забезпечує OKF"| YAML
+    YAML -->|"Парситься через"| Chunker
+    YAML -->|"Визначає зв'язки"| KG
 
-    %% Data Flow
-    Human -- "Пише нотатки" --> PARA
-    PARA -- "Забезпечує OKF" --> YAML
-    YAML -- "Парситься через" --> Chunker
+    Chunker -->|"Контекстні чанки"| Embeddings
+    Embeddings -->|"Вектори й лексичний індекс"| Sidecar
+    Sidecar -->|"Ранжування кандидатів"| Reranker
 
-    %% RAG Pipeline
-    Chunker -- "Контекстні чанки" --> Embeddings
-    Embeddings -- "Зберігає вектори" --> SQLite
+    RustMCP -->|"UDS / HTTP Bearer"| Powerd
+    WebSPA -->|"Same-Origin проксі (readonly exec)"| Powerd
+    Powerd -->|"Single-Writer запис/replay"| Ledger
+    Powerd -->|"Ізольоване виконання"| Broker
+    Powerd -->|"knowledge.sock"| Sidecar
+    Tools -->|"Перехідні операції vault і пошуку"| Sidecar
+    KG -->|"Будує підграфи"| Tools
 
-    %% Search Pipeline
-    Tools -- "Робить запит" --> Expander
-    Expander -- "Мульти-запити" --> SQLite
-    SQLite -- "Кандидати FTS5 + Вектори" --> Reranker
-    Reranker -- "Відсортовані результати" --> Search
+    Tools -->|"Оновлює індекс"| IndexMD
+    Tools -->|"Дописує журнал"| LogMD
+    Tools -->|"Запускає аудит"| ROT
+    ROT -->|"Дедублікація та перевірка суперечностей"| Sidecar
 
-    %% GraphRAG Pipeline
-    YAML -- "Визначає зв'язки" --> KG
-    KG -- "Будує підграфи" --> Tools
-
-    %% Wiki Operations
-    Tools -- "Авто-імпорт та індексація" --> IndexMD
-    Tools -- "Оновлює" --> SubIndex
-    Tools -- "Дописує лог" --> LogMD
-
-    %% ROT Audit
-    Tools -- "Запускає аудит" --> ROT
-    ROT -- "Знаходить дублікати" --> Embeddings
-    ROT -- "Шукає суперечності" --> SQLite
-
-    %% Sync & Security
-    IndexMD -. "Синхронізується" .-> Sync
-    SubIndex -. "Синхронізується" .-> Sync
-    LogMD -. "Синхронізується" .-> Sync
-    Sync -- "Запускає" --> GPG
-    GPG -- "Вимагає" --> PR
+    IndexMD -.->|"Синхронізується через"| Sync
+    LogMD -.->|"Синхронізується через"| Sync
+    Sync -->|"Запускає"| GPG
+    GPG -->|"Вимагає"| PR
 ```
 
 ### Компоненти гібридної Control Plane (`v3.8.0`)
