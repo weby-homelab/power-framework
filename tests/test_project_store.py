@@ -174,7 +174,8 @@ def test_idempotency_dedup_and_conflict_detection(tmp_path: Path) -> None:
         store.append(_obs_cmd(content="changed", idempotency_key="idem-1"))
 
     ev_explicit = store.append(_obs_cmd(content="explicit", event_id="evt_explicit_1"))
-    assert store.append(_obs_cmd(content="explicit", event_id="evt_explicit_1")) == ev_explicit
+    replay_explicit = store.append(_obs_cmd(content="explicit", event_id="evt_explicit_1"))
+    assert replay_explicit == ev_explicit
     with pytest.raises(IdempotencyConflictError, match="fingerprint mismatch"):
         store.append(_obs_cmd(content="tampered", event_id="evt_explicit_1"))
 

@@ -1530,7 +1530,8 @@ def main() -> None:
         plugin_cli = import_module("power_plugin_mcpfs.cli")
         plugin_cli.register_mcpfs_subparser(integration_sub)
     except ImportError:
-        pass
+        # power-plugin-mcpfs is an optional detached plugin (ADR-0009); skip CLI hook when absent.
+        logging.getLogger(__name__).debug("Optional power_plugin_mcpfs CLI plugin not installed")
 
     p_connect = subparsers.add_parser(
         "connect", help="Plan or apply a conflict-safe local MCP client connection"
