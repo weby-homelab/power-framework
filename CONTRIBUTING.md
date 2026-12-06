@@ -72,10 +72,8 @@ and preserve the two core invariants:
 
 ## Maintenance and Backport Policy
 
-- **Main-First Development**: Active development and architectural gates land on `main` first through standard PR and CI validation.
-- **Maintenance Lines**: `release/*` branches (e.g. `release/3.7`) contain maintenance backports only; they receive no continued feature development.
-- **Provenance-Preserved Backports**: Backports to maintenance lines use `git cherry-pick -x <MAINLINE_COMMIT>` to maintain exact provenance.
-- **Mandatory Gates**: PR and automatic CI are mandatory on both `main` and maintenance branches.
+- **Main-First Development**: Active development, releases, and architectural gates land sequentially on `main` through standard PR and CI validation.
+- **Retired Maintenance Lines**: Historical `release/*` maintenance lines are closed after unification into `main`.
 - **Architectural Gate Policy**: Detailed gate contracts and governance specifications reside in `docs/plans/POWER_3.8_DEVELOPMENT_PROTOCOL.md`.
 
 

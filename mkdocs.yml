@@ -90,11 +90,25 @@ nav:
       - POWER Memory OS Principles: adr/0002-memory-os-principles.md
       - POWER 3.5 Core Boundary: adr/0003-power-3.5-core-boundary.md
       - INFRA-1 Constrained Execution Broker: adr/0006-infra-1-constrained-execution-broker.md
+      - POWER MCPFS Bridge: adr/0006-power-mcpfs-bridge.md
       - POWER 3.8 North-Star Control Plane: adr/0007-power-3.8-north-star-control-plane-architecture.md
+  - MCPFS Bridge (Experimental):
+      - Architecture & Matrix: mcpfs/POWER-MCPFS-ARCHITECTURE.md
+      - Installation & Usage: mcpfs/POWER-MCPFS-INSTALLATION.md
+      - Security & Threat Model: mcpfs/POWER-MCPFS-SECURITY.md
+      - Universal Agent Guide: mcpfs/POWER-MCPFS-AGENT-GUIDE.md
+      - Performance Benchmark: mcpfs/POWER-MCPFS-BENCHMARK.md
+      - Rollback Guide: mcpfs/POWER-MCPFS-ROLLBACK.md
+      - Implementation Report: mcpfs/POWER-MCPFS-IMPLEMENTATION-REPORT.md
   - POWER 3.1 Release Evidence: release-3.1.md
   - POWER 3.4.0 Release Notes: release-3.4.0.md
   - POWER 3.3.2 Release Notes: release-3.3.2.md
   - POWER 3.6.7 Release Notes: release-3.6.7.md
+  - POWER 3.7.16 Release Notes: release-3.7.16.md
+  - POWER 3.7.15 Release Notes: release-3.7.15.md
+  - POWER 3.7.14 Release Notes: release-3.7.14.md
+  - POWER 3.7.13 Release Notes: release-3.7.13.md
+  - POWER 3.7.12 Release Notes: release-3.7.12.md
   - POWER 3.7.11 Release Notes: release-3.7.11.md
   - POWER 3.7.9 Historical Release Notes: release-3.7.9.md
   - POWER 3.6.5 Release Notes: release-3.6.5.md

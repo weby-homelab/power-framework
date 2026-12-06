@@ -971,19 +971,8 @@ def _cmd_integrations(args: argparse.Namespace) -> int:
                 manifest=args.manifest,
                 dependency_lock=args.dependency_lock,
             )
-            if args.apply:
-                print(
-                    json.dumps(
-                        apply_native_install_plan(
-                            plan,
-                            approved=args.approved,
-                        ),
-                        ensure_ascii=False,
-                        sort_keys=True,
-                    )
-                )
-            else:
-                print(json.dumps(plan, ensure_ascii=False, sort_keys=True))
+            output = apply_native_install_plan(plan, approved=args.approved) if args.apply else plan
+            print(json.dumps(output, ensure_ascii=False, sort_keys=True))
         else:  # pragma: no cover - argparse enforces the choices
             raise ValueError(f"unsupported integration command: {args.integration_command}")
     except (KeyError, PermissionError, RuntimeError, ValueError, OSError) as exc:
@@ -1534,6 +1523,10 @@ def main() -> None:
         "--approved", action="store_true", help="Explicitly approve the native install"
     )
     p_install.set_defaults(func=_cmd_integrations)
+
+    from power_framework.mcpfs.cli import register_mcpfs_subparser
+
+    register_mcpfs_subparser(integration_sub)
 
     p_connect = subparsers.add_parser(
         "connect", help="Plan or apply a conflict-safe local MCP client connection"

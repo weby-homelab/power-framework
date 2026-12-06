@@ -1,4 +1,4 @@
-# P.O.W.E.R. Control Plane
+# P.O.W.E.R. Control Plane (`v3.7.16`)
 
 P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software engineering and Linux operations. It combines an authoritative execution runtime, broker-mediated tool governance, proof-carrying handoffs, and a structured knowledge substrate (Second Brain with P.A.R.A., validated OKF frontmatter, hierarchical indexing, and hybrid retrieval).
 
@@ -19,7 +19,7 @@ P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software en
 - [Матриця підтримки платформ](support-matrix.ua.md)
 - [Інвентаризація документації](documentation-inventory.ua.md)
 
-These guides define the supported release artifact contracts, use an
+These guides define the supported `v3.7.16` release artifact contracts, use an
 isolated virtual environment, and include acceptance checks. Publication is
 complete only when the signed tag, wheel, source archive, SBOM, and release
 receipts can be read back from GitHub. The
@@ -61,6 +61,13 @@ are explicitly preserved as v1.6 historical snapshots.
 - [Architecture](architecture.md)
 - [Application API v2 and source read model](api/application.md)
 - [Security threat model](threat-model.md)
+- [MCPFS Bridge Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md)
+- [MCPFS Bridge Agent Guide](mcpfs/POWER-MCPFS-AGENT-GUIDE.md)
+- [POWER 3.7.16 release notes](release-3.7.16.md)
+- [POWER 3.7.15 release notes](release-3.7.15.md)
+- [POWER 3.7.14 release notes](release-3.7.14.md)
+- [POWER 3.7.13 patch release notes](release-3.7.13.md)
+- [POWER 3.7.12 patch release notes](release-3.7.12.md)
 - [POWER 3.7.11 patch release notes](release-3.7.11.md)
 - [POWER 3.7.9 historical release notes](release-3.7.9.md)
 - [POWER 3.6.3 historical release notes](release-3.6.3.md)

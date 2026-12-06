@@ -23,6 +23,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The retrieval planner's semantic stage now runs the dense search it requests
   ([#519](https://github.com/weby-homelab/power-framework/pull/519)).
 
+## [3.7.16](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.16) - 2026-12-06
+
+### Added
+
+- Opt-in **POWER MCPFS Bridge** (`power integrations mcpfs ...` and
+  `power_framework.mcpfs`), exposing governed POWER tools, bounded read-only
+  `power://` resources, and `io.modelcontextprotocol/skills` over unprivileged
+  Linux FUSE3 backed by pinned `openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c`
+  (Apache-2.0). Disabled by default (`POWER_MCPFS_ENABLED=0`); native
+  `power-mcp` stdio behavior is unchanged.
+- Shared fail-closed MCP policy and credential redaction boundary in
+  `power_framework.mcp.policy` and `power_framework.mcp.redaction` with explicit
+  `disabled` / `readonly` / `operator` profiles, optional
+  `POWER_MCP_POLICY_PROFILE` / `POWER_MCPFS_PROFILE` enforcement, `--project`
+  scope isolation, runtime revocation, strict boolean argument guards, and
+  hard denial of `apply_memory_change`, `archive_notes`, and
+  `heal_frontmatter_tool` across MCPFS mounts.
+- Portable `power-mcpfs` agent skill (`skills/power-mcpfs/SKILL.md`), ADR 0006,
+  MCPFS architecture/installation/security/agent-guide/benchmark/rollback docs,
+  and 3-arm benchmark harness (`scripts/benchmark_mcpfs_vs_mcp.py`).
+
+### Changed & Fixed
+
+- Unified `release/3.7` (`v3.7.16`) into sequential `main` development (`27` CLI
+  commands, `21` MCP tools, plus opt-in POWER MCPFS Bridge) and synced
+  `README.md`, `README.ua.md`, agent instructions/skills, and canonical
+  documentation.
+- Upgraded `filelock` dependency lock to `4.3.3` and refreshed `release/web-runtime.requirements.txt`.
+
+## [3.7.15](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.15) - 2026-11-23
+
+- Publish the native Linux package, CLI and MCP without building or publishing
+  a Web image. This includes the fixes prepared for the unpublished 3.7.14 tag.
+
+## [3.7.14] - Unreleased
+
+### Fixed
+
+- Preserve doctor diagnostics for FTS-only indexes without dense tables and
+  correctly open relative index paths containing SQLite URI special characters.
+  Reject missing or ordinary `fts_notes` tables when dense data is absent.
+
+### Security
+
+- Refresh security-relevant `uv.lock` pins, including MCP/mcp-types 2.2.0 and
+  optional fastembed 0.9.1 / Pillow 13.0.0. Unlocked wheel installations can
+  resolve different versions and require their own audit.
+
 ## [3.7.13](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.13) - 2026-09-15
 
 ### Fixed

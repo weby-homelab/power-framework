@@ -1,17 +1,17 @@
 # Підключення MCP-клієнтів
 
-Це канонічне налаштування локального stdio для P.O.W.E.R. `v3.7.11` на Linux.
+Це канонічне налаштування локального stdio для P.O.W.E.R. `v3.7.16` на Linux.
 Воно дає Codex, OpenCode, Gemini CLI, Claude Desktop і Claude Code один
 і той самий процес сервера та однакову межу vault.
 
-> **Контракт релізу:** використовуйте `v3.7.11` лише після появи signed tag та
-> immutable wheel на [сторінці релізу GitHub](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.11).
+> **Контракт релізу:** використовуйте `v3.7.16` лише після появи signed tag та
+> immutable wheel на [сторінці релізу GitHub](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.16).
 > Потім використовуйте цей wheel і точний interpreter із
 > [гіда чистої установки](getting-started.ua.md).
 
 [Посібник Windows 11 25H2](windows-11-installation.ua.md) є лише
 інформаційним. Windows і macOS відкладені на невизначений строк і не є
-підтримуваними MCP onboarding платформами для `v3.7.11`.
+підтримуваними MCP onboarding платформами для `v3.7.16`.
 
 ## Одноразова підготовка
 
@@ -25,18 +25,18 @@ POWER_VENV="$POWER_HOME/venv"
 POWER_PYTHON="$POWER_VENV/bin/python"
 POWER_CLI="$POWER_VENV/bin/power"
 POWER_VAULT="$HOME/Documents/power-vault"
-POWER_RELEASE_DIR="$HOME/.cache/power-release-3.7.11"
+POWER_RELEASE_DIR="$HOME/.cache/power-release-3.7.16"
 
 mkdir -p "$POWER_RELEASE_DIR"
-gh release download v3.7.11 --repo weby-homelab/power-framework \
-  --pattern 'power_framework-3.7.11-py3-none-any.whl' \
+gh release download v3.7.16 --repo weby-homelab/power-framework \
+  --pattern 'power_framework-3.7.16-py3-none-any.whl' \
   --pattern 'power-native-requirements.txt' \
   --dir "$POWER_RELEASE_DIR"
 python3 -m venv "$POWER_VENV"
 "$POWER_PYTHON" -m pip install --require-hashes \
   -r "$POWER_RELEASE_DIR/power-native-requirements.txt"
 "$POWER_PYTHON" -m pip install --no-deps \
-  "$POWER_RELEASE_DIR/power_framework-3.7.11-py3-none-any.whl"
+  "$POWER_RELEASE_DIR/power_framework-3.7.16-py3-none-any.whl"
 # Лише для нового або порожнього vault:
 "$POWER_CLI" init "$POWER_VAULT"
 "$POWER_PYTHON" -c 'import sys; print(sys.executable)'
@@ -215,3 +215,7 @@ acceptance check.
 CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md),
 [MCP servers OpenCode](https://opencode.ai/docs/mcp-servers/) і [MCP Claude
 Code](https://code.claude.com/docs/en/mcp).
+
+Для shell-агентів, що опційно використовують прогресивне виявлення через
+Linux FUSE3 замість повного каталогу схем, дивіться
+[POWER MCPFS Bridge Agent Guide](mcpfs/POWER-MCPFS-AGENT-GUIDE.md).

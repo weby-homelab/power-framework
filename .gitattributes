@@ -2,3 +2,4 @@
 release/models.lock.json text eol=lf
 benchmarks/power38/retrieval_eval/v1/** text eol=lf
 benchmarks/power38/retrieval_eval/v1.1/** text eol=lf
+release/publication-profile text eol=lf
