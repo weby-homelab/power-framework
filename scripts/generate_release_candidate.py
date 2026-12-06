@@ -53,7 +53,7 @@ def build_candidate(
     *,
     repo: Path,
     template: Path,
-    models_lock: Path,
+    models_lock: Path | None,
     validation_report_path: Path,
     output_path: Path | None = None,
     phase8_outcome_receipt_path: Path | None = None,
@@ -74,7 +74,11 @@ def build_candidate(
         "clean": False,
         "worktree_sha256": worktree_sha256,
     }
-    baseline["models_lock_sha256"] = _sha256(models_lock)
+    default_models_lock = REPO_ROOT / "release" / "models.lock.json"
+    if models_lock is not None and (models_lock.exists() or models_lock != default_models_lock):
+        baseline["models_lock_sha256"] = _sha256(models_lock)
+    else:
+        baseline.pop("models_lock_sha256", None)
     if (phase8_outcome_receipt_path is None) != (phase8_continuity_receipt_path is None):
         raise ValueError("Phase 8 outcome and continuity receipt paths must be supplied together")
     technical_receipts: dict[str, Any] = {"status": "pending"}

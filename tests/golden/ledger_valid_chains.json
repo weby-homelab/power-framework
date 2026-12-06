@@ -1,0 +1,267 @@
+{
+  "schema": "power.golden.ledger_valid_chains.v1",
+  "chains": [
+    {
+      "name": "minimal_genesis",
+      "project_id": "prj_golden_min",
+      "files": {
+        "events.jsonl": [
+          "{\"actor\":\"agent:golden\",\"artifact_refs\":[],\"causation_id\":null,\"correlation_id\":null,\"event_hash\":\"4ccd13d77aae1fa81c22ff4ed2b63ad60b596c8d36b4217aa9ef6c33a7c5d1f8\",\"event_id\":\"evt_bcbbe2e1bf53832c2fbe6d94\",\"event_type\":\"observation.recorded\",\"evidence_refs\":[],\"idempotency_key\":\"golden_min_1\",\"payload\":{\"content\":\"genesis observation\"},\"payload_digest\":\"3010d8c6ab2f44e465b01e6a4872a031b2ac3ee2327cb68893c244527557e5f1\",\"prev_event_hash\":\"\",\"project_id\":\"prj_golden_min\",\"schema_version\":\"power.project-event.v1\",\"sequence\":1,\"session_id\":null,\"source\":\"cli\",\"timestamp\":\"2026-12-06T00:00:00Z\"}"
+        ]
+      },
+      "events": [
+        {
+          "event_id": "evt_bcbbe2e1bf53832c2fbe6d94",
+          "schema_version": "power.project-event.v1",
+          "project_id": "prj_golden_min",
+          "sequence": 1,
+          "timestamp": "2026-12-06T00:00:00Z",
+          "actor": "agent:golden",
+          "source": "cli",
+          "session_id": null,
+          "event_type": "observation.recorded",
+          "payload": {
+            "content": "genesis observation"
+          },
+          "payload_digest": "3010d8c6ab2f44e465b01e6a4872a031b2ac3ee2327cb68893c244527557e5f1",
+          "prev_event_hash": "",
+          "event_hash": "4ccd13d77aae1fa81c22ff4ed2b63ad60b596c8d36b4217aa9ef6c33a7c5d1f8",
+          "artifact_refs": [],
+          "evidence_refs": [],
+          "correlation_id": null,
+          "causation_id": null,
+          "idempotency_key": "golden_min_1"
+        }
+      ],
+      "expected_verification": {
+        "valid": true,
+        "event_count": 1,
+        "last_sequence": 1,
+        "last_event_hash": "4ccd13d77aae1fa81c22ff4ed2b63ad60b596c8d36b4217aa9ef6c33a7c5d1f8",
+        "errors": []
+      },
+      "expected_receipt": {
+        "project_id": "prj_golden_min",
+        "from_sequence": 1,
+        "to_sequence": 1,
+        "event_count": 1,
+        "head_event_hash": "4ccd13d77aae1fa81c22ff4ed2b63ad60b596c8d36b4217aa9ef6c33a7c5d1f8",
+        "verified": true
+      }
+    },
+    {
+      "name": "multi_event_unicode_and_saga",
+      "project_id": "prj_golden_multi",
+      "files": {
+        "events.jsonl": [
+          "{\"actor\":\"agent:golden\",\"artifact_refs\":[],\"causation_id\":null,\"correlation_id\":null,\"event_hash\":\"abea1c30b3aed0f5fdf7826144d473c7aaccb0f25776b888d76ce9b2a45986be\",\"event_id\":\"evt_d93654f5d8dea0bf73651701\",\"event_type\":\"observation.recorded\",\"evidence_refs\":[],\"idempotency_key\":\"multi_1\",\"payload\":{\"content\":\"Крок 1: ініціалізація\",\"tags\":[\"rust\",\"parity\"]},\"payload_digest\":\"9c417413b5ad499e93de73b409333dc8de2fdac1bb9bdf28b2a43bff95c36542\",\"prev_event_hash\":\"\",\"project_id\":\"prj_golden_multi\",\"schema_version\":\"power.project-event.v1\",\"sequence\":1,\"session_id\":null,\"source\":\"cli\",\"timestamp\":\"2026-12-06T00:00:01Z\"}",
+          "{\"actor\":\"user:architect\",\"artifact_refs\":[\"contracts/ledger_event.schema.json\"],\"causation_id\":\"evt_d93654f5d8dea0bf73651701\",\"correlation_id\":\"corr_golden_1\",\"event_hash\":\"18025322d999ac32b2c3857206b99baa6e797c09d87bed72010882c81b8dea6a\",\"event_id\":\"evt_db9488572673efb067384f9d\",\"event_type\":\"risk.opened\",\"evidence_refs\":[\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"idempotency_key\":\"multi_2\",\"payload\":{\"impact\":\"high\",\"mitigation_plan\":\"Test explicit null preservation\",\"probability\":\"medium\",\"title\":\"Null field serialization mismatch\"},\"payload_digest\":\"53f4339998069d14273518cca2cae12dd041728c37d7a5504104c4f0f0d19167\",\"prev_event_hash\":\"abea1c30b3aed0f5fdf7826144d473c7aaccb0f25776b888d76ce9b2a45986be\",\"project_id\":\"prj_golden_multi\",\"schema_version\":\"power.project-event.v1\",\"sequence\":2,\"session_id\":\"sess_golden_1\",\"source\":\"mcp\",\"timestamp\":\"2026-12-06T00:00:02Z\"}",
+          "{\"actor\":\"system:reconciler\",\"artifact_refs\":[],\"causation_id\":null,\"correlation_id\":\"corr_golden_1\",\"event_hash\":\"603f1cee42707e82edbde9a50814858718538ed666c45d81c9e2c8d30cb32699\",\"event_id\":\"evt_fc4b8e1376937b7293e320d9\",\"event_type\":\"task.association.requested\",\"evidence_refs\":[],\"idempotency_key\":\"multi_3\",\"payload\":{\"attempt\":1,\"correlation_id\":\"corr_golden_1\",\"idempotency_key\":\"multi_3\",\"max_attempts\":3,\"project_id\":\"prj_golden_multi\",\"relation\":\"contributes_to\",\"task_id\":\"task_parity_1\"},\"payload_digest\":\"8d8954f6c4fef16d8b06c97950c367b7c255b182b2ae317456f3061dac60b2e2\",\"prev_event_hash\":\"18025322d999ac32b2c3857206b99baa6e797c09d87bed72010882c81b8dea6a\",\"project_id\":\"prj_golden_multi\",\"schema_version\":\"power.project-event.v1\",\"sequence\":3,\"session_id\":null,\"source\":\"reconciliation\",\"timestamp\":\"2026-12-06T00:00:03Z\"}",
+          "{\"actor\":\"agent:golden\",\"artifact_refs\":[],\"causation_id\":null,\"correlation_id\":null,\"event_hash\":\"62c5cde48441e41021d3575c38eb931b1b3c76a847c384d3b3dfed8189e32053\",\"event_id\":\"evt_golden_explicit_4\",\"event_type\":\"lesson.recorded\",\"evidence_refs\":[],\"idempotency_key\":null,\"payload\":{\"applies_to\":[\"power-ledger\"],\"category\":\"architecture\",\"recommendation\":\"Serialize Option::None as JSON null\",\"summary\":\"Python model_dump includes null keys in event_hash\",\"title\":\"Preserve None keys\"},\"payload_digest\":\"3262006829be6e4f4e9b238e93583a322d322515aeee91228b8f30988348b19b\",\"prev_event_hash\":\"603f1cee42707e82edbde9a50814858718538ed666c45d81c9e2c8d30cb32699\",\"project_id\":\"prj_golden_multi\",\"schema_version\":\"power.project-event.v1\",\"sequence\":4,\"session_id\":null,\"source\":\"cli\",\"timestamp\":\"2026-12-06T00:00:04Z\"}"
+        ]
+      },
+      "events": [
+        {
+          "event_id": "evt_d93654f5d8dea0bf73651701",
+          "schema_version": "power.project-event.v1",
+          "project_id": "prj_golden_multi",
+          "sequence": 1,
+          "timestamp": "2026-12-06T00:00:01Z",
+          "actor": "agent:golden",
+          "source": "cli",
+          "session_id": null,
+          "event_type": "observation.recorded",
+          "payload": {
+            "content": "Крок 1: ініціалізація",
+            "tags": [
+              "rust",
+              "parity"
+            ]
+          },
+          "payload_digest": "9c417413b5ad499e93de73b409333dc8de2fdac1bb9bdf28b2a43bff95c36542",
+          "prev_event_hash": "",
+          "event_hash": "abea1c30b3aed0f5fdf7826144d473c7aaccb0f25776b888d76ce9b2a45986be",
+          "artifact_refs": [],
+          "evidence_refs": [],
+          "correlation_id": null,
+          "causation_id": null,
+          "idempotency_key": "multi_1"
+        },
+        {
+          "event_id": "evt_db9488572673efb067384f9d",
+          "schema_version": "power.project-event.v1",
+          "project_id": "prj_golden_multi",
+          "sequence": 2,
+          "timestamp": "2026-12-06T00:00:02Z",
+          "actor": "user:architect",
+          "source": "mcp",
+          "session_id": "sess_golden_1",
+          "event_type": "risk.opened",
+          "payload": {
+            "impact": "high",
+            "mitigation_plan": "Test explicit null preservation",
+            "probability": "medium",
+            "title": "Null field serialization mismatch"
+          },
+          "payload_digest": "53f4339998069d14273518cca2cae12dd041728c37d7a5504104c4f0f0d19167",
+          "prev_event_hash": "abea1c30b3aed0f5fdf7826144d473c7aaccb0f25776b888d76ce9b2a45986be",
+          "event_hash": "18025322d999ac32b2c3857206b99baa6e797c09d87bed72010882c81b8dea6a",
+          "artifact_refs": [
+            "contracts/ledger_event.schema.json"
+          ],
+          "evidence_refs": [
+            "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ],
+          "correlation_id": "corr_golden_1",
+          "causation_id": "evt_d93654f5d8dea0bf73651701",
+          "idempotency_key": "multi_2"
+        },
+        {
+          "event_id": "evt_fc4b8e1376937b7293e320d9",
+          "schema_version": "power.project-event.v1",
+          "project_id": "prj_golden_multi",
+          "sequence": 3,
+          "timestamp": "2026-12-06T00:00:03Z",
+          "actor": "system:reconciler",
+          "source": "reconciliation",
+          "session_id": null,
+          "event_type": "task.association.requested",
+          "payload": {
+            "project_id": "prj_golden_multi",
+            "task_id": "task_parity_1",
+            "relation": "contributes_to",
+            "correlation_id": "corr_golden_1",
+            "idempotency_key": "multi_3",
+            "attempt": 1,
+            "max_attempts": 3
+          },
+          "payload_digest": "8d8954f6c4fef16d8b06c97950c367b7c255b182b2ae317456f3061dac60b2e2",
+          "prev_event_hash": "18025322d999ac32b2c3857206b99baa6e797c09d87bed72010882c81b8dea6a",
+          "event_hash": "603f1cee42707e82edbde9a50814858718538ed666c45d81c9e2c8d30cb32699",
+          "artifact_refs": [],
+          "evidence_refs": [],
+          "correlation_id": "corr_golden_1",
+          "causation_id": null,
+          "idempotency_key": "multi_3"
+        },
+        {
+          "event_id": "evt_golden_explicit_4",
+          "schema_version": "power.project-event.v1",
+          "project_id": "prj_golden_multi",
+          "sequence": 4,
+          "timestamp": "2026-12-06T00:00:04Z",
+          "actor": "agent:golden",
+          "source": "cli",
+          "session_id": null,
+          "event_type": "lesson.recorded",
+          "payload": {
+            "applies_to": [
+              "power-ledger"
+            ],
+            "category": "architecture",
+            "recommendation": "Serialize Option::None as JSON null",
+            "summary": "Python model_dump includes null keys in event_hash",
+            "title": "Preserve None keys"
+          },
+          "payload_digest": "3262006829be6e4f4e9b238e93583a322d322515aeee91228b8f30988348b19b",
+          "prev_event_hash": "603f1cee42707e82edbde9a50814858718538ed666c45d81c9e2c8d30cb32699",
+          "event_hash": "62c5cde48441e41021d3575c38eb931b1b3c76a847c384d3b3dfed8189e32053",
+          "artifact_refs": [],
+          "evidence_refs": [],
+          "correlation_id": null,
+          "causation_id": null,
+          "idempotency_key": null
+        }
+      ],
+      "expected_verification": {
+        "valid": true,
+        "event_count": 4,
+        "last_sequence": 4,
+        "last_event_hash": "62c5cde48441e41021d3575c38eb931b1b3c76a847c384d3b3dfed8189e32053",
+        "errors": []
+      },
+      "expected_receipt": {
+        "project_id": "prj_golden_multi",
+        "from_sequence": 1,
+        "to_sequence": 4,
+        "event_count": 4,
+        "head_event_hash": "62c5cde48441e41021d3575c38eb931b1b3c76a847c384d3b3dfed8189e32053",
+        "verified": true
+      }
+    },
+    {
+      "name": "rotated_partitions",
+      "project_id": "prj_golden_rot",
+      "files": {
+        "events_000001.jsonl": [
+          "{\"actor\":\"agent:golden\",\"artifact_refs\":[],\"causation_id\":null,\"correlation_id\":null,\"event_hash\":\"84d97609d1a33bf1387d6f5d6794899edc132e2da17a97f3c2fa1cfccdeb8d12\",\"event_id\":\"evt_9e7752a5546c45b119bbb804\",\"event_type\":\"observation.recorded\",\"evidence_refs\":[],\"idempotency_key\":\"rot_1\",\"payload\":{\"content\":\"partition 1 event 1\"},\"payload_digest\":\"ca4ae015ac633ba4d3fadc631412b2be14450546a3b7c4a6d22c35e7bf9541d2\",\"prev_event_hash\":\"\",\"project_id\":\"prj_golden_rot\",\"schema_version\":\"power.project-event.v1\",\"sequence\":1,\"session_id\":null,\"source\":\"cli\",\"timestamp\":\"2026-12-06T00:01:00Z\"}",
+          "{\"actor\":\"agent:golden\",\"artifact_refs\":[],\"causation_id\":null,\"correlation_id\":null,\"event_hash\":\"c4d9cd314b78ddeee1374f334a2bd79fa848543853e65ff84fef613ebe3f45a8\",\"event_id\":\"evt_e44b5f43c9eb024bdc01ced0\",\"event_type\":\"observation.recorded\",\"evidence_refs\":[],\"idempotency_key\":\"rot_2\",\"payload\":{\"content\":\"partition 1 event 2\"},\"payload_digest\":\"dff069bc7bcc320253ce8acbbedc9b1a89d8a1c2c061a23e843ed9c073c4487d\",\"prev_event_hash\":\"84d97609d1a33bf1387d6f5d6794899edc132e2da17a97f3c2fa1cfccdeb8d12\",\"project_id\":\"prj_golden_rot\",\"schema_version\":\"power.project-event.v1\",\"sequence\":2,\"session_id\":null,\"source\":\"cli\",\"timestamp\":\"2026-12-06T00:01:01Z\"}"
+        ],
+        "events.jsonl": [
+          "{\"actor\":\"agent:golden\",\"artifact_refs\":[],\"causation_id\":null,\"correlation_id\":null,\"event_hash\":\"341a0893e63a6ddbb5d8e8bafe4a6e20ca86d511af50b44b4e5894d370d37c54\",\"event_id\":\"evt_3638e1fbc51ebdd2fc32cfe8\",\"event_type\":\"observation.recorded\",\"evidence_refs\":[],\"idempotency_key\":\"rot_3\",\"payload\":{\"content\":\"partition 2 event 3\"},\"payload_digest\":\"0407a43188b81e5f327e9c22761410f0e535595a38aac1e915a656c2c0867891\",\"prev_event_hash\":\"c4d9cd314b78ddeee1374f334a2bd79fa848543853e65ff84fef613ebe3f45a8\",\"project_id\":\"prj_golden_rot\",\"schema_version\":\"power.project-event.v1\",\"sequence\":3,\"session_id\":null,\"source\":\"cli\",\"timestamp\":\"2026-12-06T00:01:02Z\"}"
+        ]
+      },
+      "events_from_seq_2": [
+        {
+          "event_id": "evt_e44b5f43c9eb024bdc01ced0",
+          "schema_version": "power.project-event.v1",
+          "project_id": "prj_golden_rot",
+          "sequence": 2,
+          "timestamp": "2026-12-06T00:01:01Z",
+          "actor": "agent:golden",
+          "source": "cli",
+          "session_id": null,
+          "event_type": "observation.recorded",
+          "payload": {
+            "content": "partition 1 event 2"
+          },
+          "payload_digest": "dff069bc7bcc320253ce8acbbedc9b1a89d8a1c2c061a23e843ed9c073c4487d",
+          "prev_event_hash": "84d97609d1a33bf1387d6f5d6794899edc132e2da17a97f3c2fa1cfccdeb8d12",
+          "event_hash": "c4d9cd314b78ddeee1374f334a2bd79fa848543853e65ff84fef613ebe3f45a8",
+          "artifact_refs": [],
+          "evidence_refs": [],
+          "correlation_id": null,
+          "causation_id": null,
+          "idempotency_key": "rot_2"
+        },
+        {
+          "event_id": "evt_3638e1fbc51ebdd2fc32cfe8",
+          "schema_version": "power.project-event.v1",
+          "project_id": "prj_golden_rot",
+          "sequence": 3,
+          "timestamp": "2026-12-06T00:01:02Z",
+          "actor": "agent:golden",
+          "source": "cli",
+          "session_id": null,
+          "event_type": "observation.recorded",
+          "payload": {
+            "content": "partition 2 event 3"
+          },
+          "payload_digest": "0407a43188b81e5f327e9c22761410f0e535595a38aac1e915a656c2c0867891",
+          "prev_event_hash": "c4d9cd314b78ddeee1374f334a2bd79fa848543853e65ff84fef613ebe3f45a8",
+          "event_hash": "341a0893e63a6ddbb5d8e8bafe4a6e20ca86d511af50b44b4e5894d370d37c54",
+          "artifact_refs": [],
+          "evidence_refs": [],
+          "correlation_id": null,
+          "causation_id": null,
+          "idempotency_key": "rot_3"
+        }
+      ],
+      "expected_verification": {
+        "valid": true,
+        "event_count": 3,
+        "last_sequence": 3,
+        "last_event_hash": "341a0893e63a6ddbb5d8e8bafe4a6e20ca86d511af50b44b4e5894d370d37c54",
+        "errors": []
+      },
+      "expected_receipt_from_seq_2": {
+        "project_id": "prj_golden_rot",
+        "from_sequence": 2,
+        "to_sequence": 3,
+        "event_count": 2,
+        "head_event_hash": "341a0893e63a6ddbb5d8e8bafe4a6e20ca86d511af50b44b4e5894d370d37c54",
+        "verified": true
+      }
+    }
+  ]
+}

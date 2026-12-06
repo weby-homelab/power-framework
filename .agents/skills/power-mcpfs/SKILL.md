@@ -1,6 +1,6 @@
 ---
 name: power-mcpfs
-version: 3.7.17
+version: 3.8.0
 description: Universal agent skill for interacting with POWER Framework via the optional OpenAI mcpfs Linux FUSE3 bridge using progressive disclosure.
 ---
 

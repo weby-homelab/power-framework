@@ -1,7 +1,7 @@
 ---
 name: power
-version: 3.7.17
-description: P.O.W.E.R. 3.7.17 — Governed knowledge and context operations within the local-first AI engineering control plane (21 MCP tools, CLI, and optional Linux FUSE3 MCPFS Bridge).
+version: 3.8.0
+description: P.O.W.E.R. 3.8.0 — Governed knowledge and context operations within the local-first AI engineering control plane (21 MCP tools, CLI, and optional Linux FUSE3 MCPFS Bridge).
 ---
 
 # ⚡ P.O.W.E.R. Knowledge & Context Operations Skill

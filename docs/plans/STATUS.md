@@ -16,19 +16,19 @@
 
 | Версія | Фокус | Ключовий обсяг | Статус |
 |---|---|---|---|
-| **`v3.8.0`** | **Retrieval + Fast Index + Lean MCP** | 1. Solo-reform (**DONE**)<br>2. Фікс `F-01` (`RetrievalPlanner` → реальний dense, **DONE**)<br>3. Живий регресійний бенчмарк (`FAST` + `BALANCED`, **DONE**)<br>4. Інкрементальний dense dirty-set (Phase 5F)<br>5. Lean MCP + `#468`, `#469`, `#470`, `#474` (`read_note` сторінками, компактний `get_server_info`, пороги свіжості, `compile_context`/`explain_context`)<br>6. Реліз `v3.8.0` і встановлення на S-Book | **IN PROGRESS** |
+| **`v3.8.0`** | **Hybrid Rust + Python Control Plane (`ADR-0009`)** | Single-writer Rust daemon `powerd`, `power-ledger`, `power-broker` (Landlock/SSRF/redaction), MCP `2026-07-28`, `power-knowledge` sidecar over SPI, thin static SPA `web/` (без vault bind-монтів). Реліз `v3.8.0` ([English](../release-3.8.0.md) / [UA](../release-3.8.0.ua.md)) | **READY FOR RELEASE** |
 | **`v3.9.0`** | **Capture + Queue** | `power.observation.v1`, SQLite `IndexWorkQueue`, 1–2 адаптери (Codex / OpenCode / Antigravity) | **PLANNED** |
 | **`v3.10.0`** | **Views + Graphs + Handoff** | SQLite `EvidenceGraph` / `ExecutionGraph`, `LocalCAS`, уніфікація `.power/tasks` vs `work-packets`, Chaos + Zero-Explanation Handoff тест | **PLANNED** |
 | **Post-3.10** | **Опційно (за фактом вузького місця)** | EmbeddingGemma 2 (ADR-0009), Fleet GPU Builder, Docker GUI Cockpit v2, Remote MCP / Hub (Postgres/pgvector/AGE/S3) | **DEFERRED** |
 
 ## Опорна база
 
-- Активна публічна гілка підтримки: `release/3.7` (`v3.7.13`).
-- Історичні документи планування перенесено до [`artifacts/project-state/archive/plans/`](https://github.com/weby-homelab/power-framework/tree/main/artifacts/project-state/archive/plans).
+- Активна гілка супроводу попередньої серії: `release/3.7` (`v3.7.17`).
+- Архівні плани до реструктуризації `v3.8.0` збережено в тезі [`v3.7.17`](https://github.com/weby-homelab/power-framework/tree/v3.7.17/artifacts/project-state/archive/plans).
 
-## Поточний стан і наступні кроки до v3.8.0
+## Історичний контекст до переходу на ADR-0009
 
-Повні результати, вимірювання й пастки середовища: [handoff 2026-11-21](https://github.com/weby-homelab/power-framework/blob/main/artifacts/project-state/handoffs/2026-11-21T002900Z_phase5e_living-benchmark_open-pr520.md).
+Попередній проміжний handoff `v3.7 -> v3.8` збережено в тезі `v3.7.17`: [handoff 2026-11-21](https://github.com/weby-homelab/power-framework/blob/v3.7.17/artifacts/project-state/handoffs/2026-11-21T002900Z_phase5e_living-benchmark_open-pr520.md).
 
 - **Змерджено:** #518 (реформа), #519 (F-01), #520 (живий бенчмарк), #521 (Phase 5F: інкрементальна dense-індексація та ONNX external data). Герметичний прогін перевіряє dense-шлях та інваріанти; якість перевіряється окремим прогоном із BGE-M3.
 - **PR 5 (#522):** discovery (#468), MCP stdio через SSH (#469), свіжість індексу (#470).

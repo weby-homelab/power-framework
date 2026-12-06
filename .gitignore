@@ -73,6 +73,9 @@ site/
 # Search-quality bench qrels cache
 .cache/
 
+# Rust
+/target/
+
 # M2 human-retrieval evidence is assembled from a private vault and must never
 # be published or committed.  Keep annotation responses outside this checkout.
 benchmarks/human_retrieval/dataset/

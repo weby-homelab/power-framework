@@ -6,7 +6,7 @@ sync/doctor правила. Авторитетна правда — `power docto
 
 ## Runtime version
 
-`v3.7.17` — runtime contract: **27 CLI commands** + **21 MCP tools** (official MCP Python SDK v2), plus optional Linux FUSE3 **POWER MCPFS Bridge**.
+`v3.8.0` — runtime contract: **27 CLI commands** + **21 MCP tools** (official MCP Python SDK v2), plus optional Linux FUSE3 **POWER MCPFS Bridge**.
 
 ## CLI (27 команд)
 

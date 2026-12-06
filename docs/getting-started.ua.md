@@ -1,19 +1,29 @@
 # Початок роботи з чистою базою знань
 
-Це clean-install шлях для P.O.W.E.R. `v3.7.17`. Він створює лише
+Це clean-install шлях для P.O.W.E.R. `v3.8.0`. Він створює лише
 новий vault. Для наявних нотаток використовуйте
 [гід міграції](migration-guide.ua.md), а не запускайте `power init` поверх них.
 
 > **Контракт релізу:** виконуйте команди завантаження нижче лише коли signed
 > tag та очікувані immutable assets видно й перевірено на
-> [сторінці релізу v3.7.17](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.17).
+> [сторінці релізу v3.8.0](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.0).
 > Інакше дивіться [останній опублікований реліз](https://github.com/weby-homelab/power-framework/releases/latest)
 > та використовуйте інструкції й артефакти відповідної версії. Перед установкою
 > перевірте [матрицю підтримки платформ](support-matrix.ua.md).
 
 [Windows-гід](windows-11-installation.ua.md) є лише інформаційним. Windows і
 macOS відкладені на невизначений строк і не є підтримуваними release-платформами
-для `v3.7.17`.
+для `v3.8.0`.
+
+## Оберіть підтримуваний профіль розгортання
+
+### Profile A — headless / agent server
+
+Завершіть нативне встановлення нижче для повної інсталяції `power-framework[mcp]` з `power` CLI, `power-mcp` через локальний stdio, host-side POWER Skill і одним canonical vault (або розгорніть нативний Rust `powerd` + `power mcp-proxy` + опційний `power-knowledge` за [Універсальним посібником розгортання для AI-агентів](guides/agent-deployment.ua.md)). Docker, Web UI, reverse proxy та Web cache не потрібні.
+
+### Profile B — full human + agent server
+
+Реліз `v3.8.0` **не** публікує готовий Web-образ (`core-cli-mcp-v1`), проте код тонкої статичної SPA розміщено в `web/` та `deploy/web/`. Збирайте контейнер із `deploy/web/compose.yaml` лише після запуску `powerd` (`--http-bind 127.0.0.1:7420 --capability-token ...`): контейнер віддає `/healthz`, SPA-асети та проксіює `/api/*` і `/mcp` до хостового `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`) **без жодних bind-монтів SQLite або vault**, працює non-root на `127.0.0.1:8080`, і залишає HTTP `POST /api/v1/exec` заблокованим на `readonly` (`403` для `workspace_write`). Деталі — у [Універсальному посібнику для AI-агентів](guides/agent-deployment.ua.md) та [контракті розгортання Profile B](architecture/unified-runtime.md).
 
 ## 1. Передумови
 
@@ -30,18 +40,18 @@ macOS відкладені на невизначений строк і не є �
 На Linux:
 
 ```bash
-POWER_RELEASE_DIR="$HOME/.cache/power-release-3.7.17"
+POWER_RELEASE_DIR="$HOME/.cache/power-release-3.8.0"
 mkdir -p "$POWER_RELEASE_DIR"
-gh release download v3.7.17 --repo weby-homelab/power-framework \
-  --pattern 'power_framework-3.7.17-py3-none-any.whl' \
+gh release download v3.8.0 --repo weby-homelab/power-framework \
+  --pattern 'power_framework-3.8.0-py3-none-any.whl' \
   --pattern 'power-native-requirements.txt' \
   --pattern 'power-release-manifest.json' \
   --dir "$POWER_RELEASE_DIR"
 
-python3 -m venv "$HOME/.cache/power-3.7.17-venv"
-POWER_PYTHON="$HOME/.cache/power-3.7.17-venv/bin/python"
-POWER_CLI="$HOME/.cache/power-3.7.17-venv/bin/power"
-POWER_WHEEL="$POWER_RELEASE_DIR/power_framework-3.7.17-py3-none-any.whl"
+python3 -m venv "$HOME/.cache/power-3.8.0-venv"
+POWER_PYTHON="$HOME/.cache/power-3.8.0-venv/bin/python"
+POWER_CLI="$HOME/.cache/power-3.8.0-venv/bin/power"
+POWER_WHEEL="$POWER_RELEASE_DIR/power_framework-3.8.0-py3-none-any.whl"
 POWER_LOCK="$POWER_RELEASE_DIR/power-native-requirements.txt"
 POWER_MANIFEST="$POWER_RELEASE_DIR/power-release-manifest.json"
 
@@ -63,7 +73,7 @@ POWER_MANIFEST="$POWER_RELEASE_DIR/power-release-manifest.json"
   'import power_framework; print("lean FTS import: OK")'
 ```
 
-Обидві команди версії мають показати `3.7.17`, а остання команда —
+Обидві команди версії мають показати `3.8.0`, а остання команда —
 `lean FTS import: OK`.
 
 Для канонічних managed native launchers спочатку перегляньте dry-run, а потім
@@ -88,7 +98,7 @@ POWER_CLI="$HOME/.local/bin/power"
 
 Git tag придатний для інспекції source, але не є шляхом public clean-install:
 розв'язання залежностей із source URL не має hash binding. Для відтворюваної
-інсталяції `v3.7.17` після публікації використовуйте release wheel і native lock вище.
+інсталяції `v3.8.0` після публікації використовуйте release wheel і native lock вище.
 
 ## 3. Ініціалізуйте порожній vault
 
@@ -194,15 +204,16 @@ interpreter virtual environment:
 POWER_VAULT_DIR="$POWER_VAULT" "$HOME/.local/share/power/venv/bin/power-mcp" preflight
 ```
 
-Після зміни конфігурації або Python environment перезапустіть long-lived
-MCP-клієнт. Повний контракт 21 інструменту і stdio security boundary
-описано в [MCP Server](mcp-server.md). Для опційного прогресивного виявлення
-через Linux FUSE3 (`power integrations mcpfs ...`) дивіться
+Для запуску нативного сервісу `powerd` + `power mcp-proxy` (`v3.8.0`), Streamable HTTP MCP `2026-07-28` та опційного `power-knowledge` sidecar скористайтеся [Універсальним посібником розгортання для AI-агентів](guides/agent-deployment.ua.md).
+
+Після зміни конфігурації або runtime environment перезапустіть long-lived
+MCP-клієнт. Повний перехідний контракт 21 інструменту і stdio security boundary
+описано в [MCP Server](mcp-server.md). Для винесеного опційного плагіна Linux FUSE3
+(`plugins/power-plugin-mcpfs`) дивіться
 [Встановлення MCPFS Bridge](mcpfs/POWER-MCPFS-INSTALLATION.md).
 
-Реліз 3.7.17 не публікує Web-образ. Код Web UI входить у той самий wheel і
-запускається лише у Web-only контейнері, описаному в
-[контракті розгортання Profile B](architecture/unified-runtime.md).
+Реліз `3.8.0` не публікує готовий Web-образ. Тонка статична SPA (`web/` + `deploy/web/`) проксіює автентифіковані запити до `powerd` без прямого монтування SQLite чи vault; дивіться
+[контракт розгортання Profile B](architecture/unified-runtime.md).
 
 ## 8. Щоденна послідовність
 
@@ -233,7 +244,7 @@ Vault — це звичайні Markdown-файли, незалежні від P
 ## Acceptance checklist
 
 - Python має версію 3.13 або 3.14, а interpreter належить окремому venv.
-- CLI та distribution metadata повертають `3.7.17`.
+- CLI та distribution metadata повертають `3.8.0`.
 - `power_framework` імпортується, а офіційний Profile A містить extra `mcp`.
 - MCP preflight успішно імпортує `power_framework.mcp` через launcher `power-mcp`.
 - `init`, `ingest`, `index --strict`, `lint` і `markdown-check` завершуються з

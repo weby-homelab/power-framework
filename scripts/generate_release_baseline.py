@@ -133,7 +133,7 @@ def build_baseline(
     repo: Path,
     tag: str,
     template_path: Path,
-    models_lock_path: Path,
+    models_lock_path: Path | None,
     dataset_manifest_path: Path,
     validation_report_path: Path,
     sbom_path: Path,
@@ -258,7 +258,12 @@ def build_baseline(
     benchmark["queries_sha256"] = _manifest_hash(manifest, "queries")
     benchmark["qrels_sha256"] = _manifest_hash(manifest, "qrels")
     benchmark["expected_answers_sha256"] = _manifest_hash(manifest, "expected_answers")
-    baseline["models_lock_sha256"] = _sha256(models_lock_path)
+    if models_lock_path is not None and (
+        models_lock_path.exists() or models_lock_path != DEFAULT_MODELS_LOCK
+    ):
+        baseline["models_lock_sha256"] = _sha256(models_lock_path)
+    else:
+        baseline.pop("models_lock_sha256", None)
     return baseline
 
 

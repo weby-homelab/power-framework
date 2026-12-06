@@ -102,3 +102,43 @@ def test_opt_in_capture_fails_closed_when_blob_is_unavailable(tmp_path: Path) ->
 
     with pytest.raises(ProvenanceError, match="unavailable"):
         read_captured_evidence(capture.record_path)
+
+
+def test_provenance_record_rejects_invalid_fields_and_malformed_dicts() -> None:
+    captured_at = datetime(2026, 8, 1, tzinfo=UTC)
+    valid = capture_bytes(b"abc", source_identity="fixture://ok", captured_at=captured_at)
+
+    bad_payloads = [
+        {**valid.as_dict(), "schema_version": "power.provenance.v99"},
+        {**valid.as_dict(), "size_bytes": "3"},
+        {**valid.as_dict(), "source_identity": "   "},
+        {**valid.as_dict(), "content_sha256": "XYZ" * 21 + "Z"},
+        {**valid.as_dict(), "size_bytes": -1},
+        {**valid.as_dict(), "authority": "superuser"},
+        {**valid.as_dict(), "freshness": "future"},
+        {**valid.as_dict(), "support": "guaranteed"},
+        {**valid.as_dict(), "contradiction": "ignored"},
+        {**valid.as_dict(), "review_state": "auto_approved"},
+        {**valid.as_dict(), "egress_policy": "  "},
+    ]
+    for payload in bad_payloads:
+        with pytest.raises(ProvenanceError):
+            type(valid).from_dict(payload)
+
+
+def test_capture_file_and_store_reject_directories_and_corrupt_existing_records(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(ProvenanceError, match="regular non-symlink"):
+        capture_file(tmp_path, source_identity="fixture://dir")
+
+    source = tmp_path / "doc.txt"
+    source.write_bytes(b"immutable")
+    with pytest.raises(ProvenanceError, match="max_bytes"):
+        capture_file(source, source_identity="fixture://neg", max_bytes=-1)
+
+    store = tmp_path / "store"
+    first = capture_file_to_store(source, store, source_identity="fixture://doc")
+    first.record_path.write_text("{corrupt", encoding="utf-8")
+    with pytest.raises(ProvenanceError, match="malformed"):
+        capture_file_to_store(source, store, source_identity="fixture://doc")

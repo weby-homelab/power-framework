@@ -1,0 +1,140 @@
+{
+  "schema": "power.golden.canonical_json.v1",
+  "serialization_vectors": [
+    {
+      "name": "empty_object",
+      "input": {},
+      "canonical_json": "{}",
+      "canonical_utf8_hex": "7b7d",
+      "payload_digest_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "primitives_and_nulls",
+      "input": {
+        "b": null,
+        "a": true,
+        "c": 42,
+        "d": -3.5
+      },
+      "canonical_json": "{\"a\":true,\"b\":null,\"c\":42,\"d\":-3.5}",
+      "canonical_utf8_hex": "7b2261223a747275652c2262223a6e756c6c2c2263223a34322c2264223a2d332e357d",
+      "payload_digest_sha256": "7af72a7a274811d328f66beb1803b205237483b739c9a501f0b391e93b933816"
+    },
+    {
+      "name": "nested_unicode_utf8",
+      "input": {
+        "z_key": [
+          3,
+          2,
+          1
+        ],
+        "абв": "Київ — тестовий вузол ⚙️",
+        "nested": {
+          "second": false,
+          "first": "alpha"
+        }
+      },
+      "canonical_json": "{\"nested\":{\"first\":\"alpha\",\"second\":false},\"z_key\":[3,2,1],\"абв\":\"Київ — тестовий вузол ⚙️\"}",
+      "canonical_utf8_hex": "7b226e6573746564223a7b226669727374223a22616c706861222c227365636f6e64223a66616c73657d2c227a5f6b6579223a5b332c322c315d2c22d0b0d0b1d0b2223a22d09ad0b8d197d0b220e2809420d182d0b5d181d182d0bed0b2d0b8d0b920d0b2d183d0b7d0bed0bb20e29a99efb88f227d",
+      "payload_digest_sha256": "14d904b6cfe9ba1e1ab5d26fb7fb9dd97287a1806db2e5dbeb89ee622f8778e2"
+    },
+    {
+      "name": "saga_payload",
+      "input": {
+        "project_id": "prj_golden_01",
+        "task_id": "task_alpha",
+        "relation": "contributes_to",
+        "correlation_id": "corr_01",
+        "idempotency_key": "idem_01",
+        "attempt": 1,
+        "max_attempts": 3
+      },
+      "canonical_json": "{\"attempt\":1,\"correlation_id\":\"corr_01\",\"idempotency_key\":\"idem_01\",\"max_attempts\":3,\"project_id\":\"prj_golden_01\",\"relation\":\"contributes_to\",\"task_id\":\"task_alpha\"}",
+      "canonical_utf8_hex": "7b22617474656d7074223a312c22636f7272656c6174696f6e5f6964223a22636f72725f3031222c226964656d706f74656e63795f6b6579223a226964656d5f3031222c226d61785f617474656d707473223a332c2270726f6a6563745f6964223a2270726a5f676f6c64656e5f3031222c2272656c6174696f6e223a22636f6e74726962757465735f746f222c227461736b5f6964223a227461736b5f616c706861227d",
+      "payload_digest_sha256": "1ac9cfbe9e3d8e3dbca944a3b2253ba32ab7b63be7f871a0cf8e7255b8126a08"
+    },
+    {
+      "name": "float_int_and_control_char_edges",
+      "input": {
+        "neg_zero": -0.0,
+        "one_point_zero": 1.0,
+        "large_exp": 1e+20,
+        "small_exp": 1e-06,
+        "beyond_f64_int": 9007199254740993,
+        "control_chars": "\n\t\"\\/\u0000\u001f\b\f\r"
+      },
+      "canonical_json": "{\"beyond_f64_int\":9007199254740993,\"control_chars\":\"\\n\\t\\\"\\\\/\\u0000\\u001f\\b\\f\\r\",\"large_exp\":1e+20,\"neg_zero\":-0.0,\"one_point_zero\":1.0,\"small_exp\":1e-06}",
+      "canonical_utf8_hex": "7b226265796f6e645f6636345f696e74223a393030373139393235343734303939332c22636f6e74726f6c5f6368617273223a225c6e5c745c225c5c2f5c75303030305c75303031665c625c665c72222c226c617267655f657870223a31652b32302c226e65675f7a65726f223a2d302e302c226f6e655f706f696e745f7a65726f223a312e302c22736d616c6c5f657870223a31652d30367d",
+      "payload_digest_sha256": "a38a24fb28aa27cd4731f980c67252c1c6352293a7f0ca0a5bbf9aaae712eff0"
+    }
+  ],
+  "command_fingerprint_vectors": [
+    {
+      "name": "unsorted_refs_with_nulls",
+      "args": {
+        "actor": "agent:golden",
+        "event_type": "observation.recorded",
+        "payload": {
+          "content": "check",
+          "level": 2
+        },
+        "artifact_refs": [
+          "z.md",
+          "a.md"
+        ],
+        "evidence_refs": [
+          "sha256:2",
+          "sha256:1"
+        ],
+        "source": "cli",
+        "session_id": null,
+        "correlation_id": null,
+        "causation_id": null
+      },
+      "expected_sha256": "ce26f47804a21dc51475679632c42c421cab35707c346e1e6a8fa32c8836d04a"
+    },
+    {
+      "name": "populated_tracing_ids",
+      "args": {
+        "actor": "user:admin",
+        "event_type": "lesson.recorded",
+        "payload": {
+          "title": "Single writer",
+          "summary": "Avoid SQLITE_BUSY"
+        },
+        "artifact_refs": [],
+        "evidence_refs": [],
+        "source": "mcp",
+        "session_id": "sess_001",
+        "correlation_id": "corr_001",
+        "causation_id": "evt_000"
+      },
+      "expected_sha256": "f6c79d12c16708f71481cb6d1f0393a3284ca8b02389188567b1372f0e64e548"
+    }
+  ],
+  "deterministic_event_id_vectors": [
+    {
+      "project_id": "prj_golden_01",
+      "idempotency_key": "idem_genesis",
+      "event_id": "evt_59595325dd2d93524dd77a74"
+    },
+    {
+      "project_id": "prj_golden_01",
+      "idempotency_key": "idem_київ_utf8",
+      "event_id": "evt_934a9cffb77527ebc7925f5d"
+    },
+    {
+      "project_id": "prj_demo_99",
+      "idempotency_key": "corr:123:attempt:2",
+      "event_id": "evt_f767a8fce6220e2e175907d7"
+    }
+  ],
+  "rejected_non_finite": [
+    "NaN",
+    "Infinity",
+    "-Infinity"
+  ],
+  "rejected_nested_non_finite_paths": [
+    "nested[1].x"
+  ]
+}

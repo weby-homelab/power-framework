@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://power.framework/contracts/knowledge_rpc.schema.json",
+  "title": "KnowledgeRpcContractV1",
+  "description": "UDS JSON-RPC 2.0 contract between Rust powerd and Python power-knowledge sidecar.",
+  "oneOf": [
+    { "$ref": "#/$defs/KnowledgeRpcRequest" },
+    { "$ref": "#/$defs/KnowledgeRpcResponse" }
+  ],
+  "$defs": {
+    "SearchMode": {
+      "type": "string",
+      "enum": ["lexical", "hybrid"]
+    },
+    "KnowledgeQueryParams": {
+      "type": "object",
+      "properties": {
+        "vault_root": { "type": "string", "minLength": 1 },
+        "query": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "mode": { "$ref": "#/$defs/SearchMode" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "rerank": { "type": "boolean" }
+      },
+      "required": ["vault_root", "query", "mode", "limit", "rerank"],
+      "additionalProperties": false
+    },
+    "KnowledgeSyncParams": {
+      "type": "object",
+      "properties": {
+        "vault_root": { "type": "string", "minLength": 1 },
+        "full_rebuild": { "type": "boolean" },
+        "with_embeddings": { "type": "boolean" }
+      },
+      "required": ["vault_root", "full_rebuild", "with_embeddings"],
+      "additionalProperties": false
+    },
+    "KnowledgeAuditParams": {
+      "type": "object",
+      "properties": {
+        "vault_root": { "type": "string", "minLength": 1 },
+        "include_rot": { "type": "boolean" }
+      },
+      "required": ["vault_root", "include_rot"],
+      "additionalProperties": false
+    },
+    "KnowledgeHealPlanParams": {
+      "type": "object",
+      "properties": {
+        "vault_root": { "type": "string", "minLength": 1 },
+        "apply": { "type": "boolean" }
+      },
+      "required": ["vault_root", "apply"],
+      "additionalProperties": false
+    },
+    "KnowledgeHealthParams": {
+      "type": "object",
+      "properties": {
+        "vault_root": { "type": ["string", "null"] }
+      },
+      "required": ["vault_root"],
+      "additionalProperties": false
+    },
+    "KnowledgeRpcRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": { "type": "string", "const": "2.0" },
+            "id": { "type": ["string", "integer"] },
+            "method": { "type": "string", "const": "knowledge.query" },
+            "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+            "params": { "$ref": "#/$defs/KnowledgeQueryParams" }
+          },
+          "required": ["jsonrpc", "id", "method", "trace_id", "params"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": { "type": "string", "const": "2.0" },
+            "id": { "type": ["string", "integer"] },
+            "method": { "type": "string", "const": "knowledge.sync" },
+            "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+            "params": { "$ref": "#/$defs/KnowledgeSyncParams" }
+          },
+          "required": ["jsonrpc", "id", "method", "trace_id", "params"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": { "type": "string", "const": "2.0" },
+            "id": { "type": ["string", "integer"] },
+            "method": { "type": "string", "const": "knowledge.audit" },
+            "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+            "params": { "$ref": "#/$defs/KnowledgeAuditParams" }
+          },
+          "required": ["jsonrpc", "id", "method", "trace_id", "params"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": { "type": "string", "const": "2.0" },
+            "id": { "type": ["string", "integer"] },
+            "method": { "type": "string", "const": "knowledge.heal_plan" },
+            "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+            "params": { "$ref": "#/$defs/KnowledgeHealPlanParams" }
+          },
+          "required": ["jsonrpc", "id", "method", "trace_id", "params"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": { "type": "string", "const": "2.0" },
+            "id": { "type": ["string", "integer"] },
+            "method": { "type": "string", "const": "knowledge.health" },
+            "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+            "params": { "$ref": "#/$defs/KnowledgeHealthParams" }
+          },
+          "required": ["jsonrpc", "id", "method", "trace_id", "params"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "KnowledgeRpcError": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "integer" },
+        "message": { "type": "string", "minLength": 1 },
+        "data": { "type": ["object", "null"] }
+      },
+      "required": ["code", "message", "data"],
+      "additionalProperties": false
+    },
+    "KnowledgeRpcResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": { "type": "string", "const": "2.0" },
+            "id": { "type": ["string", "integer"] },
+            "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+            "result": { "type": "object" },
+            "error": { "type": "null" }
+          },
+          "required": ["jsonrpc", "id", "trace_id", "result", "error"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": { "type": "string", "const": "2.0" },
+            "id": { "type": ["string", "integer"] },
+            "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+            "result": { "type": "null" },
+            "error": { "$ref": "#/$defs/KnowledgeRpcError" }
+          },
+          "required": ["jsonrpc", "id", "trace_id", "result", "error"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

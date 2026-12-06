@@ -8,10 +8,6 @@
 
 - [ADR-0007: POWER 3.8 North-Star Control Plane](https://github.com/weby-homelab/power-framework/blob/main/docs/adr/0007-power-3.8-north-star-control-plane-architecture.md)
 - [ADR-0008: Phase 5D Runtime ContextPack Issuance](https://github.com/weby-homelab/power-framework/blob/main/docs/adr/0008-phase5d-runtime-contextpack-issuance.md)
-- [Issue 187 Historical Validation Checklist](issue-187-production-validation-checklist.md)
-- [Planning artifacts](https://github.com/weby-homelab/power-framework/blob/main/artifacts/project-state/planning/README.md)
+- [ADR-0009: Hybrid Rust powerd Control Plane](https://github.com/weby-homelab/power-framework/blob/main/docs/adr/0009-hybrid-rust-powerd-control-plane.md)
 
-Історичні плани й багатосторінкові протоколи перенесено в архів і більше не підтримуються:
-
-- [Archive: Historical POWER 3.8 Plans](https://github.com/weby-homelab/power-framework/tree/main/artifacts/project-state/archive/plans)
-- [Project-state handoffs](https://github.com/weby-homelab/power-framework/blob/main/artifacts/project-state/handoffs/README.md)
+Історичні одноразові плани й чернетки перенесено в Git-історію.

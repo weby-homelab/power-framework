@@ -1,12 +1,12 @@
 # POWER MCPFS Bridge — Performance & Token-Efficiency Benchmark
 
-## Methodology
+## Historical Methodology (v3.7.x Pre-Extraction Baseline)
 
-Controlled three-arm A1/A2/B comparison executed on `s-book` (Linux x86_64, `POWER_MODEL_OFFLINE=1`, `HF_HUB_OFFLINE=1`, `OMP_NUM_THREADS=4`, isolated 12-note FTS-indexed temp vault per arm, 1 cold + 2 warmup discarded + 20 warm measured iterations per scenario, 4 parallel workers) via `scripts/benchmark_mcpfs_vs_mcp.py`.
+Controlled three-arm A1/A2/B comparison originally executed on `s-book` (Linux x86_64, `POWER_MODEL_OFFLINE=1`, `HF_HUB_OFFLINE=1`, `OMP_NUM_THREADS=4`, isolated 12-note FTS-indexed temp vault per arm, 1 cold + 2 warmup discarded + 20 warm measured iterations per scenario, 4 parallel workers) using the retired v3.7 monolith benchmark harness (`scripts/benchmark_mcpfs_vs_mcp.py`, removed in v3.8 when MCPFS moved into detached `plugins/power-plugin-mcpfs/`).
 
-- **Baseline A1 (Unrestricted Native MCP):** `power-mcp` over `stdio` (20 tools exposed).
-- **Baseline A2 (Policy-Matched Native MCP):** `power-mcp` over `stdio` with `POWER_MCP_POLICY_PROFILE=readonly` (10 tools exposed — identical policy to B).
-- **Candidate B (POWER MCPFS Bridge):** `mcpfs-fusefs` (pinned `48b359f59fb5`) mounted over `power_framework.mcpfs.server` (`readonly`, 10 tools exposed).
+- **Baseline A1 (Unrestricted Native MCP):** v3.7 `power-mcp` over `stdio` (20 tools exposed).
+- **Baseline A2 (Policy-Matched Native MCP):** v3.7 `power-mcp` over `stdio` with `POWER_MCP_POLICY_PROFILE=readonly` (10 tools exposed — identical policy to B).
+- **Candidate B (POWER MCPFS Bridge):** `mcpfs-fusefs` (pinned `48b359f59fb5`) mounted over legacy `power_framework.mcpfs.server` (`readonly`, 10 tools exposed). For v3.8+, native compact MCP (`7` tools via Rust `power-mcp`) and detached `plugins/power-plugin-mcpfs/` delegating to `powerd` replace this experimental server.
 - **Token estimation method (disclosed):** Deterministic approximation `ceil(len(text) / 4)` and raw UTF-8 byte count (not a vendor billing tokenizer).
 - **Cache & threading disclosure:** `mcp==2.2.0` `ReadResourceResult` emits `ttlMs=0` (disabling `mcpfs-vfs`'s 30s in-memory resource cache), while FUSE kernel `entry`/`attr` TTL (`1s`) remains active. `mcpfs` resource handlers and `handoff_work` dispatch via `run_blocking()` (10ms polling floor), whereas native `read_sub_index` reads directly on the async event loop.
 - **Evidence JSON:** [`docs/mcpfs/evidence/benchmark_results.json`](evidence/benchmark_results.json) (`schema_version: power.mcpfs.benchmark.v2`).

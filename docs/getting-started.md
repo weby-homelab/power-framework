@@ -1,12 +1,12 @@
 # Getting Started from a Clean Knowledge Base
 
-This is the clean-install path for P.O.W.E.R. `v3.7.17`. It
+This is the clean-install path for P.O.W.E.R. `v3.8.0`. It
 creates a new vault only. For existing notes, use the
 [migration guide](migration-guide.md) instead of running `power init` in place.
 
 > **Release contract:** run the download commands below only when the signed
 > tag and expected immutable assets are visible and verified on the
-> [v3.7.17 release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.17).
+> [v3.8.0 release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.0).
 > Otherwise, see the
 > [latest published release](https://github.com/weby-homelab/power-framework/releases/latest)
 > and use the instructions and artifacts matching that version. Check the
@@ -14,7 +14,7 @@ creates a new vault only. For existing notes, use the
 
 The [Windows installation guide](windows-11-installation.md) is informational
 only. Windows and macOS are deferred indefinitely and are not supported release
-platforms for `v3.7.17`.
+platforms for `v3.8.0`.
 
 ## Choose a supported deployment profile
 
@@ -27,12 +27,7 @@ vault. Docker, Web UI, reverse proxy, and Web cache are not required.
 
 ### Profile B — full human + agent server
 
-The 3.7.17 release does **not** publish a Web image. For a separately built
-Web deployment, see the [Profile B deployment contract](architecture/unified-runtime.md). Profile B uses the same
-canonical vault read-write for governed Web proposal/apply operations, a
-rebuildable named Web cache, host loopback `127.0.0.1:8080`, and no MCP service
-inside the container. Provision the container's non-root UID/GID with the
-intended host-side vault permissions.
+The `v3.8.0` release does **not** publish a prebuilt Web container image (`core-cli-mcp-v1`), while thin static SPA source lives in `web/` and `deploy/web/`. Build from `deploy/web/compose.yaml` only after launching `powerd` (`--http-bind 127.0.0.1:7420 --capability-token ...`): the container serves `/healthz`, SPA static assets, and same-origin proxies `/api/*` and `/mcp` to host `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`) with **zero host SQLite or vault bind-mounts**, runs non-root on `127.0.0.1:8080`, and leaves HTTP `POST /api/v1/exec` locked to `readonly` (`403` for `workspace_write`). See the [Universal AI Agent Deployment Guide](guides/agent-deployment.md) and [Profile B deployment contract](architecture/unified-runtime.md).
 
 ## 1. Prerequisites
 
@@ -49,18 +44,18 @@ or relying on `--break-system-packages` for a normal installation.
 On Linux:
 
 ```bash
-POWER_RELEASE_DIR="$HOME/.cache/power-release-3.7.17"
+POWER_RELEASE_DIR="$HOME/.cache/power-release-3.8.0"
 mkdir -p "$POWER_RELEASE_DIR"
-gh release download v3.7.17 --repo weby-homelab/power-framework \
-  --pattern 'power_framework-3.7.17-py3-none-any.whl' \
+gh release download v3.8.0 --repo weby-homelab/power-framework \
+  --pattern 'power_framework-3.8.0-py3-none-any.whl' \
   --pattern 'power-native-requirements.txt' \
   --pattern 'power-release-manifest.json' \
   --dir "$POWER_RELEASE_DIR"
 
-python3 -m venv "$HOME/.cache/power-3.7.17-venv"
-POWER_PYTHON="$HOME/.cache/power-3.7.17-venv/bin/python"
-POWER_CLI="$HOME/.cache/power-3.7.17-venv/bin/power"
-POWER_WHEEL="$POWER_RELEASE_DIR/power_framework-3.7.17-py3-none-any.whl"
+python3 -m venv "$HOME/.cache/power-3.8.0-venv"
+POWER_PYTHON="$HOME/.cache/power-3.8.0-venv/bin/python"
+POWER_CLI="$HOME/.cache/power-3.8.0-venv/bin/power"
+POWER_WHEEL="$POWER_RELEASE_DIR/power_framework-3.8.0-py3-none-any.whl"
 POWER_LOCK="$POWER_RELEASE_DIR/power-native-requirements.txt"
 POWER_MANIFEST="$POWER_RELEASE_DIR/power-release-manifest.json"
 
@@ -82,7 +77,7 @@ Verify the executable, package metadata, and lean import:
   'import power_framework; print("lean FTS import: OK")'
 ```
 
-Both version commands must report `3.7.17`; the final command must print
+Both version commands must report `3.8.0`; the final command must print
 `lean FTS import: OK`.
 
 For the canonical managed native launchers, review the dry-run and then apply
@@ -107,7 +102,7 @@ POWER_CLI="$HOME/.local/bin/power"
 
 The Git tag is useful for source inspection, but it is not the public clean-install
 path: dependency resolution from a source URL is not hash-bound. For a reproducible
-`v3.7.17` installation after publication, use the release wheel and native lock above.
+`v3.8.0` installation after publication, use the release wheel and native lock above.
 
 ## 3. Initialize an empty vault
 
@@ -212,15 +207,15 @@ Preflight the exact interpreter and vault before restarting the client:
   POWER_VAULT_DIR="$POWER_VAULT" "$HOME/.local/share/power/venv/bin/power-mcp" preflight
 ```
 
-Restart long-lived MCP clients after changing their configuration or Python
-environment. See [MCP Server](mcp-server.md) for the 21-tool contract and
-stdio transport security boundary. For optional progressive discovery over
-Linux FUSE3 (`power integrations mcpfs ...`), see
+For the Rust `powerd` + `power mcp-proxy` (`v3.8.0` hybrid control plane) service setup, Streamable HTTP MCP `2026-07-28`, and optional `power-knowledge` sidecar, follow the [Universal AI Agent Deployment Guide](guides/agent-deployment.md).
+
+Restart long-lived MCP clients after changing their configuration or runtime
+environment. See [MCP Server](mcp-server.md) for the transition 21-tool contract and
+stdio transport security boundary. For the detached optional Linux FUSE3 bridge
+(`plugins/power-plugin-mcpfs`), see
 [MCPFS Bridge Installation](mcpfs/POWER-MCPFS-INSTALLATION.md).
 
-The Web UI is not a second native product. It is shipped by the same wheel and
-runs only in the Web-only container described in the
-[Profile B deployment contract](architecture/unified-runtime.md).
+The Web UI is not a direct vault writer or MCP transport: in `v3.8.0` (`web/` + `deploy/web/`), the thin static SPA proxies authenticated API calls to `powerd` without mounting SQLite or the vault directly; see the [Profile B deployment contract](architecture/unified-runtime.md).
 
 ## 8. Daily operating sequence
 
@@ -251,7 +246,7 @@ it up before removing either location.
 ## Acceptance checklist
 
 - Python is 3.13 or 3.14 and the selected interpreter is inside the dedicated venv.
-- CLI and distribution metadata both report `3.7.17`.
+- CLI and distribution metadata both report `3.8.0`.
 - `power_framework` imports successfully and the official Profile A includes the MCP extra.
 - MCP preflight validates the configured vault through the public `power-mcp` launcher.
 - `init`, `ingest`, `index --strict`, `lint`, and `markdown-check` exit `0`.

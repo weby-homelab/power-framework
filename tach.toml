@@ -1,0 +1,65 @@
+source_roots = [
+    "src",
+    "python/power-knowledge/src",
+    "plugins/power-plugin-mcpfs/src",
+]
+
+exclude = [
+    "**/*__pycache__",
+    "**/tests",
+    "target",
+]
+
+forbid_circular_dependencies = true
+
+[[modules]]
+path = "power_knowledge"
+depends_on = [
+    "power_knowledge.contracts",
+    "power_knowledge.indexer",
+    "power_knowledge.server",
+    "power_knowledge.spi",
+    "power_knowledge.vault_ops",
+]
+
+[[modules]]
+path = "power_knowledge.contracts"
+depends_on = []
+
+[[modules]]
+path = "power_knowledge.spi"
+depends_on = []
+
+[[modules]]
+path = "power_knowledge.indexer"
+depends_on = ["power_knowledge.spi"]
+
+[[modules]]
+path = "power_knowledge.vault_ops"
+depends_on = []
+
+[[modules]]
+path = "power_knowledge.server"
+depends_on = [
+    "power_knowledge.contracts",
+    "power_knowledge.indexer",
+    "power_knowledge.spi",
+    "power_knowledge.vault_ops",
+]
+
+[[modules]]
+path = "power_plugin_mcpfs"
+depends_on = ["power_plugin_mcpfs.bridge"]
+
+[[modules]]
+path = "power_plugin_mcpfs.bridge"
+depends_on = []
+
+[[modules]]
+path = "power_plugin_mcpfs.cli"
+depends_on = ["power_plugin_mcpfs.bridge"]
+
+# Legacy monolith package; zero direct dependency on power_knowledge or optional plugins.
+[[modules]]
+path = "power_framework"
+depends_on = []

@@ -39,11 +39,20 @@ def test_deployment_profiles_keep_web_only_docker_and_shared_vault_contract() ->
     assert "Profile A" in architecture
     assert "Profile B" in architecture
     assert '"127.0.0.1:8080:8080"' in compose
-    assert ":/brain:rw" in compose
-    assert "power-web-cache:/var/cache/power" in compose
-    assert 'POWER_WEB_READ_ONLY_MODE: "${POWER_WEB_READ_ONLY_MODE:-false}"' in compose
+    assert ":/brain:rw" not in compose
+    assert "power-web-cache" not in compose
+    assert "POWERD_API_URL" in compose
     assert 'user: "${POWER_WEB_UID:-10001}:${POWER_WEB_GID:-10001}"' in compose
-    assert 'ENTRYPOINT ["power-web"]' in dockerfile
+    assert "/app/web" in dockerfile
     assert "POWER_WHEEL_FILE" in dockerfile
     assert "org.opencontainers.image.revision" in dockerfile
     assert "POWER_MCP_TRANSPORT" not in compose + dockerfile
+
+    spa_html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    spa_css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+    assert "outline: none" not in spa_css
+    assert ":focus-visible" in spa_css
+    assert "Content-Security-Policy" in spa_html
+    assert "default-src 'self'" in spa_html
+    for control_id in ("baseUrlInput", "tokenInput", "projectInput", "vaultInput", "queryInput"):
+        assert f'id="{control_id}"' in spa_html

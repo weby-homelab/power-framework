@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 ARG PYTHON_IMAGE=python:3.13.15-slim-bookworm@sha256:00faa2debb87529f9f0764e9491d8ba400a3678976616c3bd7cb193745ac20d1
-ARG POWER_VERSION=3.7.11
+ARG POWER_VERSION=3.8.0
 ARG POWER_WHEEL_FILE
 ARG POWER_SOURCE_REVISION=unknown
 ARG POWER_RELEASE_TAG=unknown
@@ -20,6 +20,7 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
 COPY pyproject.toml README.md LICENSE ./
 COPY src/ ./src/
 COPY skills/ ./skills/
+COPY web/ ./web/
 COPY release/ ./release/
 
 RUN set -eux; \
@@ -42,10 +43,11 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
 
 RUN groupadd --gid 10001 --system power \
     && useradd --uid 10001 --gid 10001 --system --home-dir /app --no-create-home --shell /usr/sbin/nologin power \
-    && mkdir -p /app /brain /var/cache/power \
-    && chown 10001:10001 /app /brain /var/cache/power
+    && mkdir -p /app /app/web \
+    && chown -R 10001:10001 /app
 
 WORKDIR /app
+COPY --from=builder /build/web /app/web
 COPY --from=builder "/dist/power_framework-${POWER_VERSION}-py3-none-any.whl" "/tmp/power_framework-${POWER_VERSION}-py3-none-any.whl"
 COPY --from=builder /build/release/web-runtime.constraints.txt /tmp/web-runtime.constraints.txt
 COPY --from=builder /build/release/web-runtime.requirements.txt /tmp/web-runtime.requirements.txt
@@ -70,14 +72,12 @@ LABEL org.opencontainers.image.title="P.O.W.E.R Web UI" \
 USER 10001:10001
 ENV POWER_WEB_HOST=0.0.0.0 \
     POWER_WEB_PORT=8080 \
-    POWER_WEB_VAULT_PATH=/brain \
-    POWER_WEB_AUTH_ENABLED=true \
-    POWER_WEB_COOKIE_SECURE=true \
-    XDG_CACHE_HOME=/var/cache/power
+    POWER_VERSION=${POWER_VERSION} \
+    POWERD_API_URL=http://127.0.0.1:7420
 
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)" || exit 1
 
-ENTRYPOINT ["power-web"]
+ENTRYPOINT ["python", "/app/web/server.py"]

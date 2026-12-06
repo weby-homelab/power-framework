@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self' ws://127.0.0.1:* wss://127.0.0.1:* ws://localhost:* wss://localhost:* http://127.0.0.1:* http://localhost:*; img-src 'self' data:; object-src 'none'; base-uri 'self';"
+  >
+  <title>P.O.W.E.R. Control Plane Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>P.O.W.E.R. Control Plane</h1>
+      <span id="healthBadge" class="badge badge-muted">Connecting...</span>
+      <span id="sidecarBadge" class="badge badge-muted">Sidecar: unknown</span>
+    </div>
+    <p class="subtitle">Zero-SQLite thin SPA · Sole authority: <code>powerd</code> HTTP / WebSocket</p>
+  </header>
+
+  <main class="layout">
+    <section class="card" aria-labelledby="conn-heading">
+      <h2 id="conn-heading">Connection &amp; Capability</h2>
+      <div class="grid-2">
+        <label>
+          <span>powerd Base URL</span>
+          <input id="baseUrlInput" type="url" placeholder="http://127.0.0.1:7420">
+        </label>
+        <label>
+          <span>Capability Token (Bearer)</span>
+          <input id="tokenInput" type="password" placeholder="capability token (>=12 chars)">
+        </label>
+        <label>
+          <span>Project ID</span>
+          <input id="projectInput" type="text" value="prj_control_plane">
+        </label>
+        <label>
+          <span>Last Trace ID</span>
+          <input id="traceInput" type="text" readonly>
+        </label>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn" type="button">Refresh Health &amp; State</button>
+        <button id="wsConnectBtn" type="button">Connect Live /ws/events</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="state-heading">
+      <h2 id="state-heading">Authoritative Ledger State</h2>
+      <pre id="stateOutput" class="mono-box">Waiting for powerd state...</pre>
+    </section>
+
+    <section class="card" aria-labelledby="search-heading">
+      <h2 id="search-heading">Knowledge Search (via powerd &rarr; power-knowledge)</h2>
+      <div class="grid-3">
+        <label>
+          <span>Vault Root</span>
+          <input id="vaultInput" type="text" placeholder="/path/to/vault">
+        </label>
+        <label>
+          <span>Query</span>
+          <input id="queryInput" type="text" placeholder="Search notes or code...">
+        </label>
+        <label>
+          <span>Mode</span>
+          <select id="modeSelect">
+            <option value="lexical">lexical (FTS5)</option>
+            <option value="hybrid">hybrid (Vector + Rerank SPI)</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions">
+        <button id="searchBtn" type="button">Run Search</button>
+      </div>
+      <pre id="searchOutput" class="mono-box">No search executed yet.</pre>
+    </section>
+
+    <section class="card" aria-labelledby="exec-heading">
+      <h2 id="exec-heading">Constrained Broker Diagnostic (readonly)</h2>
+      <div class="grid-2">
+        <label>
+          <span>Command</span>
+          <input id="execCmdInput" type="text" value="/usr/bin/env">
+        </label>
+        <label>
+          <span>Args (space-separated)</span>
+          <input id="execArgsInput" type="text" value="">
+        </label>
+      </div>
+      <div class="actions">
+        <button id="execBtn" type="button">Run Broker Exec</button>
+      </div>
+      <pre id="execOutput" class="mono-box">No broker command run yet.</pre>
+    </section>
+
+    <section class="card card-wide" aria-labelledby="events-heading">
+      <h2 id="events-heading">Live Event Stream (/ws/events &amp; Ledger Replay)</h2>
+      <ul id="eventFeed" class="event-list"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

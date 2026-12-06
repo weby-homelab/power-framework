@@ -1,0 +1,94 @@
+{
+  "schema": "power.golden.provenance.v1",
+  "valid_captures": [
+    {
+      "name": "ascii_plain",
+      "content_hex": "65786163742d627974652d65766964656e63650a",
+      "tampered_hex": "65786163742d627974652d65766964656e63650a00",
+      "record": {
+        "schema_version": "power.provenance.v1",
+        "source_identity": "fixture://ascii/1",
+        "content_sha256": "deeca03cb506d62ab90e74dddc3565472c5c7478d49cfd0e3c376a1fc5027001",
+        "captured_at": "2026-12-05T22:00:00+00:00",
+        "authority": "publisher",
+        "freshness": "current",
+        "support": "supported",
+        "contradiction": "none",
+        "review_state": "unreviewed",
+        "size_bytes": 20,
+        "media_type": "text/plain",
+        "egress_policy": "deny"
+      },
+      "expected_sha256": "deeca03cb506d62ab90e74dddc3565472c5c7478d49cfd0e3c376a1fc5027001",
+      "expected_size_bytes": 20
+    },
+    {
+      "name": "utf8_ukrainian",
+      "content_hex": "d094d0bed0bad0b0d0b720e28496313a20d186d196d0bbd196d181d0bdd196d181d182d18c204f4b",
+      "tampered_hex": "d094d0bed0bad0b0d0b720e28496313a20d186d196d0bbd196d181d0bdd196d181d182d18c204f4b00",
+      "record": {
+        "schema_version": "power.provenance.v1",
+        "source_identity": "fixture://utf8/1",
+        "content_sha256": "598df9b5344c85b68c7ab88c1a9f9e67db514400f3121602485308f5bd10b740",
+        "captured_at": "2026-12-05T22:00:00+00:00",
+        "authority": "publisher",
+        "freshness": "current",
+        "support": "supported",
+        "contradiction": "none",
+        "review_state": "unreviewed",
+        "size_bytes": 40,
+        "media_type": "text/plain",
+        "egress_policy": "deny"
+      },
+      "expected_sha256": "598df9b5344c85b68c7ab88c1a9f9e67db514400f3121602485308f5bd10b740",
+      "expected_size_bytes": 40
+    },
+    {
+      "name": "binary_bytes",
+      "content_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "tampered_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f00",
+      "record": {
+        "schema_version": "power.provenance.v1",
+        "source_identity": "fixture://bin/1",
+        "content_sha256": "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd",
+        "captured_at": "2026-12-05T22:00:00+00:00",
+        "authority": "publisher",
+        "freshness": "current",
+        "support": "supported",
+        "contradiction": "none",
+        "review_state": "unreviewed",
+        "size_bytes": 32,
+        "media_type": "application/octet-stream",
+        "egress_policy": "deny"
+      },
+      "expected_sha256": "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd",
+      "expected_size_bytes": 32
+    }
+  ],
+  "invalid_record_cases": [
+    {
+      "name": "unsupported_schema",
+      "patch": {
+        "schema_version": "power.provenance.v2"
+      }
+    },
+    {
+      "name": "bad_digest_length",
+      "patch": {
+        "content_sha256": "abcd"
+      }
+    },
+    {
+      "name": "negative_size",
+      "patch": {
+        "size_bytes": -5
+      }
+    },
+    {
+      "name": "unsupported_authority",
+      "patch": {
+        "authority": "root"
+      }
+    }
+  ]
+}

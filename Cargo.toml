@@ -1,0 +1,53 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/power-ledger",
+    "crates/power-broker",
+    "crates/power-mcp",
+    "crates/powerd",
+    "crates/power-cli",
+]
+
+[workspace.package]
+version = "3.8.0"
+edition = "2024"
+rust-version = "1.90"
+license = "GPL-3.0-only"
+
+[workspace.dependencies]
+axum = { version = "0.8", features = ["ws"] }
+clap = { version = "4", features = ["derive"] }
+futures-util = "0.3"
+hex = "0.4"
+jiff = { version = "0.2", features = ["serde"] }
+jsonschema = "0.29"
+landlock = "0.4"
+libc = "0.2"
+proptest = "1"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
+schemars = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+subtle = "2"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.29"
+tower-http = { version = "0.6", features = ["fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow" # Internal workspace crates document invariants at module/contract level.
+missing_panics_doc = "allow" # Avoid boilerplate on Result-returning helpers.
+module_name_repetitions = "allow" # Explicit domain prefixes aid cross-crate grepability.
