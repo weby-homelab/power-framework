@@ -10,10 +10,16 @@ the host `powerd` daemon using a capability bearer token and strict loopback
 `Origin` validation.
 
 ```bash
-POWERD_API_URL=http://127.0.0.1:7420 \
+POWERD_API_URL=http://host.docker.internal:7420 \
 POWER_WEB_UID="$(id -u)" POWER_WEB_GID="$(id -g)" \
 docker compose -f deploy/web/compose.yaml up -d
 ```
+
+When using default bridge networking, `host.docker.internal` resolves via
+`host-gateway` so `power-web` proxies `/api/*` and `/mcp` to `powerd` listening
+on the host Docker bridge gateway (e.g. `172.17.0.1:7420` with
+`--allow-non-loopback`), while keeping `power-web` published strictly on
+`127.0.0.1:8080`.
 
 The Dockerfile retains pinned release wheel and hash-verified runtime
 constraints checks under `release/` while publishing static assets from `/app/web`

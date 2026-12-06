@@ -20,7 +20,7 @@ PROXY_PREFIXES = ("/api/", "/mcp")
 class SpaProxyHandler(http.server.SimpleHTTPRequestHandler):
     """Serve static SPA files, exact `/healthz`, and same-origin proxy to `POWERD_API_URL`."""
 
-    power_version: str = os.getenv("POWER_VERSION", "3.7.17")
+    power_version: str = os.getenv("POWER_VERSION", "3.8.0")
     powerd_api_url: str = os.getenv("POWERD_API_URL", "http://127.0.0.1:7420").rstrip("/")
 
     def do_GET(self) -> None:

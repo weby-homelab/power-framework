@@ -1277,7 +1277,7 @@ dependencies = [
 
 [[package]]
 name = "power-broker"
-version = "0.1.0"
+version = "3.8.0"
 dependencies = [
  "jiff",
  "jsonschema",
@@ -1298,7 +1298,7 @@ dependencies = [
 
 [[package]]
 name = "power-cli"
-version = "0.1.0"
+version = "3.8.0"
 dependencies = [
  "clap",
  "serde",
@@ -1308,7 +1308,7 @@ dependencies = [
 
 [[package]]
 name = "power-ledger"
-version = "0.1.0"
+version = "3.8.0"
 dependencies = [
  "hex",
  "jiff",
@@ -1326,7 +1326,7 @@ dependencies = [
 
 [[package]]
 name = "power-mcp"
-version = "0.1.0"
+version = "3.8.0"
 dependencies = [
  "jsonschema",
  "schemars",
@@ -1342,7 +1342,7 @@ dependencies = [
 
 [[package]]
 name = "powerd"
-version = "0.1.0"
+version = "3.8.0"
 dependencies = [
  "axum",
  "clap",

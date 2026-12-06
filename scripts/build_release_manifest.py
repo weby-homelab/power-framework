@@ -147,6 +147,9 @@ def build_manifest(
     profile_evidence: Path | None,
     native_dependency_lock: Path | None,
     attestations: list[str],
+    rust_archive: Path | None = None,
+    knowledge_wheel: Path | None = None,
+    knowledge_sdist: Path | None = None,
 ) -> dict[str, Any]:
     """Build a release manifest bound to commit, package, SBOM, and Web identities."""
     if re.fullmatch(r"[0-9a-f]{40}", commit) is None:
@@ -203,6 +206,13 @@ def build_manifest(
     if native_dependency_lock.name != "power-native-requirements.txt":
         raise ValueError("native dependency lock must be named power-native-requirements.txt")
     validate_hash_pinned_requirements(native_dependency_lock)
+    for label, artifact_path in (
+        ("Rust control-plane archive", rust_archive),
+        ("power-knowledge wheel", knowledge_wheel),
+        ("power-knowledge sdist", knowledge_sdist),
+    ):
+        if artifact_path is not None:
+            require_regular_file(artifact_path, label)
     try:
         normalized_attestations = [normalize_attestation_id(item) for item in attestations]
     except ValueError as exc:
@@ -262,6 +272,16 @@ def build_manifest(
             "filename": sdist.name,
             "sha256": sha256_file(sdist),
         }
+    for key, artifact_path in (
+        ("rust_control_plane_archive", rust_archive),
+        ("knowledge_wheel", knowledge_wheel),
+        ("knowledge_sdist", knowledge_sdist),
+    ):
+        if artifact_path is not None:
+            manifest["artifacts"][key] = {
+                "filename": artifact_path.name,
+                "sha256": sha256_file(artifact_path),
+            }
     if (
         web_image is None
         and (repo_root / "release/publication-profile").is_file()
@@ -306,6 +326,9 @@ def main() -> int:
     parser.add_argument("--web-sbom", type=Path)
     parser.add_argument("--profile-evidence", type=Path)
     parser.add_argument("--native-dependency-lock", type=Path, required=True)
+    parser.add_argument("--rust-archive", type=Path)
+    parser.add_argument("--knowledge-wheel", type=Path)
+    parser.add_argument("--knowledge-sdist", type=Path)
     parser.add_argument("--attestation", action="append", default=[])
     args = parser.parse_args()
     payload = build_manifest(
@@ -321,6 +344,9 @@ def main() -> int:
         profile_evidence=(args.profile_evidence.expanduser() if args.profile_evidence else None),
         native_dependency_lock=args.native_dependency_lock.expanduser(),
         attestations=args.attestation,
+        rust_archive=args.rust_archive.expanduser() if args.rust_archive else None,
+        knowledge_wheel=args.knowledge_wheel.expanduser() if args.knowledge_wheel else None,
+        knowledge_sdist=args.knowledge_sdist.expanduser() if args.knowledge_sdist else None,
     )
     atomic_json_write(args.output.expanduser().resolve(), payload)
     print(json.dumps(payload, ensure_ascii=False, sort_keys=True))

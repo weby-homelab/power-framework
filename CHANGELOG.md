@@ -7,21 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.0](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.0) - 2026-12-06
+
 ### Added
 
-- **Project State Engine (PSE) Phase 1 Domain Contracts:** Defined `power.project-event.v1` and `semantic-entity-schema-v1.json` schemas, canonical 44-event taxonomy, and 9 core semantic entity types (`Fact`, `DecisionReference`, `Assumption`, `Hypothesis`, `Risk`, `Issue`, `Dependency`, `Observation`, `Lesson`).
-- **PSE Phase 2 Cryptographic Event Ledger:** Append-only SQLite event ledger with WAL mode, SHA-256 event hash chain, monotonic sequence enforcement, strict single-tenant batch validation, and fail-closed transaction guarantees.
-- **PSE Phase 3 Project Semantic Compiler:** Deterministic 44-event dispatch registry, zero-false-verification epistemic invariant constraining model extractions to `proposed`/`unverified`, prompt injection scanning with passive delimiters, regex secret scrubbing, and 5-class contradiction taxonomy.
-- **Authoritative Replay Boundary:** Enforced canonical-ledger verification boundary where only authentic, ordered event streams re-read under a canonical vault root can achieve authoritative `VERIFIED` entity status; untrusted, in-memory, or forged receipt inputs unconditionally fail closed.
+- **Hybrid Rust + Python Control Plane (`ADR-0009`):** Decomposed monolithic runtime into a bounded-context Rust control plane (`powerd` single-writer daemon, `crates/power-ledger`, `crates/power-broker`, `crates/power-mcp`, `crates/power-cli`), optional Python `power-knowledge` sidecar, detached `plugins/power-plugin-mcpfs/`, and thin static SPA `web/`, governed by Draft 2020-12 JSON Schemas (`contracts/`) and `tach` module boundaries (`tach check --exact`).
+- **Single-Writer Daemon & IPC (`crates/powerd`):** Single-writer `LedgerHandle` SQLite WAL actor, `0600` Unix Domain Socket (`powerd.sock`) with Linux `SO_PEERCRED` peer UID verification, loopback Axum HTTP/WebSocket `/api/v1/*` + `/ws/events` + `/mcp`, constant-time SHA-256 capability bearer tokens, W3C `trace_id` propagation, and `packaging/systemd/powerd.service`.
+- **Cryptographic Ledger (`crates/power-ledger`, `#![forbid(unsafe_code)]`):** Byte-exact JCS canonical JSON and SHA-256 hash-chain parity with Python `v3.7.17` golden vectors, `proptest` invariants, `TrustedReplayReceipt` verification, and Phase-4 temporal authority / federated overlay separation.
+- **Linux Execution Broker (`crates/power-broker`):** Landlock (`CompatLevel::BestEffort` targeting ABI v5 filesystem + ABI v4 TCP denial), `RLIMIT_AS`/`RLIMIT_CPU`/`RLIMIT_NOFILE`/`RLIMIT_FSIZE`, `setsid()` + PGID timeout kills, `env_clear()`, JSON-aware secret redaction, and DNS-pinned SSRF guards.
+- **MCP `2026-07-28` & Fast CLI (`crates/power-mcp`, `crates/power-cli`):** Streamable HTTP (`POST /mcp`, `Origin`, `MCP-Protocol-Version`, `Mcp-Method`), 7 compact intent tools (>60% schema footprint reduction vs legacy 21-tool baseline), SEP-2133 Skills, SEP-2663 Tasks + `Resolve`, and `<15 ms` Rust `power` CLI + `power mcp-proxy`.
+- **Knowledge Sidecar (`python/power-knowledge`):** Incremental chunk-hash SQLite FTS5 indexing, external OpenAI-compatible `/v1/embeddings` & `/v1/rerank` HTTP SPI (`Qwen/Qwen3-Embedding-0.6B`, `Qwen/Qwen3-Reranker-0.6B`), OKF/ROT/heal checks reporting over `powerd.sock`, and atomic `0o444` read-only projections (`POWER_STATUS.md`, `POWER Control.base`), with graceful `powerd` degradation when offline.
+- **Static Web Cockpit (`web/`):** CSP-restricted SPA + `/healthz` + same-origin proxy (`web/server.py`) replacing direct container vault/SQLite access.
+- **Project State Engine (PSE) & Retrieval Hardening (from Unreleased):** `power.project-event.v1` and `semantic-entity-schema-v1.json` contracts, 44-event deterministic semantic compiler, fail-closed authoritative replay boundary, FTS/dense regression benchmarks ([#519](https://github.com/weby-homelab/power-framework/pull/519), [#520](https://github.com/weby-homelab/power-framework/pull/520), [#522](https://github.com/weby-homelab/power-framework/pull/522)).
 
-- The development line now includes an FTS/dense retrieval regression benchmark
-  ([#520](https://github.com/weby-homelab/power-framework/pull/520)) and reports
-  search capabilities and index freshness ([#522](https://github.com/weby-homelab/power-framework/pull/522)).
+### Changed & Breaking
 
-### Fixed
+- **Detached `mcpfs` & Retired `models.lock.json`:** Extracted `src/power_framework/mcpfs/` and `tests/mcpfs/` out of core into `plugins/power-plugin-mcpfs/`; removed `release/models.lock.json` and `scripts/benchmark_mcpfs_vs_mcp.py`, decouples control-plane releases from bundled ONNX model weight hashes.
+- **Zero-Vault-Mount Web Container:** Removed `:/brain:rw` and `power-web-cache` SQLite/vault mounts from `deploy/web/compose.yaml` and `deploy/web/Dockerfile`; Web UI now proxies strictly to `powerd` (`POWERD_API_URL`).
+- **HTTP Exec Hardening:** `POST /api/v1/exec` over HTTP permits only `"readonly"` (`"workspace_write"` returns HTTP `403 Forbidden`).
 
-- The retrieval planner's semantic stage now runs the dense search it requests
-  ([#519](https://github.com/weby-homelab/power-framework/pull/519)).
+### Migration Notes (`v3.7.x -> v3.8.0`)
+
+- Run `powerd` as the single local writer (`powerd.sock` / `127.0.0.1:7420`), switch stdio MCP clients to `power --socket <POWERD_SOCK> mcp-proxy` (or direct Streamable HTTP `2026-07-28` at `POST /mcp`), and launch `python -m power_knowledge --socket <KNOWLEDGE_SOCK> --allowed-root <VAULT_ROOT> --powerd-socket <POWERD_SOCK>` with `POWER_EMBED_BASE_URL` / `POWER_RERANK_BASE_URL` (`POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1` for local loopback SPI servers) when semantic/rerank retrieval is desired. Legacy Python `power`, `power-mcp`, and `power-web` entrypoints remain intact during the `v3.7 -> v3.8` transition window per `ADR-0009`.
 
 ## [3.7.17](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.17) - 2026-12-06
 

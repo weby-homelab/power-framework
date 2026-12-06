@@ -19,7 +19,7 @@ P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software en
 - [Матриця підтримки платформ](support-matrix.ua.md)
 - [Інвентаризація документації](documentation-inventory.ua.md)
 
-These guides define the supported `v3.7.17` release artifact contracts, use an
+These guides define the supported `v3.8.0` release artifact contracts, use an
 isolated virtual environment, and include acceptance checks. Publication is
 complete only when the signed tag, wheel, source archive, SBOM, and release
 receipts can be read back from GitHub. The
@@ -63,6 +63,7 @@ are explicitly preserved as v1.6 historical snapshots.
 - [Security threat model](threat-model.md)
 - [MCPFS Bridge Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md)
 - [MCPFS Bridge Agent Guide](mcpfs/POWER-MCPFS-AGENT-GUIDE.md)
+- [POWER 3.8.0 release notes](release-3.8.0.md)
 - [POWER 3.7.17 release notes](release-3.7.17.md)
 - [POWER 3.7.16 release notes](release-3.7.16.md)
 - [POWER 3.7.15 release notes](release-3.7.15.md)

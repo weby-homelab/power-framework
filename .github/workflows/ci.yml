@@ -112,6 +112,13 @@ jobs:
         env:
           CARGO_BUILD_JOBS: "4"
         run: |
+          set -euo pipefail
+          rust_minor="$(rustc --version | sed -E 's/^rustc 1\.([0-9]+)\..*/\1/')"
+          if [[ "$rust_minor" -lt 90 ]]; then
+            rustup toolchain install stable --profile minimal --component rustfmt,clippy
+            rustup default stable
+          fi
+          rustc --version
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets -- -D warnings
           cargo test --workspace
@@ -444,3 +451,123 @@ jobs:
             --build-arg "SOURCE_DATE_EPOCH=$epoch" \
             --build-arg "OCI_CREATED=$created" \
             --tag power-framework-web:ci .
+
+      - name: Smoke-test built Web container with live powerd
+        env:
+          CARGO_BUILD_JOBS: "4"
+        run: |
+          set -euo pipefail
+          rust_minor="$(rustc --version | sed -E 's/^rustc 1\.([0-9]+)\..*/\1/')"
+          if [[ "$rust_minor" -lt 90 ]]; then
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+          fi
+          cargo build --release --locked -p powerd
+          version="$(python3 -c 'import tomllib; from pathlib import Path; print(tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"])')"
+          tmpdir="$(mktemp -d "${RUNNER_TEMP}/power-web-smoke.XXXXXX")"
+          mkdir -p "$tmpdir/ws"
+          container="power-web-ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cap_token="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          docker_gw="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+          test -n "$docker_gw"
+          ./target/release/powerd \
+            --ledger-db "$tmpdir/ledger.db" \
+            --socket "$tmpdir/powerd.sock" \
+            --http-bind "${docker_gw}:7420" \
+            --allow-non-loopback \
+            --capability-token "$cap_token" \
+            --workspace-root "$tmpdir/ws" \
+            > "$tmpdir/powerd.log" 2>&1 &
+          powerd_pid="$!"
+          cleanup() {
+            if docker ps -aq -f "name=^${container}$" | grep -q .; then
+              docker rm -f "$container"
+            fi
+            if kill -0 "$powerd_pid" 2>/dev/null; then
+              kill "$powerd_pid"
+              wait "$powerd_pid" 2>/dev/null || return 0
+            fi
+          }
+          trap cleanup EXIT
+          POWERD_GW="$docker_gw" python3 - <<'PY'
+          import os, time, urllib.request
+          gw = os.environ["POWERD_GW"]
+          for _ in range(60):
+              try:
+                  with urllib.request.urlopen(f"http://{gw}:7420/api/v1/health", timeout=1) as r:
+                      if r.status == 200:
+                          break
+              except OSError:
+                  time.sleep(0.1)
+          else:
+              raise RuntimeError("powerd did not become healthy on Docker bridge gateway")
+          PY
+          docker run \
+            --detach \
+            --name "$container" \
+            --publish "127.0.0.1:8080:8080" \
+            --add-host "host.docker.internal:host-gateway" \
+            --read-only \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m \
+            --env "POWER_VERSION=$version" \
+            --env "POWERD_API_URL=http://host.docker.internal:7420" \
+            power-framework-web:ci
+          POWER_EXPECT_VERSION="$version" POWER_CAP_TOKEN="$cap_token" WORKSPACE_DIR="$tmpdir/ws" python3 - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+          ver = os.environ["POWER_EXPECT_VERSION"]
+          tok = os.environ["POWER_CAP_TOKEN"]
+          ws = os.environ["WORKSPACE_DIR"]
+          for _ in range(60):
+              try:
+                  with urllib.request.urlopen("http://127.0.0.1:8080/healthz", timeout=1) as r:
+                      hz = json.loads(r.read())
+                      assert r.status == 200 and hz == {"status": "ok", "version": ver}, hz
+                      break
+              except OSError:
+                  time.sleep(0.1)
+          else:
+              raise RuntimeError("power-web container did not become healthy")
+          with urllib.request.urlopen("http://127.0.0.1:8080/", timeout=2) as r:
+              assert r.status == 200 and "default-src 'self'" in r.read().decode("utf-8")
+          req_h = urllib.request.Request("http://127.0.0.1:8080/api/v1/health", headers={"Authorization": f"Bearer {tok}"})
+          with urllib.request.urlopen(req_h, timeout=2) as r:
+              hb = json.loads(r.read())
+              assert r.status == 200 and hb["status"] == "ok" and "trace_id" in hb
+          for mid, method in ((1, "initialize"), (2, "tools/list")):
+              req_m = urllib.request.Request(
+                  "http://127.0.0.1:8080/mcp",
+                  data=json.dumps({"jsonrpc": "2.0", "id": mid, "method": method, "params": {}}).encode(),
+                  headers={
+                      "Authorization": f"Bearer {tok}",
+                      "Content-Type": "application/json",
+                      "MCP-Protocol-Version": "2026-07-28",
+                      "Mcp-Method": method,
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(req_m, timeout=2) as r:
+                  mb = json.loads(r.read())
+                  assert r.status == 200
+                  if method == "tools/list":
+                      assert len(mb["result"]["tools"]) == 7, mb
+          req_e = urllib.request.Request(
+              "http://127.0.0.1:8080/api/v1/exec",
+              data=json.dumps({
+                  "capability_profile": "workspace_write",
+                  "command": "/usr/bin/cat",
+                  "args": [],
+                  "working_dir": ws,
+                  "actor": "agent:ci_smoke",
+              }).encode(),
+              headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              urllib.request.urlopen(req_e, timeout=2)
+              raise AssertionError("expected 403 Forbidden for workspace_write")
+          except urllib.error.HTTPError as err:
+              assert err.code == 403, f"expected 403, got {err.code}"
+          print("CI container smoke passed")
+          PY

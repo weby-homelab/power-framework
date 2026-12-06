@@ -221,46 +221,47 @@ async def test_full_hybrid_control_plane_e2e(tmp_path: Path) -> None:
     sidecar_env["POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI"] = "1"
     sidecar_env["POWER_EMBED_NUM_THREADS"] = "4"
 
-    sidecar_proc = subprocess.Popen(  # noqa: S603
-        [
-            sys.executable,
-            "-m",
-            "power_knowledge",
-            "--socket",
-            str(knowledge_sock),
-            "--allowed-root",
-            str(workspace),
-            "--powerd-socket",
-            str(powerd_sock),
-        ],
-        env=sidecar_env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    powerd_proc = subprocess.Popen(  # noqa: S603
-        [
-            str(powerd_bin),
-            "--ledger-db",
-            str(ledger_db),
-            "--socket",
-            str(powerd_sock),
-            "--http-bind",
-            f"127.0.0.1:{http_port}",
-            "--knowledge-socket",
-            str(knowledge_sock),
-            "--capability-token",
-            CAPABILITY_TOKEN,
-            "--workspace-root",
-            str(workspace),
-            "--web-dir",
-            str(REPO_ROOT / "web"),
-        ],
-        env=_rust_env(),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-
+    sidecar_proc: subprocess.Popen[bytes] | None = None
+    powerd_proc: subprocess.Popen[bytes] | None = None
     try:
+        sidecar_proc = subprocess.Popen(  # noqa: S603
+            [
+                sys.executable,
+                "-m",
+                "power_knowledge",
+                "--socket",
+                str(knowledge_sock),
+                "--allowed-root",
+                str(workspace),
+                "--powerd-socket",
+                str(powerd_sock),
+            ],
+            env=sidecar_env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        powerd_proc = subprocess.Popen(  # noqa: S603
+            [
+                str(powerd_bin),
+                "--ledger-db",
+                str(ledger_db),
+                "--socket",
+                str(powerd_sock),
+                "--http-bind",
+                f"127.0.0.1:{http_port}",
+                "--knowledge-socket",
+                str(knowledge_sock),
+                "--capability-token",
+                CAPABILITY_TOKEN,
+                "--workspace-root",
+                str(workspace),
+                "--web-dir",
+                str(REPO_ROOT / "web"),
+            ],
+            env=_rust_env(),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         _wait_for_socket(knowledge_sock)
         _wait_for_socket(powerd_sock)
 
@@ -565,10 +566,10 @@ async def test_full_hybrid_control_plane_e2e(tmp_path: Path) -> None:
             )
             assert post_deg_exec.status_code == 200
     finally:
-        powerd_proc.terminate()
-        if sidecar_proc.poll() is None:
-            sidecar_proc.terminate()
-        powerd_proc.wait(timeout=5)
-        sidecar_proc.wait(timeout=5)
+        for proc in (powerd_proc, sidecar_proc):
+            if proc is not None:
+                if proc.poll() is None:
+                    proc.terminate()
+                proc.wait(timeout=5)
         spi_srv.shutdown()
         spi_srv.server_close()

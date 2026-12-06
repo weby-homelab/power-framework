@@ -235,12 +235,30 @@ jobs:
 
       - name: Run release-gate static and documentation checks
         run: |
-          uv run ruff check src/ tests/ scripts/ benchmarks/power35/
-          uv run ruff format --check src/ tests/ scripts/ benchmarks/power35/
+          uv run ruff check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+          uv run ruff format --check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
           uv run mypy src/power_framework/
+          uv run mypy --strict python/power-knowledge/src plugins/power-plugin-mcpfs/src
+          uv run tach check
+          uv run tach check --exact
           uv run python scripts/check_doc_drift.py
           uv run python scripts/complexity_dashboard.py --baseline-revision v3.4.5 --require-budget
           uv run mkdocs build --strict --site-dir "$RUNNER_TEMP/power-release-site"
+
+      - name: Run Rust workspace and sidecar/plugin gates
+        env:
+          CARGO_BUILD_JOBS: "4"
+        run: |
+          set -euo pipefail
+          rust_minor="$(rustc --version | sed -E 's/^rustc 1\.([0-9]+)\..*/\1/')"
+          if [[ "$rust_minor" -lt 90 ]]; then
+            rustup toolchain install stable --profile minimal --component rustfmt,clippy
+            rustup default stable
+          fi
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+          uv run pytest tests/test_contracts_parity.py python/power-knowledge/tests plugins/power-plugin-mcpfs/tests -q --no-cov --override-ini=addopts=
 
       - name: Run the full release-gate test suite
         run: |
@@ -1523,6 +1541,44 @@ jobs:
           "$p/pip" install --require-hashes --only-binary=:all: --no-deps -r dist/power-native-requirements.txt
           "$p/pip" install --no-deps dist/*.whl
           uv run python scripts/core_profile_acceptance.py "$p" "$RUNNER_TEMP/core-vault" "$RELEASE_TAG"
+      - name: Build, verify, and package hybrid Rust binaries and power-knowledge
+        env:
+          CARGO_BUILD_JOBS: "4"
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          rust_minor="$(rustc --version | sed -E 's/^rustc 1\.([0-9]+)\..*/\1/')"
+          if [[ "$rust_minor" -lt 90 ]]; then
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+          fi
+          cargo build --release --locked -p powerd -p power-cli
+          pkg_stage="$RUNNER_TEMP/power-rust-stage/power-v${version}-linux-x86_64"
+          mkdir -p "$pkg_stage"
+          cp target/release/powerd target/release/power packaging/systemd/powerd.service "$pkg_stage/"
+          tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
+            -C "$RUNNER_TEMP/power-rust-stage" -czf "dist/power-v${version}-linux-x86_64.tar.gz" \
+            "power-v${version}-linux-x86_64"
+          unpack_dir="$RUNNER_TEMP/power-rust-unpack"
+          mkdir -p "$unpack_dir"
+          tar -xzf "dist/power-v${version}-linux-x86_64.tar.gz" -C "$unpack_dir"
+          unpacked="$unpack_dir/power-v${version}-linux-x86_64"
+          test -x "$unpacked/powerd"
+          test -x "$unpacked/power"
+          test -f "$unpacked/powerd.service"
+          "$unpacked/powerd" --version | grep -Fq "$version"
+          "$unpacked/power" --version | grep -Fq "$version"
+          "$unpacked/power" --help >/dev/null
+          uv run python -m build --no-isolation python/power-knowledge --outdir dist
+          knowledge_lock="$RUNNER_TEMP/power-knowledge-requirements.txt"
+          uv export --locked --no-dev --package power-knowledge --no-emit-project --no-annotate \
+            --no-header --output-file "$knowledge_lock"
+          python -m venv "$RUNNER_TEMP/knowledge-proof"
+          kp="$RUNNER_TEMP/knowledge-proof/bin"
+          "$kp/pip" install --require-hashes --only-binary=:all: --no-deps -r "$knowledge_lock"
+          "$kp/pip" install --no-deps "dist/power_knowledge-${version}-py3-none-any.whl"
+          "$kp/python" -c "import importlib.metadata as m; assert m.version('power-knowledge') == '${version}'"
+          "$kp/python" -m power_knowledge --help >/dev/null
       - *attest_packages
       - name: Bind native release manifest and content checksums
         env:
@@ -1533,6 +1589,9 @@ jobs:
           test -n "$PACKAGE_ATTESTATION_ID"
           uv run python scripts/build_release_manifest.py --version "$version" --commit "$REMOTE_TAG_TARGET" \
             --wheel "dist/power_framework-${version}-py3-none-any.whl" --sdist "dist/power_framework-${version}.tar.gz" \
+            --rust-archive "dist/power-v${version}-linux-x86_64.tar.gz" \
+            --knowledge-wheel "dist/power_knowledge-${version}-py3-none-any.whl" \
+            --knowledge-sdist "dist/power_knowledge-${version}.tar.gz" \
             --package-sbom "dist/power-framework-${version}.spdx.json" --native-dependency-lock dist/power-native-requirements.txt \
             --profile-evidence dist/power-profile-acceptance.json --attestation "github:$PACKAGE_ATTESTATION_ID" \
             --output dist/power-release-manifest.json
@@ -1554,7 +1613,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${RELEASE_TAG#v}"
-          gh release create "$RELEASE_TAG" --verify-tag --draft --title "POWER $RELEASE_TAG — Linux core, CLI and MCP" \
+          gh release create "$RELEASE_TAG" --verify-tag --draft --title "POWER $RELEASE_TAG — Hybrid Rust + Python Control Plane" \
             --notes-file "docs/release-${version}.md" dist/*
           dest="$RUNNER_TEMP/core-readback"
           mkdir "$dest"

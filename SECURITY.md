@@ -20,8 +20,8 @@ authenticated network gateway.
 
 | Version | Security support |
 | --- | --- |
-| `3.8 (dev)` | Main development line |
-| `3.7.x` | Supported maintenance line (`release/3.7`, stable `v3.7.13`) |
+| `3.8.x` | Current supported release line (`v3.8.0`) |
+| `3.7.x` | Superseded by `3.8.0`; upgrade to `3.8.x` before reporting a release-specific issue |
 | `<3.7` | Unsupported; upgrade before reporting a release-specific issue |
 
 The `main` branch may contain security fixes before the next release. Security
@@ -61,10 +61,15 @@ The following boundaries are part of the current contract:
   `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1` are cache-only controls and
   cannot be overridden by a permissive egress policy. Remote HF acquisition is
   restricted to the exact HTTPS `huggingface.co` origin.
-- MCP is a local stdio process interface and requires `POWER_VAULT_DIR` as its
-  single configured vault boundary. The Web UI is a separate HTTP application;
-  it is not an MCP transport. Remote MCP, MCP HTTP, SSE, and TCP transports are
-  outside the current release contract.
+- Legacy Python MCP (`power-mcp`) runs over local stdio with `POWER_VAULT_DIR` as
+  its configured vault boundary. Starting in `v3.8.0`, the hybrid Rust daemon
+  (`powerd`) provides `0600` UDS (`SO_PEERCRED` peer UID verification),
+  `power mcp-proxy` (UDS-to-stdio bridge), and loopback-only HTTP + MCP
+  `2026-07-28` Streamable HTTP (`POST /mcp` only, strict `Origin`,
+  `MCP-Protocol-Version`, `Mcp-Method`, constant-time capability token, and
+  HTTP `/api/v1/exec` restricted to `readonly`). The static Web SPA (`web/`) is
+  a thin HTTP/WebSocket proxy client to `powerd`; it is not an MCP transport and
+  mounts no vault or SQLite files.
 - MCP tool annotations and `power.risk` metadata describe intended risk; they
   are not an authorization mechanism. The caller and its gateway remain
   responsible for enforcing user identity and approval policy.
