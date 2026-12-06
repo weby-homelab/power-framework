@@ -1,8 +1,8 @@
 # Інвентаризація документації встановлення та міграції
 
-**Стан на:** 2026-08-30
+**Стан на:** 2026-12-05
 
-**Версія коду:** 3.7.11 release
+**Версія коду:** 3.7.16 release
 
 **Оновлення README:** 2026-12-05 (див. останній пункт «Усунений дрейф»)
 
@@ -13,10 +13,10 @@
 
 | Документ | Призначення | Перевірений стан |
 | --- | --- | --- |
-| `README.md` | Англійський огляд і маршрути для агента | Маршрути Start here; посилання на latest release і changelog замість фіксованої версії |
-| `README.ua.md` | Український огляд і маршрути для агента | Семантично паритетний з `README.md` (робоче дерево 3.8) |
+| `README.md` | Англійський огляд і маршрути для агента | Маршрути Start here; вирівняно з v3.7.16 та посиланнями на latest release і changelog |
+| `README.ua.md` | Український огляд і маршрути для агента | Семантично паритетний з `README.md` (v3.7.16 / робоче дерево `main`) |
 | `docs/getting-started.md` | Чисте встановлення на POSIX | Повний acceptance gate |
-| `docs/getting-started.ua.md` | Українська чиста установка | Семантично паритетна з 3.7.11 release |
+| `docs/getting-started.ua.md` | Українська чиста установка | Семантично паритетна з 3.7.16 release |
 | `docs/windows-11-installation.md` | Windows 11 25H2 / PowerShell | Повна окрема процедура |
 | `docs/windows-11-installation.ua.md` | Українська Windows-процедура | Семантично паритетна |
 | `docs/migration-guide.md` | Міграція наявної бази | Шість fail-closed фаз |
@@ -29,12 +29,16 @@
 | `docs/support-matrix.ua.md` | Українська матриця підтримки платформ | Семантично паритетна |
 | `docs/guides/hybrid-fleet-gpu-offloading-guide.md` | Англійський посібник гібридної GPU-архітектури | Універсальний асинхронний offloading |
 | `docs/guides/hybrid-fleet-gpu-offloading-guide.ua.md` | Український посібник гібридної GPU-архітектури | Семантично паритетний |
+| `docs/mcpfs/POWER-MCPFS-*.md` | Архітектура, встановлення, безпека, агентський гайд, бенчмарк і відкат MCPFS Bridge | Опційний Linux FUSE3 міст (`openai/mcpfs@48b359f59fb5`) |
+| `docs/adr/0006-power-mcpfs-bridge.md` | ADR рішення щодо MCPFS Bridge | Зафіксовано ізольовану межу політики |
 
 ## Пов'язані документи
 
 | Документ або посилання | Класифікація | Результат аудиту |
 | --- | --- | --- |
 | `CONTRIBUTING.md` | Поточний development workflow | Існує; не є інструкцією кінцевого користувача |
+| `docs/release-3.7.16.md` | Поточні release notes `3.7.16` | Linux core, CLI, MCP та опційний MCPFS Bridge (`core-cli-mcp-v1`) |
+| `docs/release-3.7.15.md` | Попередні release notes `3.7.15` | Native Linux publication без Web-образу (`core-cli-mcp-v1`) |
 | `docs/release-3.6.3.md` | Історичні release notes | Task v2, typed decisions, search ranking та evidence boundary |
 | `docs/release-3.6.1.md` | Історичні release notes | Суворий CPU throttling і Linux-first release contract |
 | `docs/release-3.6.0.md` | Історичні release notes | Linux-first architecture, evidence та upgrade contract |
@@ -43,20 +47,26 @@
 | `docs/tests/P.O.W.E.R.3.2.1-TEST-2.md` | Історичний тестовий артефакт | Залишено з явною версією у назві |
 | `docs/tests/P.O.W.E.R.3.0.0-TEST.md` | Історичний search-quality звіт | Залишено з явною версією у назві |
 | Документаційний сайт | Опублікований рендер | URL відповідав під час аудиту |
-| Release wheel `v3.7.11` | Unified install artifact | Tag-bound wheel; signed tag/readback перевірятиме GitHub Release workflow |
+| Release wheel `v3.7.16` | Unified install artifact | Tag-bound wheel; signed tag/readback перевірятиме GitHub Release workflow |
 | Python, Git, Microsoft, ONNX Runtime | Зовнішні prerequisites | Посилання ведуть на офіційні джерела |
 
 ## Усунений дрейф
 
 - Старий MCP-інвентар замінено на фактичні `21` інструментів; CLI
   задокументовано як `27` top-level команд.
-- До surface додано `power integrations` для unified native, Skill і config plans.
+- До surface додано `power integrations` (включно з опційним `mcpfs` мостом
+  для Linux FUSE3) для unified native, Skill і launcher plans.
+- Документовано `power infra` та MCP `infra_action`, а також синхронізовано
+  посилання на реліз `v3.7.16` у `README.md`, `README.ua.md`, стартових та
+  міграційних ґайдах, CLI/MCP довідниках і інструкціях агентів; прибрано
+  застарілий локальний шлях `/root/geminicli/brain` та додано відсутні в
+  `README*` команди `power task` і `power integrations`.
 - `reranked` більше не називається стандартним режимом: код використовує `auto`,
   а reranking вмикається явно.
 - Видалено небезпечне оновлення через destructive reset, непереносний `/tmp`,
   `%USERPROFILE%` у PowerShell і запуск MCP через глобальний `py` замість точного
   інтерпретатора venv.
-- Встановлення прив'язано до release wheel `v3.7.11`, а не до
+- Встановлення прив'язано до release wheel `v3.7.16`, а не до
   рухомої гілки; tag, assets і release receipts перевірені через GitHub Release.
 - Міграція більше не обіцяє автоматичне розпізнавання довільних папок, переписування
   всіх посилань або відновлення тексту через LLM. Додано manifest/hash reconciliation,
@@ -79,7 +89,7 @@
 Локальний smoke test підтверджує створення чистої бази, ingest, strict index, lint,
 Markdown-перевірку, FTS sync/search і status. Фізична перевірка Windows 11 25H2
 для follow-up revision `4e5b2b9` є історичною; результати наведено у [звіті
-перевірки](tests/windows-11-25h2-validation.md). `v3.7.11` не запускає
+перевірки](tests/windows-11-25h2-validation.md). `v3.7.16` не запускає
 `windows-latest` або `macos-latest`: обидві платформи відкладені на невизначений
 строк і не мають release certification. Межі та заборонені inference claims
 зведені у [матриці підтримки](support-matrix.ua.md).

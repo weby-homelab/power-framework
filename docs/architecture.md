@@ -46,10 +46,20 @@ src/power_framework/
 │   ├── rot_scoring.py   # Semantic ROT scoring
 │   └── graph_extraction.py # Untrusted graph candidates
 ├── mcp/
-    ├── __init__.py     # Package marker
-    ├── entrypoint.py   # public power-mcp launcher and preflight
-    ├── preflight.py    # dependency-light vault boundary check
-    └── power_server.py # official MCP SDK v2 stdio server (21 tools)
+│   ├── __init__.py     # Package marker (lazy exports)
+│   ├── entrypoint.py   # public power-mcp launcher and preflight
+│   ├── policy.py       # Shared fail-closed capability profiles & scope boundary
+│   ├── preflight.py    # dependency-light vault boundary check
+│   ├── redaction.py    # Credential redaction and subprocess env scrubbing
+│   └── power_server.py # official MCP SDK v2 stdio server (21 tools)
+├── mcpfs/              # Opt-in Linux FUSE3 bridge over pinned openai/mcpfs
+│   ├── __init__.py     # Pinned upstream commit, license, and asset digests
+│   ├── cli.py          # Nested CLI under `power integrations mcpfs`
+│   ├── lifecycle.py    # Unprivileged FUSE3 install/mount/status/revoke/unmount
+│   ├── policy.py       # Compatibility re-export of mcp/policy.py
+│   ├── redaction.py    # Compatibility re-export of mcp/redaction.py
+│   ├── resources.py    # Bounded read-only power:// resources and MCP skills
+│   └── server.py       # Opt-in MCPFS stdio server wrapping core POWER calls
 └── web/               # optional Web UI adapter shipped in the same wheel
     ├── app.py         # power-web ASGI entry point
     ├── clients/       # ApplicationService adapter
@@ -113,7 +123,7 @@ tests/
   conflict-safe `POWER_STATUS.md` view. `--obsidian-base` adds a marker-owned
   `POWER Control.base` with four optional tables; removing it is scoped to that
   generated file and cannot remove user notes.
-- **No circular dependencies** — Core never imports from `mcp`. MCP imports only from core.
+- **No circular dependencies** — Core never imports from `mcp` or `mcpfs`. `mcp` imports only from `core` (and never imports from `mcpfs`). `mcpfs` consumes `mcp.policy`, `mcp.redaction`, and `core`.
 
 ## Project State Engine replay authority
 

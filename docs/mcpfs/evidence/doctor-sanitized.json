@@ -1,0 +1,31 @@
+{
+  "arch": "x86_64",
+  "bash": "/usr/bin/bash",
+  "binary": {
+    "binary_path": "$HOME/.local/share/power/mcpfs/bin/mcpfs-fusefs",
+    "data_dir": "$HOME/.local/share/power/mcpfs",
+    "expected_cargo_lock_sha256": "0c2dbc886cbee31281b3c0535ab842989078244d95a57df720873c5409936741",
+    "installed": false,
+    "manifest_path": "$HOME/.local/share/power/mcpfs/manifest.json",
+    "upstream_commit": "48b359f59fb58b7d679594d42dadaa205fd2e62c",
+    "verified": false
+  },
+  "default_enabled": false,
+  "enabled_by_env": false,
+  "fuse": {
+    "device_exists": true,
+    "device_rw": true,
+    "fusermount3": "/usr/bin/fusermount3"
+  },
+  "mcp_sdk_available": true,
+  "mounts": [],
+  "non_root": true,
+  "os": "Linux",
+  "power_version": "3.7.15",
+  "ready": false,
+  "runtime_dir": "/run/user/1000/power/mcpfs",
+  "runtime_dir_ok": true,
+  "runtime_error": null,
+  "schema_version": "power.mcpfs.v1",
+  "uid": 1000
+}
