@@ -89,17 +89,20 @@ chmod 0600 "${HOME}/.config/power/capability.token"
 
 ### 3.2 Запуск `powerd` напряму або через `systemd --user`
 
+Перед запуском вимкніть shell tracing. Токен передається в оточенні демона,
+а не в аргументах; обмежте доступ до облікового запису сервісу.
+
 ```bash
 export VAULT_ROOT="${HOME}/brain"   # Шлях до вашого канонічного сховища / робочої директорії
 export POWERD_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
 export LEDGER_DB="${HOME}/.local/state/power/ledger.db"
 export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 
+POWERD_CAPABILITY_TOKEN="$(<"${HOME}/.config/power/capability.token")" \
 "${HOME}/.local/bin/powerd" \
   --ledger-db "$LEDGER_DB" \
   --socket "$POWERD_SOCK" \
   --http-bind "127.0.0.1:7420" \
-  --capability-token "$(cat "${HOME}/.config/power/capability.token")" \
   --workspace-root "$VAULT_ROOT" \
   --knowledge-socket "$KNOWLEDGE_SOCK"
 ```
@@ -202,9 +205,9 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Потрібно ЛИШЕ дл
 1. Визначте шлюз Docker-мосту (`docker0`, зазвичай `172.17.0.1`) і запустіть `powerd` на ньому:
    ```bash
    DOCKER_GW="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+   POWERD_CAPABILITY_TOKEN="$(<"${HOME}/.config/power/capability.token")" \
    powerd --ledger-db "$LEDGER_DB" --socket "$POWERD_SOCK" \
      --http-bind "${DOCKER_GW}:7420" --allow-non-loopback \
-     --capability-token "$(cat "${HOME}/.config/power/capability.token")" \
      --workspace-root "$VAULT_ROOT"
    ```
 2. Скопіюйте релізний wheel у `release/`, зберіть і підніміть контейнер на `127.0.0.1:8080`:
@@ -222,32 +225,49 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Потрібно ЛИШЕ дл
 
 ```bash
 set -euo pipefail
-VAULT_ROOT="${VAULT_ROOT:-${HOME}/brain}"
+export VAULT_ROOT="${VAULT_ROOT:-${HOME}/brain}"
 SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
-TOKEN="$(cat "${HOME}/.config/power/capability.token")"
 
 # 1. Права сокета 0600 і статус powerd
 test "$(stat -c '%a' "$SOCK")" = "600"
 "${HOME}/.local/bin/power" --socket "$SOCK" --json status | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'
 
-# 2. HTTP /api/v1/health повертає W3C trace_id
-curl -fsS -H "Authorization: Bearer ${TOKEN}" http://127.0.0.1:7420/api/v1/health | grep -Fq '"trace_id"'
+# 2–4. Токен читається в пам'ять процесу, не передається через аргументи.
+python3 - <<'PY'
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
 
-# 3. MCP 2026-07-28 tools/list повертає всі 7 компактних операцій
-curl -fsS -X POST http://127.0.0.1:7420/mcp \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Origin: http://127.0.0.1" \
-  -H "MCP-Protocol-Version: 2026-07-28" \
-  -H "Mcp-Method: tools/list" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | grep -Fq '"broker_exec"'
-
-# 4. Негативний тест: HTTP /api/v1/exec має відхилити workspace_write з кодом 403
-HTTP_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:7420/api/v1/exec \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d "{\"capability_profile\":\"workspace_write\",\"command\":\"/usr/bin/env\",\"args\":[],\"working_dir\":\"${VAULT_ROOT}\",\"actor\":\"agent:verify\"}")"
-test "$HTTP_CODE" = "403"
+token = (Path.home() / ".config/power/capability.token").read_text().strip()
+headers = {"Authorization": "Bearer " + token}
+base = "http://127.0.0.1:7420"
+with urllib.request.urlopen(urllib.request.Request(base + "/api/v1/health", headers=headers)) as response:
+    if "trace_id" not in json.load(response):
+        raise SystemExit("health response lacks trace_id")
+mcp_headers = headers | {"Origin": "http://127.0.0.1", "MCP-Protocol-Version": "2026-07-28",
+                         "Mcp-Method": "tools/list", "Content-Type": "application/json"}
+request = urllib.request.Request(base + "/mcp", headers=mcp_headers, method="POST",
+    data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}).encode())
+with urllib.request.urlopen(request) as response:
+    tools = {item["name"] for item in json.load(response)["result"]["tools"]}
+if tools != {"system_health", "knowledge_query", "ledger_append", "ledger_verify",
+             "task_transition", "broker_exec", "vault_audit"}:
+    raise SystemExit("unexpected MCP tool inventory")
+request = urllib.request.Request(base + "/api/v1/exec", method="POST",
+    headers=headers | {"Content-Type": "application/json"},
+    data=json.dumps({"capability_profile": "workspace_write", "command": "/usr/bin/env",
+                     "args": [], "working_dir": os.environ["VAULT_ROOT"],
+                     "actor": "agent:verify"}).encode())
+try:
+    urllib.request.urlopen(request).close()
+except urllib.error.HTTPError as error:
+    if error.code != 403:
+        raise
+else:
+    raise SystemExit("workspace_write was not rejected with HTTP 403")
+PY
 echo "POWER v3.8.0 DEPLOYMENT VERIFIED"
 ```
 

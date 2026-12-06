@@ -44,6 +44,13 @@ def test_missing_skill_scan_root_fails_closed(tmp_path: Path) -> None:
     assert gate["check_skill_drift"]({}, facts)
 
 
+@pytest.mark.parametrize("name", ["agent-deployment.md", "agent-deployment.ua.md"])
+def test_deployment_examples_do_not_put_bearer_tokens_in_argv(name: str) -> None:
+    document = (REPO_ROOT / "docs" / "guides" / name).read_text(encoding="utf-8")
+    assert '--capability-token "$(cat' not in document
+    assert '-H "Authorization: Bearer ${TOKEN}"' not in document
+
+
 def _copy_repo_skill(dest: Path) -> Path:
     """Copy the canonical repository skill tree into a temp skill root."""
     root = dest / "power"
