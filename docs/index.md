@@ -6,11 +6,12 @@ P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software en
 
 ## Start here
 
+- [Universal AI Agent Deployment Guide (English)](guides/agent-deployment.md)
+- [Універсальний посібник розгортання для AI-агентів (українською)](guides/agent-deployment.ua.md)
 - [Clean installation (English)](getting-started.md)
 - [Чисте встановлення (українською)](getting-started.ua.md)
 - [Windows 11 25H2 installation](windows-11-installation.md)
 - [Встановлення на Windows 11 25H2](windows-11-installation.ua.md)
-- [Windows 11 25H2 validation after CRLF fix](tests/windows-11-25h2-v3.3.2-validation-fixed.md)
 - [Migration from an existing knowledge base](migration-guide.md)
 - [Міграція з наявної бази знань](migration-guide.ua.md)
 - [MCP client onboarding](mcp-client-onboarding.md)
@@ -19,18 +20,17 @@ P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software en
 - [Матриця підтримки платформ](support-matrix.ua.md)
 - [Інвентаризація документації](documentation-inventory.ua.md)
 
-These guides define the supported `v3.8.0` release artifact contracts, use an
-isolated virtual environment, and include acceptance checks. Publication is
-complete only when the signed tag, wheel, source archive, SBOM, and release
-receipts can be read back from GitHub. The
+These guides define the supported `v3.8.0` hybrid Rust + Python release artifact contracts (`powerd`, `power`, `power-knowledge`, `power-framework`), use an
+isolated runtime/venv, and include executable acceptance checks. Publication is
+complete only when the signed tag, Rust binary archive, wheels, source archive, SBOM, and provenance receipts can be read back from GitHub. The
 migration guides keep the source immutable, reconcile every file by manifest
 and hash, and make cutover reversible.
 
 ## Executable contract
 
-- Python 3.13 or 3.14.
-- 27 top-level CLI commands; see the [CLI reference](cli.md).
-- 21 MCP tools; see the [MCP server reference](mcp-server.md).
+- Python 3.13 or 3.14; Rust `1.90+` workspace (`crates/powerd`, `crates/power-ledger`, `crates/power-broker`, `crates/power-mcp`, `crates/power-cli`).
+- All 27 top-level Python CLI commands alongside fast Rust `power` / `power mcp-proxy`; see the [CLI reference](cli.md).
+- Transition Python server exposing all 21 MCP tools alongside Rust MCP `2026-07-28` (`7` compact intent operations); see the [MCP server reference](mcp-server.md).
 - `auto` is the default search profile: verified dense when ready, otherwise
   labelled FTS; `semantic` and `reranked` are explicit opt-ins.
 - The generated root index and MCP sub-index operations cover the canonical P.A.R.A.
@@ -57,26 +57,16 @@ are explicitly preserved as v1.6 historical snapshots.
 
 ## More documentation
 
+- [ADR-0009: Hybrid Rust `powerd` Control Plane](adr/0009-hybrid-rust-powerd-control-plane.md)
 - [ADR-0007: North-Star Control Plane Architecture](adr/0007-power-3.8-north-star-control-plane-architecture.md)
 - [Architecture](architecture.md)
 - [Application API v2 and source read model](api/application.md)
 - [Security threat model](threat-model.md)
 - [MCPFS Bridge Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md)
 - [MCPFS Bridge Agent Guide](mcpfs/POWER-MCPFS-AGENT-GUIDE.md)
-- [POWER 3.8.0 release notes](release-3.8.0.md)
+- [POWER 3.8.0 release notes (EN)](release-3.8.0.md)
+- [POWER 3.8.0 release notes (UA)](release-3.8.0.ua.md)
 - [POWER 3.7.17 release notes](release-3.7.17.md)
-- [POWER 3.7.16 release notes](release-3.7.16.md)
-- [POWER 3.7.15 release notes](release-3.7.15.md)
-- [POWER 3.7.14 release notes](release-3.7.14.md)
-- [POWER 3.7.13 patch release notes](release-3.7.13.md)
-- [POWER 3.7.12 patch release notes](release-3.7.12.md)
-- [POWER 3.7.11 patch release notes](release-3.7.11.md)
-- [POWER 3.7.9 historical release notes](release-3.7.9.md)
-- [POWER 3.6.3 historical release notes](release-3.6.3.md)
-- [POWER 3.6.1 release notes](release-3.6.1.md)
-- [POWER 3.6.0 release notes](release-3.6.0.md)
-- [Windows 11 25H2 validation receipt](tests/windows-11-25h2-v3.3.2-validation-fixed.md)
-- [M2 human-evaluation contract](m2-human-evaluation.md)
 - [Real-vault retrieval receipt](benchmarks/real-vault-retrieval.md)
 - [BGE-M3 embedding accelerator benchmark (Iris Xe iGPU vs CPU)](benchmarks/embedding-accelerators.md)
 - [Changelog](https://github.com/weby-homelab/power-framework/blob/main/CHANGELOG.md)

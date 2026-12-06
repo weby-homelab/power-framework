@@ -27,12 +27,7 @@ vault. Docker, Web UI, reverse proxy, and Web cache are not required.
 
 ### Profile B — full human + agent server
 
-The 3.8.0 release does **not** publish a Web image. For a separately built
-Web deployment, see the [Profile B deployment contract](architecture/unified-runtime.md). Profile B uses the same
-canonical vault read-write for governed Web proposal/apply operations, a
-rebuildable named Web cache, host loopback `127.0.0.1:8080`, and no MCP service
-inside the container. Provision the container's non-root UID/GID with the
-intended host-side vault permissions.
+The `v3.8.0` release does **not** publish a prebuilt Web container image (`core-cli-mcp-v1`), while thin static SPA source lives in `web/` and `deploy/web/`. Build from `deploy/web/compose.yaml` only after launching `powerd` (`--http-bind 127.0.0.1:7420 --capability-token ...`): the container serves `/healthz`, SPA static assets, and same-origin proxies `/api/*` and `/mcp` to host `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`) with **zero host SQLite or vault bind-mounts**, runs non-root on `127.0.0.1:8080`, and leaves HTTP `POST /api/v1/exec` locked to `readonly` (`403` for `workspace_write`). See the [Universal AI Agent Deployment Guide](guides/agent-deployment.md) and [Profile B deployment contract](architecture/unified-runtime.md).
 
 ## 1. Prerequisites
 
@@ -212,15 +207,15 @@ Preflight the exact interpreter and vault before restarting the client:
   POWER_VAULT_DIR="$POWER_VAULT" "$HOME/.local/share/power/venv/bin/power-mcp" preflight
 ```
 
-Restart long-lived MCP clients after changing their configuration or Python
-environment. See [MCP Server](mcp-server.md) for the 21-tool contract and
-stdio transport security boundary. For optional progressive discovery over
-Linux FUSE3 (`power integrations mcpfs ...`), see
+For the Rust `powerd` + `power mcp-proxy` (`v3.8.0` hybrid control plane) service setup, Streamable HTTP MCP `2026-07-28`, and optional `power-knowledge` sidecar, follow the [Universal AI Agent Deployment Guide](guides/agent-deployment.md).
+
+Restart long-lived MCP clients after changing their configuration or runtime
+environment. See [MCP Server](mcp-server.md) for the transition 21-tool contract and
+stdio transport security boundary. For the detached optional Linux FUSE3 bridge
+(`plugins/power-plugin-mcpfs`), see
 [MCPFS Bridge Installation](mcpfs/POWER-MCPFS-INSTALLATION.md).
 
-The Web UI is not a second native product. It is shipped by the same wheel and
-runs only in the Web-only container described in the
-[Profile B deployment contract](architecture/unified-runtime.md).
+The Web UI is not a direct vault writer or MCP transport: in `v3.8.0` (`web/` + `deploy/web/`), the thin static SPA proxies authenticated API calls to `powerd` without mounting SQLite or the vault directly; see the [Profile B deployment contract](architecture/unified-runtime.md).
 
 ## 8. Daily operating sequence
 

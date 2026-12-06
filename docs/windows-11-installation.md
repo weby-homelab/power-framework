@@ -22,10 +22,7 @@ PowerShell syntax throughout.
   Microsoft Visual C++ runtime.
 - P.O.W.E.R. `v3.8.0` includes an automated cross-platform regression for the
   Windows rename-overwrite behavior.
-- Physical Windows 11 25H2 validation was completed on 2026-08-08 for follow-up
-  revision `4e5b2b9`; see the [validation report](tests/windows-11-25h2-validation.md).
-  This validates the follow-up source/build and does not move or reissue any
-  immutable historical release artifacts.
+- Historical physical Windows 11 25H2 smoke-check notes (`4e5b2b9`, 2026-08-08) are archived in Git history and do not move or reissue immutable release artifacts.
 
 Official prerequisites:
 

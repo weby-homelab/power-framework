@@ -311,7 +311,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.6.3] - 2026-08-19
 
-See the [3.6.3 release notes](docs/release-3.6.3.md) for the task and decision contracts.
+See the [3.6.3 release notes](https://github.com/weby-homelab/power-framework/blob/v3.6.3/docs/release-3.6.3.md) for the task and decision contracts.
 
 ### Fixed
 
@@ -321,7 +321,7 @@ See the [3.6.3 release notes](docs/release-3.6.3.md) for the task and decision c
 
 ## [3.6.1] - 2026-08-17
 
-See the [3.6.1 release notes](docs/release-3.6.1.md) for the concurrency changes.
+See the [3.6.1 release notes](https://github.com/weby-homelab/power-framework/blob/v3.6.1/docs/release-3.6.1.md) for the concurrency changes.
 
 ### Added
 
@@ -339,7 +339,7 @@ See the [3.6.1 release notes](docs/release-3.6.1.md) for the concurrency changes
 
 ## [3.6.0] - 2026-08-13
 
-See the [3.6.0 release notes](docs/release-3.6.0.md) for the Linux release scope.
+See the [3.6.0 release notes](https://github.com/weby-homelab/power-framework/blob/v3.6.0/docs/release-3.6.0.md) for the Linux release scope.
 
 ### Changed
 
@@ -588,7 +588,7 @@ All POWER 3.4+ phases completed (Milestone 3.4.5 — DONE):
 
 ### Documentation
 
-- Added [3.2.3 release notes](docs/release-3.2.3.md). Release assets include a
+- Added [3.2.3 release notes](https://github.com/weby-homelab/power-framework/blob/v3.2.3/docs/release-3.2.3.md). Release assets include a
   wheel, source distribution, SPDX SBOM, and GitHub provenance attestation.
 - Retired the incomplete pre-merge 3.2.1 evidence set in favor of the canonical
   checksum-verified post-merge WS evidence package.
@@ -603,12 +603,12 @@ All POWER 3.4+ phases completed (Milestone 3.4.5 — DONE):
 
 ### Documentation
 
-- Added [3.2.2 release notes](docs/release-3.2.2.md) and a machine-checkable
+- Added [3.2.2 release notes](https://github.com/weby-homelab/power-framework/blob/v3.2.2/docs/release-3.2.2.md) and a machine-checkable
   documentation-drift gate.
 
 ## [3.2.1] - 2026-07-24
 
-Historical evidence: [full-sync test report](docs/tests/P.O.W.E.R.3.2.1-TEST-2.md).
+Historical evidence: [full-sync test report](https://github.com/weby-homelab/power-framework/blob/v3.2.1/docs/tests/P.O.W.E.R.3.2.1-TEST-2.md).
 
 ### Fixed
 

@@ -47,4 +47,4 @@ power heal ~/my-vault            # Preview only; does not apply repairs
 power markdown-check ~/my-vault
 ```
 
-Next: [connect an MCP client](mcp-client-onboarding.md) or see the [full installation guide](getting-started.md).
+Next: [follow the Universal AI Agent Deployment Guide](guides/agent-deployment.md) (for `powerd`, `power mcp-proxy`, MCP `2026-07-28`, and `power-knowledge`), [connect an MCP client](mcp-client-onboarding.md), or see the [full installation guide](getting-started.md).

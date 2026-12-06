@@ -15,6 +15,16 @@
 macOS відкладені на невизначений строк і не є підтримуваними release-платформами
 для `v3.8.0`.
 
+## Оберіть підтримуваний профіль розгортання
+
+### Profile A — headless / agent server
+
+Завершіть нативне встановлення нижче для повної інсталяції `power-framework[mcp]` з `power` CLI, `power-mcp` через локальний stdio, host-side POWER Skill і одним canonical vault (або розгорніть нативний Rust `powerd` + `power mcp-proxy` + опційний `power-knowledge` за [Універсальним посібником розгортання для AI-агентів](guides/agent-deployment.ua.md)). Docker, Web UI, reverse proxy та Web cache не потрібні.
+
+### Profile B — full human + agent server
+
+Реліз `v3.8.0` **не** публікує готовий Web-образ (`core-cli-mcp-v1`), проте код тонкої статичної SPA розміщено в `web/` та `deploy/web/`. Збирайте контейнер із `deploy/web/compose.yaml` лише після запуску `powerd` (`--http-bind 127.0.0.1:7420 --capability-token ...`): контейнер віддає `/healthz`, SPA-асети та проксіює `/api/*` і `/mcp` до хостового `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`) **без жодних bind-монтів SQLite або vault**, працює non-root на `127.0.0.1:8080`, і залишає HTTP `POST /api/v1/exec` заблокованим на `readonly` (`403` для `workspace_write`). Деталі — у [Універсальному посібнику для AI-агентів](guides/agent-deployment.ua.md) та [контракті розгортання Profile B](architecture/unified-runtime.md).
+
 ## 1. Передумови
 
 - Python 3.13 або 3.14 (`python3 --version`)
@@ -194,15 +204,16 @@ interpreter virtual environment:
 POWER_VAULT_DIR="$POWER_VAULT" "$HOME/.local/share/power/venv/bin/power-mcp" preflight
 ```
 
-Після зміни конфігурації або Python environment перезапустіть long-lived
-MCP-клієнт. Повний контракт 21 інструменту і stdio security boundary
-описано в [MCP Server](mcp-server.md). Для опційного прогресивного виявлення
-через Linux FUSE3 (`power integrations mcpfs ...`) дивіться
+Для запуску нативного сервісу `powerd` + `power mcp-proxy` (`v3.8.0`), Streamable HTTP MCP `2026-07-28` та опційного `power-knowledge` sidecar скористайтеся [Універсальним посібником розгортання для AI-агентів](guides/agent-deployment.ua.md).
+
+Після зміни конфігурації або runtime environment перезапустіть long-lived
+MCP-клієнт. Повний перехідний контракт 21 інструменту і stdio security boundary
+описано в [MCP Server](mcp-server.md). Для винесеного опційного плагіна Linux FUSE3
+(`plugins/power-plugin-mcpfs`) дивіться
 [Встановлення MCPFS Bridge](mcpfs/POWER-MCPFS-INSTALLATION.md).
 
-Реліз 3.8.0 не публікує Web-образ. Код Web UI входить у той самий wheel і
-запускається лише у Web-only контейнері, описаному в
-[контракті розгортання Profile B](architecture/unified-runtime.md).
+Реліз `3.8.0` не публікує готовий Web-образ. Тонка статична SPA (`web/` + `deploy/web/`) проксіює автентифіковані запити до `powerd` без прямого монтування SQLite чи vault; дивіться
+[контракт розгортання Profile B](architecture/unified-runtime.md).
 
 ## 8. Щоденна послідовність
 

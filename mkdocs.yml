@@ -10,20 +10,10 @@ edit_uri: "edit/main/docs/"
 # outside the curated navigation. This keeps the public navigation focused on
 # the current contract without deleting evidence.
 not_in_nav: |
-  release-3.2.md
-  release-3.2.2.md
-  release-3.2.3.md
-  release-3.2.4.md
-  release-3.2.5.md
-  release-3.2.6.md
-  release-3.2.7.md
-  release-3.3.0.md
-  release-3.3.1.md
-  release-3.4.5.md
   benchmarks/
-  guides/
   plans/
-  tests/
+  adr/
+  architecture/unified-runtime.md
 
 theme:
   name: material
@@ -51,6 +41,8 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting Started:
+      - Agent Deployment Guide (EN): guides/agent-deployment.md
+      - Інструкція розгортання для агентів (UA): guides/agent-deployment.ua.md
       - Quick Start (Linux): quick-start-linux.md
       - Clean Install (EN): getting-started.md
       - Чисте встановлення (UA): getting-started.ua.md
@@ -101,33 +93,13 @@ nav:
       - Performance Benchmark: mcpfs/POWER-MCPFS-BENCHMARK.md
       - Rollback Guide: mcpfs/POWER-MCPFS-ROLLBACK.md
       - Implementation Report: mcpfs/POWER-MCPFS-IMPLEMENTATION-REPORT.md
-  - POWER 3.1 Release Evidence: release-3.1.md
-  - POWER 3.4.0 Release Notes: release-3.4.0.md
-  - POWER 3.3.2 Release Notes: release-3.3.2.md
-  - POWER 3.6.7 Release Notes: release-3.6.7.md
-  - POWER 3.8.0 Release Notes: release-3.8.0.md
-  - POWER 3.7.17 Release Notes: release-3.7.17.md
-  - POWER 3.7.16 Release Notes: release-3.7.16.md
-  - POWER 3.7.15 Release Notes: release-3.7.15.md
-  - POWER 3.7.14 Release Notes: release-3.7.14.md
-  - POWER 3.7.13 Release Notes: release-3.7.13.md
-  - POWER 3.7.12 Release Notes: release-3.7.12.md
-  - POWER 3.7.11 Release Notes: release-3.7.11.md
-  - POWER 3.7.9 Historical Release Notes: release-3.7.9.md
-  - POWER 3.6.5 Release Notes: release-3.6.5.md
-  - POWER 3.6.4 Release Notes: release-3.6.4.md
-  - POWER 3.6.2 Release Notes: release-3.6.2.md
-  - POWER 3.6.1 Release Notes: release-3.6.1.md
-  - POWER 3.6.0 Release Notes: release-3.6.0.md
-  - POWER 3.5.0 Release Notes: release-3.5.0.md
+  - Release Notes:
+      - POWER 3.8.0 Release Notes (EN): release-3.8.0.md
+      - POWER 3.8.0 Release Notes (UA): release-3.8.0.ua.md
+      - POWER 3.7.17 Release Notes: release-3.7.17.md
   - Platform Support:
       - Platform Support Matrix (EN): support-matrix.md
       - Матриця підтримки платформ (UA): support-matrix.ua.md
-  - Release Governance:
-      - M2 Human Evaluation: m2-human-evaluation.md
-      - Issue 187 Historical Checklist: plans/issue-187-production-validation-checklist.md
-      - Windows 11 25H2 Validation: tests/windows-11-25h2-validation.md
-      - Windows 11 25H2 Validation after CRLF fix: tests/windows-11-25h2-v3.3.2-validation-fixed.md
   - Changelog: https://github.com/weby-homelab/power-framework/blob/main/CHANGELOG.md
   - Contributing: contributing.md
 

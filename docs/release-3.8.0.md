@@ -1,6 +1,6 @@
 # POWER 3.8.0 — Hybrid Rust + Python Control Plane
 
-This release builds on [POWER 3.7.17](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.17) by refactoring the P.O.W.E.R. control plane from a flat Python monolith into a bounded-context hybrid architecture anchored by a single-writer Rust daemon (`powerd`), strictly adhering to [ADR-0009](adr/0009-hybrid-rust-powerd-control-plane.md) under the `core-cli-mcp-v1` release profile.
+This release builds on [POWER 3.7.17](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.17) by refactoring the P.O.W.E.R. control plane from a flat Python monolith into a bounded-context hybrid architecture anchored by a single-writer Rust daemon (`powerd`), strictly adhering to [ADR-0009](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/adr/0009-hybrid-rust-powerd-control-plane.md) under the `core-cli-mcp-v1` release profile.
 
 ## Architecture & Highlights
 
@@ -38,9 +38,13 @@ This release builds on [POWER 3.7.17](https://github.com/weby-homelab/power-fram
 
 ## Guides & References
 
-- [ADR-0009: Hybrid Rust `powerd` Control Plane](adr/0009-hybrid-rust-powerd-control-plane.md)
-- [Architecture Overview](architecture.md)
-- [Unified Runtime Profile](architecture/unified-runtime.md)
-- [Getting Started](getting-started.md)
+- [Universal AI Agent Deployment Guide (EN)](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/guides/agent-deployment.md)
+- [Universal AI Agent Deployment Guide (UA)](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/guides/agent-deployment.ua.md)
+- [Ukrainian Release Notes (`v3.8.0`)](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/release-3.8.0.ua.md)
+- [ADR-0009: Hybrid Rust `powerd` Control Plane](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/adr/0009-hybrid-rust-powerd-control-plane.md)
+- [Architecture Overview](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/architecture.md)
+- [Unified Runtime Profile](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/architecture/unified-runtime.md)
+- [Getting Started](https://github.com/weby-homelab/power-framework/blob/v3.8.0/docs/getting-started.md)
+- [Web Cockpit Deployment Guide](https://github.com/weby-homelab/power-framework/blob/v3.8.0/deploy/web/README.md)
 
 Verify `SHA256SUMS` and GitHub build-provenance attestations before installing downloaded release artifacts.

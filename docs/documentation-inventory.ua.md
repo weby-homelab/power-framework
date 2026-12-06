@@ -21,6 +21,8 @@
 | `docs/windows-11-installation.ua.md` | Українська Windows-процедура | Семантично паритетна |
 | `docs/migration-guide.md` | Міграція наявної бази | Шість fail-closed фаз |
 | `docs/migration-guide.ua.md` | Українська міграція | Семантично паритетна |
+| `docs/guides/agent-deployment.md` | Універсальний посібник розгортання для AI-агентів (EN) | `powerd`, `power mcp-proxy`, MCP `2026-07-28`, `power-knowledge`, SPA Web UI та self-check |
+| `docs/guides/agent-deployment.ua.md` | Універсальний посібник розгортання для AI-агентів (UA) | Семантично паритетний український посібник розгортання |
 | `docs/cli.md` | Виконуваний CLI-контракт | 27 команд |
 | `docs/mcp-server.md` | Виконуваний MCP-контракт | 21 інструментів |
 | `docs/mcp-client-onboarding.md` | Golden onboarding для чотирьох клієнтів | stdio shape + proposal gate |
@@ -37,18 +39,13 @@
 | Документ або посилання | Класифікація | Результат аудиту |
 | --- | --- | --- |
 | `CONTRIBUTING.md` | Поточний development workflow | Існує; не є інструкцією кінцевого користувача |
-| `docs/release-3.8.0.md` | Поточні release notes `3.8.0` | Гібридна Rust + Python контрольна площина (`powerd`, `power-broker`, `power-mcp`, `power-knowledge`, SPA, `ADR-0009`) |
+| `docs/release-3.8.0.md` | Поточні release notes `3.8.0` (EN) | Гібридна Rust + Python контрольна площина (`powerd`, `power-broker`, `power-mcp`, `power-knowledge`, SPA, `ADR-0009`) |
+| `docs/release-3.8.0.ua.md` | Поточні release notes `3.8.0` (UA) | Українські нотатки релізу `3.8.0` з міграційними кроками |
 | `docs/release-3.7.17.md` | Попередні release notes `3.7.17` | Крос-серверний автовибір ONNX, OpenVINO FP16 і сортований бакетний батчинг |
-| `docs/release-3.7.16.md` | Попередні release notes `3.7.16` | Linux core, CLI, MCP та опційний MCPFS Bridge (`core-cli-mcp-v1`) |
+| `docs/adr/0009-hybrid-rust-powerd-control-plane.md` | ADR-0009 | Архітектурне рішення переходу до гібридного Rust `powerd` |
 | `docs/benchmarks/embedding-accelerators*.md` | Бенчмарки Intel Iris Xe iGPU vs CPU | Відтворюваний замір `scripts/benchmark_embed_accelerators.py` (EN/UA) |
-| `docs/release-3.7.15.md` | Попередні release notes `3.7.15` | Native Linux publication без Web-образу (`core-cli-mcp-v1`) |
-| `docs/release-3.6.3.md` | Історичні release notes | Task v2, typed decisions, search ranking та evidence boundary |
-| `docs/release-3.6.1.md` | Історичні release notes | Суворий CPU throttling і Linux-first release contract |
-| `docs/release-3.6.0.md` | Історичні release notes | Linux-first architecture, evidence та upgrade contract |
-| `docs/release-3.5.0.md` | Історичні release notes | Опублікований release contract; receipt і remote readback перевірені |
+| `docs/benchmarks/real-vault-retrieval.md` | Real-vault retrieval receipt | Зафіксований замір пошуку на реальному сховищі |
 | `docs/hierarchical-index-migration*.md` | Звіт v1.6 | Позначено історичним; прибрано загальні `O(log n)` і руйнівну Git-пораду |
-| `docs/tests/P.O.W.E.R.3.2.1-TEST-2.md` | Історичний тестовий артефакт | Залишено з явною версією у назві |
-| `docs/tests/P.O.W.E.R.3.0.0-TEST.md` | Історичний search-quality звіт | Залишено з явною версією у назві |
 | Документаційний сайт | Опублікований рендер | URL відповідав під час аудиту |
 | Release wheel `v3.8.0` | Unified install artifact | Tag-bound wheel + `power-knowledge` + `powerd`/`power` Linux archive; signed tag/readback перевірятиме GitHub Release workflow |
 | Python, Git, Microsoft, ONNX Runtime | Зовнішні prerequisites | Посилання ведуть на офіційні джерела |
@@ -95,13 +92,7 @@
 
 ## Межі перевірки
 
-Локальний smoke test підтверджує створення чистої бази, ingest, strict index, lint,
-Markdown-перевірку, FTS sync/search і status. Фізична перевірка Windows 11 25H2
-для follow-up revision `4e5b2b9` є історичною; результати наведено у [звіті
-перевірки](tests/windows-11-25h2-validation.md). `v3.8.0` не запускає
-`windows-latest` або `macos-latest`: обидві платформи відкладені на невизначений
-строк і не мають release certification. Межі та заборонені inference claims
-зведені у [матриці підтримки](support-matrix.ua.md).
+Локальний smoke test, Rust workspace тести та контейнерна перевірка підтверджують створення чистої бази, `powerd` UDS/HTTP/WS lifecycle, Landlock/SSRF обмеження брокера (`403` на HTTP `workspace_write`), MCP `2026-07-28` (`7` компактних операцій), `power-knowledge` SPI та FTS/lint/index. Старі історичні звіти до `v3.7.16` та застарілі `docs/tests/*` вилучені з активного дерева репозиторію при підготовці релізу `v3.8.0`. `v3.8.0` не запускає `windows-latest` або `macos-latest`: обидві платформи відкладені на невизначений строк і не мають release certification. Межі та заборонені inference claims зведені у [матриці підтримки](support-matrix.ua.md).
 
 Автоматичний gate `scripts/check_doc_drift.py` перевіряє поточні кількості CLI/MCP,
 пошуковий контракт, заборонені застарілі шаблони та всі локальні Markdown-посилання
