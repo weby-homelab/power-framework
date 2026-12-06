@@ -56,7 +56,7 @@
       "properties": {
         "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
         "actor": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "capability_profile": { "type": "string", "minLength": 1, "max_length": 64, "maxLength": 64 },
+        "capability_profile": { "type": "string", "minLength": 1, "maxLength": 64 },
         "command": { "type": "string", "minLength": 1, "maxLength": 512 },
         "args": {
           "type": "array",
