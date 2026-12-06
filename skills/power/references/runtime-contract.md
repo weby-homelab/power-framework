@@ -44,7 +44,8 @@ Rust CLI `power` — нативний клієнт `powerd` по Unix Domain Soc
 - `ledger_append` — `project_id`, `event_type`, `actor`, `payload` (object), опційний `idempotency_key`.
 - `ledger_verify` — `project_id`, опційний `include_state`: перевірка hash chain і replay історичного стану.
 - `task_transition` — `project_id`, `task_id`, `action: status|advance|resolve`; `advance` повертає
-  `resolve_token` і вимагає людського схвалення, `resolve` приймає `resolve_token` та
+  `resolve_token`; людське схвалення є операційною вимогою, але runtime не
+  перевіряє незалежну особу людини. `resolve` приймає `resolve_token` та
   `decision: approve|reject`.
 - `broker_exec` — `capability_profile`, `command`, `working_dir`, `actor`, опційні `args`,
   `timeout_ms`; allowlisted команда в Landlock + rlimit sandbox, секрети редагуються.

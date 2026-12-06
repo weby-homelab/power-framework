@@ -10,6 +10,18 @@ This patch aligns the bundled agent skills with the native `v3.8.x` control plan
 - Check bundled skill documentation for interface drift and clarify first-time
   indexing, persistent user services, and safe MCP configuration updates.
 
+## Security and human approval
+
+HTTP `/api/v1/exec` enforces the `readonly` profile and rejects write profiles
+with HTTP 403. Local UDS MCP uses a `0600` socket and `SO_PEERCRED`; it trusts
+the local user process and does **not** independently authenticate a human
+approver for `broker_exec`, `vault_audit`, or `task_transition`. A resolve token
+does not prove independent human approval. Streamable HTTP MCP is a separate
+authenticated surface and must not be assumed to inherit the REST exec
+restriction. Limit access to trusted clients and use an independent operational
+approval process. Out-of-band human approval is planned for
+[v3.9.0](https://github.com/weby-homelab/power-framework/issues/550).
+
 ## Installation and compatibility
 
 The `core-cli-mcp-v1` profile retains the Linux x86_64 Rust archive, Python wheel,
