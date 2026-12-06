@@ -222,6 +222,19 @@ async fn handle_exec(
         return sec_error_response(&err);
     }
     let trace_id = extract_trace(&headers);
+    if req.capability_profile != "readonly" {
+        return json_with_trace(
+            StatusCode::FORBIDDEN,
+            &trace_id,
+            json!({
+                "error": format!(
+                    "HTTP /api/v1/exec only permits 'readonly' capability_profile, got '{}'",
+                    req.capability_profile
+                ),
+                "trace_id": trace_id
+            }),
+        );
+    }
     match st.control.execute_brokered(req, &trace_id).await {
         Ok(res) => json_with_trace(StatusCode::OK, &trace_id, json!(res)),
         Err(err) => json_with_trace(

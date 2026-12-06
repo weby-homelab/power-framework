@@ -10,19 +10,12 @@ services:
     container_name: power-web
     ports:
       - "127.0.0.1:8080:8080"
-    volumes:
-      - "${POWER_BRAIN_PATH:-/mnt/brain}:/brain:rw"
-      - "power-web-cache:/var/cache/power"
     tmpfs:
-      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
     environment:
-      POWER_WEB_VAULT_PATH: /brain
       POWER_WEB_HOST: 0.0.0.0
       POWER_WEB_PORT: "8080"
-      POWER_WEB_AUTH_ENABLED: "true"
-      POWER_WEB_COOKIE_SECURE: "true"
-      POWER_WEB_READ_ONLY_MODE: "${POWER_WEB_READ_ONLY_MODE:-false}"
-      XDG_CACHE_HOME: /var/cache/power
+      POWERD_API_URL: "${POWERD_API_URL:-http://127.0.0.1:7420}"
     restart: unless-stopped
     user: "${POWER_WEB_UID:-10001}:${POWER_WEB_GID:-10001}"
     cap_drop:
@@ -41,6 +34,3 @@ services:
       timeout: 5s
       start_period: 15s
       retries: 3
-
-volumes:
-  power-web-cache:

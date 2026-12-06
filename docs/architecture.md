@@ -6,7 +6,30 @@ and host operating systems via deterministic proof chains, broker-mediated execu
 and structured knowledge substrates.
 
 See [ADR-0007: North-Star Control Plane Architecture](adr/0007-power-3.8-north-star-control-plane-architecture.md)
-for the canonical product definition, Three Authorities, and end-to-end proof chain.
+for the canonical product definition, Three Authorities, and end-to-end proof chain,
+and [ADR-0009: Hybrid Rust `powerd` Control Plane](adr/0009-hybrid-rust-powerd-control-plane.md)
+(which supersedes ADR-0007 Section 11) for the Rust `powerd` daemon, Landlock broker,
+MCP `2026-07-28` compact surface, and optional `power-knowledge` sidecar topology.
+
+## Hybrid Rust Control Plane (`v3.8+` — ADR-0009)
+
+```text
+contracts/*.schema.json (Draft 2020-12 Single Schema Authority)
+  │
+  ├── crates/power-ledger    ── Canonical SQLite WAL append-only ledger & Phase-4 replay
+  ├── crates/power-broker    ── Landlock ABI v5/v4 sandbox + rlimit + secret redaction + SSRF
+  ├── crates/power-mcp       ── MCP 2026-07-28 Streamable HTTP (7 tools, SEP-2133, SEP-2663)
+  ├── crates/powerd          ── Single-writer daemon (SO_PEERCRED UDS + 127.0.0.1 HTTP/WS)
+  ├── crates/power-cli       ── Native `power` CLI & <15ms `mcp-proxy` stdio forwarder
+  ├── python/power-knowledge ── Optional UDS sidecar (FTS5/vector cache + external SPI)
+  ├── plugins/power-plugin-mcpfs ── Detached UDS plugin delegating to `powerd`
+  └── web/                   ── Thin static SPA (zero SQLite or vault bind-mounts)
+```
+
+In `v3.8+`, `release/models.lock.json` is retired in favor of the external
+OpenAI-compatible `/v1/embeddings` and `/v1/rerank` SPI (Apache-2.0 2026 defaults),
+while Obsidian `POWER_STATUS.md` and `POWER Control.base` are generated as `0o444`
+read-only projections derived from `powerd`.
 
 ## Package layout
 
@@ -51,19 +74,9 @@ src/power_framework/
 │   ├── policy.py       # Shared fail-closed capability profiles & scope boundary
 │   ├── preflight.py    # dependency-light vault boundary check
 │   ├── redaction.py    # Credential redaction and subprocess env scrubbing
-│   └── power_server.py # official MCP SDK v2 stdio server (21 tools)
-├── mcpfs/              # Opt-in Linux FUSE3 bridge over pinned openai/mcpfs
-│   ├── __init__.py     # Pinned upstream commit, license, and asset digests
-│   ├── cli.py          # Nested CLI under `power integrations mcpfs`
-│   ├── lifecycle.py    # Unprivileged FUSE3 install/mount/status/revoke/unmount
-│   ├── policy.py       # Compatibility re-export of mcp/policy.py
-│   ├── redaction.py    # Compatibility re-export of mcp/redaction.py
-│   ├── resources.py    # Bounded read-only power:// resources and MCP skills
-│   └── server.py       # Opt-in MCPFS stdio server wrapping core POWER calls
-└── web/               # optional Web UI adapter shipped in the same wheel
-    ├── app.py         # power-web ASGI entry point
-    ├── clients/       # ApplicationService adapter
-    └── routes/        # authenticated Web UI routes
+│   └── power_server.py # legacy stdio server (21 tools; superseded by 7-tool Rust crates/power-mcp in ADR-0009)
+├── (mcpfs detached)    # Detached into plugins/power-plugin-mcpfs/ in ADR-0009
+└── web/                # legacy Python Web adapter (superseded by thin static web/ SPA)
 
 tests/
 ├── test_cli.py         # CLI functional tests

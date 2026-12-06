@@ -12,32 +12,25 @@ the current stable maintenance boundary is `release/3.7` (v3.7.13), while active
 mainline development targets POWER 3.8.
 
 ```text
-                           P.O.W.E.R.
-                   one repo / one version / one tag
-                              |
-             +----------------+----------------+
-             |                                 |
-             v                                 v
-     Native Linux Runtime                Web UI Container
-     canonical/default                   optional server UI
-             |                                 |
-      +------+-------+                    FastAPI/Web UI
-      |              |                          |
-      v              v                          v
-     CLI         stdio MCP               ApplicationService
-      |              |                          |
-       +-------+------+--------------------------+
-              |
-        ApplicationService
-         |              |
-         v              v
-  canonical services   typed INFRA-1 client
-         |              |
-  Markdown/Git/.power  AF_UNIX only
-                        |
-                 optional non-root broker
-                        |
-                   pinned SSH/rrsync
+                           P.O.W.E.R. (ADR-0009 Topology)
+                   one repo / single-writer daemon `powerd`
+                                    |
+          +-------------------------+-------------------------+
+          |                         |                         |
+          v                         v                         v
+   Native Rust CLI           Optional Python           Thin Web SPA Container
+   `power` (<15ms)           `power-knowledge`          `web/` + `server.py`
+   `power mcp-proxy`         UDS JSON-RPC 2.0          (Zero Vault/SQLite Mounts)
+          |                         |                         |
+          +------------+------------+-------------------------+
+                       | (SO_PEERCRED UDS / Loopback HTTP+WS)
+                       v
+                    `powerd`
+          +------------+------------+
+          |            |            |
+          v            v            v
+   power-ledger   power-broker   power-mcp
+   (SQLite WAL)   (Landlock)     (2026-07-28)
 ```
 
 ## 2. Canonical Invariants
@@ -51,18 +44,19 @@ mainline development targets POWER 3.8.
    - Canonical binaries: `~/.local/bin/power` and `~/.local/bin/power-mcp`
    - Canonical MCP transport: `stdio`
    - Canonical Skills: shipped host-side in the `power-framework` wheel/distribution.
-6. **Web UI Presentation Adapter:**
-    - Source resides in `src/power_framework/web/`
-      - Production server profile runs as an OCI container (`ghcr.io/weby-homelab/power-framework-web:3.7.11`)
-    - The Web container runs ONLY the FastAPI Web UI service; Compose publishes
-      host loopback `127.0.0.1:8080`
-    - The Web container interacts directly with `ApplicationService` in-process
-    - The container does NOT expose MCP, does NOT launch `power-mcp`, and does NOT require a host daemon.
+6. **Web UI Presentation Adapter (Thin Static SPA — ADR-0009):**
+   - Thin static SPA assets reside in `web/` and are either served directly by
+     `powerd --web-dir web` or containerized via `deploy/web/Dockerfile`
+   - Profile A runs headless host `powerd` (`SO_PEERCRED` UDS + MCP Streamable HTTP) +
+     native `power` CLI (`mcp-proxy` stdio bridge)
+   - Profile B adds the loopback Web UI (`127.0.0.1:8080`) talking strictly to `powerd`
+     HTTP/WS endpoints with capability bearer auth and strict loopback `Origin`
+   - Zero Docker bind-mounts to the host vault (`:/brain`) or SQLite caches (`power-web-cache`),
+     eliminating SQLite WAL cross-container corruption risk.
 7. **Docker Role:**
-    - Web UI only
-    - Non-root user, read-only root filesystem, dropped Linux capabilities
-     - Profile B mounts the canonical `/brain` read-write because governed Web
-       proposal/apply routes persist through `ApplicationService`
+   - Thin static Web UI only (no SQLite, no host vault mount, no MCP server)
+   - Non-root user, read-only root filesystem, dropped Linux capabilities (`cap_drop: [ALL]`)
+   - Remote access only through an authenticated reverse proxy or Tailscale.
      - Rebuildable Web/search/model cache is mounted separately from canonical
        `/brain`.
 8. **INFRA-1 constrained execution:**
@@ -77,39 +71,28 @@ mainline development targets POWER 3.8.
 
 ### Profile A — headless / agent server
 
-Profile A is a complete supported POWER installation without Docker or Web UI.
-Its official agent-server install resolves `power-framework[mcp]`; MCP is
-required, not optional:
+Profile A runs headless host `powerd` (`SO_PEERCRED` UDS + MCP `2026-07-28` Streamable HTTP) alongside the native `power` CLI (`power mcp-proxy` for legacy stdio clients) and optional `power-knowledge` sidecar, with zero Docker containers:
 
 ```text
-one native power-framework runtime
-power CLI
-power-mcp over stdio
-one host-side POWER Skill identity
-one canonical vault
+one host `powerd` daemon (SQLite WAL ledger + Landlock broker)
+`power` CLI & `power mcp-proxy` (<15ms native startup)
+optional `power-knowledge` UDS sidecar (XDG_CACHE_HOME index.db)
 Web UI containers: 0
 ```
 
-Install the exact release wheel with the `mcp` extra and use the same managed
-venv for `power` and `power-mcp`. Docker, reverse proxy, Web cache, and Web
-dependencies are not prerequisites.
+Docker, reverse proxy, Web cache, and Web dependencies are not prerequisites.
 
 ### Profile B — full human + agent server
 
-Start from a valid Profile A installation, then run exactly one
-`power-web` container from the matching `3.7.11` release image. The canonical
-Web image installs the locked `[web,semantic,rerank]` dependency graph:
+Start from a valid Profile A host daemon (`powerd`), then add the thin static Web UI container built from `deploy/web/Dockerfile` (`127.0.0.1:8080`, proxying same-origin `/api/*` and `/mcp` to `POWERD_API_URL` and exposing `/healthz`):
 
 ```text
-Profile A
-+ one power-web container
-+ same canonical vault mounted read-write
-+ rebuildable named Web/search/model cache
-Web MCP services: 0
+Profile A (`powerd` on host)
++ one thin `power-web` static SPA container (`web/server.py`)
++ zero host vault (`:/brain`) or SQLite cache bind-mounts
+Web MCP servers inside container: 0
 ```
 
-The non-root container UID/GID must have the intended host-side vault
-permissions. The host native runtime and Web container use the same
-`ApplicationService` semantics, locking, preimage checks, atomic writes, receipts,
-and canonical Markdown/Git/`.power` truth. Removing the Web cache must not remove
-canonical state.
+The container serves only static assets and a same-origin API/MCP proxy to host `powerd`;
+it does not require host vault filesystem permissions, carries no container-local SQLite WAL
+or cache volume, and keeps all canonical writes serialized inside `powerd`.

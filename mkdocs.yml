@@ -92,6 +92,7 @@ nav:
       - INFRA-1 Constrained Execution Broker: adr/0006-infra-1-constrained-execution-broker.md
       - POWER MCPFS Bridge: adr/0006-power-mcpfs-bridge.md
       - POWER 3.8 North-Star Control Plane: adr/0007-power-3.8-north-star-control-plane-architecture.md
+      - Hybrid Rust powerd Control Plane: adr/0009-hybrid-rust-powerd-control-plane.md
   - MCPFS Bridge (Experimental):
       - Architecture & Matrix: mcpfs/POWER-MCPFS-ARCHITECTURE.md
       - Installation & Usage: mcpfs/POWER-MCPFS-INSTALLATION.md

@@ -22,7 +22,7 @@ The Obsidian Second Brain is a first-class supported data substrate and memory t
 
 ---
 
-**Start here:** [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles).
+**Start here:** [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles) · [Hybrid Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
 
 For downloads, use the [latest published release](https://github.com/weby-homelab/power-framework/releases/latest). For what changed between versions, read the [changelog](CHANGELOG.md).
 
@@ -337,30 +337,19 @@ Bridge** backed by pinned `openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c
   policy on native `power-mcp`.
 
 ```bash
+# Detached optional plugin (delegates directly to authenticated powerd.sock):
 power integrations mcpfs doctor
-power integrations mcpfs install --source-dir /path/to/openai-mcpfs --apply --approved
-power integrations mcpfs mount ~/my-vault --profile readonly --enable
-
-MOUNT="$XDG_RUNTIME_DIR/power/mcpfs/default"
-"$MOUNT/search" --tools "search"
-"$MOUNT/tools/search_vault_tool" --help
-"$MOUNT/tools/search_vault_tool" --query "architecture" --max_results=5
-cat "$MOUNT/resources/power/system/info.json"
-cat "$MOUNT/skills/power-mcpfs/SKILL.md"
-power integrations mcpfs unmount
+python -m power_plugin_mcpfs doctor --socket "$XDG_RUNTIME_DIR/power/powerd.sock"
 ```
 
-**Measured trade-off (3-arm synthetic Linux benchmark):** progressive discovery
-cut initial schema payload by **88.29%** vs unrestricted `power-mcp` (`5,304` →
-`621` estimated tokens, or `1,625` tokens including static `SKILL.md` vs
-`2,216` on policy-matched `readonly` `power-mcp`), while single FUSE3+CLI calls
-paid ~`5.5`–`18.0 ms` p50 overhead per call (`17.709 ms` search, `19.402 ms`
-`/bin/cat` read vs `1.404`–`12.179 ms` on persistent stdio MCP). Measured on one
-synthetic 12-note Linux vault, not a universal guarantee. See
-[MCPFS Agent Guide](docs/mcpfs/POWER-MCPFS-AGENT-GUIDE.md),
-[Installation](docs/mcpfs/POWER-MCPFS-INSTALLATION.md),
-[Security](docs/mcpfs/POWER-MCPFS-SECURITY.md), and
-[Benchmark](docs/mcpfs/POWER-MCPFS-BENCHMARK.md).
+**Note on upstream `openai/mcpfs` detachment (ADR-0009):** `src/power_framework/mcpfs/` and
+`tests/mcpfs/` were detached into the optional external plugin `plugins/power-plugin-mcpfs/`
+because upstream `openai/mcpfs` carries fixed 5s tool timeouts and Bash-script attack surface.
+Legacy `v3.7` FUSE3 benchmark numbers remain archived for historical comparison:
+[Benchmark](docs/mcpfs/POWER-MCPFS-BENCHMARK.md) ·
+[Agent Guide](docs/mcpfs/POWER-MCPFS-AGENT-GUIDE.md) ·
+[Installation](docs/mcpfs/POWER-MCPFS-INSTALLATION.md) ·
+[Security](docs/mcpfs/POWER-MCPFS-SECURITY.md).
 
 ## Vault Structure
 
