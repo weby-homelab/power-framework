@@ -1,6 +1,6 @@
 # POWER 3.7.16 — Linux core, CLI, MCP, and opt-in MCPFS Bridge
 
-This maintenance release builds on [POWER 3.7.15](release-3.7.15.md) under the
+This maintenance release builds on [POWER 3.7.15](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.15) under the
 `core-cli-mcp-v1` publication profile (Linux wheel, source distribution,
 hash-pinned native requirements, package SBOM, manifest, checksums, acceptance
 evidence, and release receipt; no Web container image is published by this
@@ -29,13 +29,13 @@ release, while Web source stays in the repository).
 
 ## Guides & Evidence
 
-- [Getting Started](getting-started.md) — hash-pinned `v3.7.16` installation
+- [Getting Started](https://github.com/weby-homelab/power-framework/blob/v3.7.16/docs/getting-started.md) — hash-pinned `v3.7.16` installation
   and `power` / `power-mcp` launchers
-- [MCPFS Bridge Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md) —
+- [MCPFS Bridge Installation & Usage](https://github.com/weby-homelab/power-framework/blob/v3.7.16/docs/mcpfs/POWER-MCPFS-INSTALLATION.md) —
   unprivileged FUSE3 setup for pinned `openai/mcpfs`
-- [MCPFS Security & Threat Model](mcpfs/POWER-MCPFS-SECURITY.md) — policy
+- [MCPFS Security & Threat Model](https://github.com/weby-homelab/power-framework/blob/v3.7.16/docs/mcpfs/POWER-MCPFS-SECURITY.md) — policy
   profiles, redaction, and trust boundaries
-- [MCPFS Performance Benchmark](mcpfs/POWER-MCPFS-BENCHMARK.md) — schema catalog
+- [MCPFS Performance Benchmark](https://github.com/weby-homelab/power-framework/blob/v3.7.16/docs/mcpfs/POWER-MCPFS-BENCHMARK.md) — schema catalog
   token savings vs per-call FUSE3 invocation overhead
 
 Verify `SHA256SUMS` with GitHub's build-provenance attestation before checking
