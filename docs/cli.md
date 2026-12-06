@@ -1,6 +1,6 @@
 # CLI Reference
 
-This reference is aligned with the executable P.O.W.E.R. `v3.7.16` parser.
+This reference is aligned with the executable P.O.W.E.R. `v3.7.17` parser.
 
 ## Synopsis
 
@@ -160,13 +160,23 @@ the session exposes a callable `disable_fallback()` hook, POWER calls it to
 disable ORT's run-time provider retry for that session. The actual bound
 provider is logged during initialization.
 
-`auto` prefers CUDA, ROCm, OpenVINO, then DirectML. OpenVINO uses
-`POWER_EMBED_DEVICE_TYPE` (default `GPU`; for example `GPU.0` or `CPU`), not
-`POWER_EMBED_DEVICE_ID`. `POWER_RERANKER_DEVICE_TYPE` overrides the embedding
-type for the reranker; when unset it inherits `POWER_EMBED_DEVICE_TYPE`.
-Install `onnxruntime-openvino` as the sole ONNX Runtime distribution in its
-environment. See the [Intel OpenVINO setup and acceptance guide](guides/openvino.md)
-([українською](guides/openvino.ua.md)) for installation and cache-only probes.
+`auto` prefers CUDA, ROCm, OpenVINO, then DirectML. In `auto` mode on Linux,
+OpenVINO selects `GPU` when an accessible Intel `/dev/dri/renderD*` (`0x8086`)
+node is present and `CPU` otherwise (non-Linux platforms retain the `GPU`
+default); if OpenVINO GPU session creation fails in `auto` mode, POWER falls
+back to OpenVINO `CPU` and then `CPUExecutionProvider`. OpenVINO uses `POWER_EMBED_DEVICE_TYPE` (explicit
+`openvino` defaults to `GPU`; for example `GPU.0` or `CPU`), not
+`POWER_EMBED_DEVICE_ID`. GPU targets default to `precision="FP16"`
+(`POWER_OPENVINO_PRECISION`) and persistent kernel caching
+(`POWER_OPENVINO_CACHE_DIR`), while batch inference sorts by length and pads to
+`POWER_EMBED_PAD_MULTIPLE` (default `64`). `POWER_RERANKER_DEVICE_TYPE` overrides
+the embedding type for the reranker; when unset it inherits
+`POWER_EMBED_DEVICE_TYPE`. Install `onnxruntime-openvino` as the sole ONNX
+Runtime distribution in its environment. See the
+[Intel OpenVINO setup and acceptance guide](guides/openvino.md)
+([українською](guides/openvino.ua.md)) and
+[accelerator benchmark](benchmarks/embedding-accelerators.md) for installation,
+probes, and measured throughput.
 
 ### `memory`
 

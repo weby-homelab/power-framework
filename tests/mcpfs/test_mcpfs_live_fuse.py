@@ -208,7 +208,7 @@ def test_live_fuse_mount_discovery_tools_resources_skills_refresh_and_rollback(
             check=True,
         )
         info_json = _parse_tool_json(info_proc.stdout)
-        assert info_json["runtime"]["power_framework"] == "3.7.16"
+        assert info_json["runtime"]["power_framework"] == "3.7.17"
         assert info_json["mcp"]["tool_count"] == 10
 
         search_proc = subprocess.run(  # noqa: S603

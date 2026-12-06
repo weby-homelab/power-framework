@@ -90,13 +90,19 @@ class TestEmbeddingManager:
             def get_available_providers():
                 return ["CPUExecutionProvider", "OpenVINOExecutionProvider"]
 
+        monkeypatch.setattr(embeddings, "_openvino_gpu_accessible", lambda: True)
+        expected_opts = {
+            "device_type": "GPU",
+            "precision": "FP16",
+            "cache_dir": str(embeddings.get_cache_dir(create=False) / "openvino"),
+        }
         monkeypatch.setenv("POWER_EMBED_DEVICE", "openvino")
         explicit = embeddings.select_onnx_providers(FakeOrt())
-        assert explicit == [("OpenVINOExecutionProvider", {"device_type": "GPU"})]
+        assert explicit == [("OpenVINOExecutionProvider", expected_opts)]
 
         monkeypatch.setenv("POWER_EMBED_DEVICE", "auto")
         automatic = embeddings.select_onnx_providers(FakeOrt())
-        assert automatic[0] == ("OpenVINOExecutionProvider", {"device_type": "GPU"})
+        assert automatic[0] == ("OpenVINOExecutionProvider", expected_opts)
         assert automatic[-1][0] == "CPUExecutionProvider"
 
     def test_explicit_unavailable_device_fails_closed(self, monkeypatch: pytest.MonkeyPatch):

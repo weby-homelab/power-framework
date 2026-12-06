@@ -2,7 +2,11 @@
 
 The canonical BGE-M3 embedder and BGE reranker share OpenVINO provider selection.
 This enables Intel GPU execution when the runtime, drivers and container device
-permissions support it. It does not establish a speedup or a memory bound.
+permissions support it. On Intel Iris Xe (`i7-1165G7` TigerLake-LP GT2), measured
+synthetic BGE-M3 throughput is **4.0×–6.0× faster** than CPU execution; see
+[Embedding accelerator benchmarks](../benchmarks/embedding-accelerators.md) for
+the exact host testbed and measurements (never extrapolate across different
+hardware without measuring).
 
 ## Installation
 
@@ -34,8 +38,11 @@ The direct BGE reranker does not require FastEmbed.
 | --- | --- |
 | `POWER_EMBED_DEVICE=openvino` | Require OpenVINO for embeddings. |
 | `POWER_RERANKER_DEVICE=openvino` | Require OpenVINO for reranking; unset inherits embedding mode. |
-| `POWER_EMBED_DEVICE_TYPE=GPU` | OpenVINO target; defaults to `GPU`. `GPU.0`, `GPU.1`, or an intentional `CPU` target can be supplied. |
+| `POWER_EMBED_DEVICE_TYPE` | OpenVINO target; explicit `openvino` defaults to `GPU`, while `auto` selects `GPU` on Linux when an accessible Intel `/dev/dri/renderD*` (`0x8086`) node is present and `CPU` otherwise (non-Linux retains the `GPU` default). `GPU.0`, `GPU.1`, or `CPU` can be supplied. |
 | `POWER_RERANKER_DEVICE_TYPE` | Override OpenVINO target for reranking; unset inherits embedding type. |
+| `POWER_OPENVINO_PRECISION` | Override OpenVINO precision hint. Defaults to `FP16` for GPU targets (`default` omits the hint). |
+| `POWER_OPENVINO_CACHE_DIR` | Override OpenVINO compiled-kernel cache directory. Defaults to `$XDG_CACHE_HOME/power-framework/openvino` on GPU targets (`off`/`0`/`false`/`none` disables caching). |
+| `POWER_EMBED_PAD_MULTIPLE` | Round per-batch sequence padding up to a multiple (default `64`; `0` or `1` disables bucketing) together with length-sorted batching. |
 
 Empty device types fail validation. Other target strings are passed to OpenVINO
 for validation. `POWER_EMBED_DEVICE_ID` does not affect OpenVINO.
@@ -56,10 +63,12 @@ CPU EP only.
 For explicit modes, POWER calls ORT's optional `session.disable_fallback()`
 hook when it is callable to disable run-time provider retry after inference
 failure. If that hook is unavailable, POWER cannot disable that retry. `auto`
-does not call the hook and keeps run-time retry available. After successful inference
-`active_provider` reflects the current session binding, including a CPU
-fallback in `auto`. Explicit accelerator errors propagate instead of silently
-switching to `CPUExecutionProvider`.
+does not call the hook and keeps run-time retry available: if an OpenVINO GPU
+session fails during initialization, `auto` falls back to OpenVINO `CPU` (with
+bounded `num_of_threads`) and then to `CPUExecutionProvider`. After successful
+inference `active_provider` reflects the current session binding, including a
+CPU fallback in `auto`. Explicit accelerator errors propagate instead of
+silently switching to `CPUExecutionProvider`.
 
 Detect support in the actual Python environment, not from the CPU brand or OS
 alone: inspect `platform.platform()`, `platform.machine()`, `onnxruntime.__version__`
@@ -70,8 +79,13 @@ an OpenVINO target variable alone does not enable an absent EP.
 
 POWER retains `enable_cpu_mem_arena=False`, bounded `intra_op_num_threads`,
 and `inter_op_num_threads=1` on both sessions. OpenVINO receives `device_type`
-only, without CUDA/ROCm arena or device ordinal options. Hardware compatibility
-with those session settings must be verified by the probes below.
+along with `precision=FP16` and persistent `cache_dir` on GPU targets (or
+bounded `num_of_threads` on `CPU`), without CUDA/ROCm arena or device ordinal
+options. Batch inference (`embed_batch` and `BGEM3Reranker.rerank`) stably
+groups texts by length while preserving output order and buckets sequence padding
+to `POWER_EMBED_PAD_MULTIPLE` (default `64`) so GPU kernels hit cached shapes.
+Hardware compatibility with those session settings must be verified by the
+probes below.
 
 ## Cache-only acceptance
 

@@ -1,14 +1,14 @@
 # Quick Start (Linux)
 
-Install POWER from a published release in a private virtual environment and check a new Markdown vault. No root access or Docker is required for the CLI (`v3.7.16` publishes the `core-cli-mcp-v1` native profile without a Web container image; Web source remains in [the Web deployment guide](https://github.com/weby-homelab/power-framework/blob/main/deploy/web/README.md)).
+Install POWER from a published release in a private virtual environment and check a new Markdown vault. No root access or Docker is required for the CLI (`v3.7.17` publishes the `core-cli-mcp-v1` native profile without a Web container image; Web source remains in [the Web deployment guide](https://github.com/weby-homelab/power-framework/blob/main/deploy/web/README.md)).
 
-Use Bash, `gh`, and Python 3.13 or 3.14 with `venv`. The example uses the [published `v3.7.16` assets](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.16). For another release, use its wheel, lock and checksums together.
+Use Bash, `gh`, and Python 3.13 or 3.14 with `venv`. The example uses the [published `v3.7.17` assets](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.17). For another release, use its wheel, lock and checksums together.
 
 ## Install and verify
 
 ```bash
 set -euo pipefail
-POWER_VERSION=3.7.16
+POWER_VERSION=3.7.17
 POWER_RELEASE_DIR="$HOME/.cache/power-release-$POWER_VERSION"
 mkdir -p "$POWER_RELEASE_DIR"
 gh release download "v$POWER_VERSION" --repo weby-homelab/power-framework \
@@ -33,7 +33,7 @@ export PATH="$POWER_RELEASE_DIR/venv/bin:$PATH"
 power --version
 ```
 
-`power --version` should report `3.7.16` for this example.
+`power --version` should report `3.7.17` for this example.
 
 ## Check a new vault
 

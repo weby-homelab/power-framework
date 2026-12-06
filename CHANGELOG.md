@@ -23,6 +23,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The retrieval planner's semantic stage now runs the dense search it requests
   ([#519](https://github.com/weby-homelab/power-framework/pull/519)).
 
+## [3.7.17](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.17) - 2026-12-06
+
+### Added
+
+- Cross-server ONNX `auto` accelerator selection and graceful fallback via
+  `create_onnx_session` and `_openvino_gpu_accessible()` (inspects Linux
+  `/dev/dri/renderD*` access and Intel PCI vendor `0x8086`), automatically
+  routing OpenVINO to `GPU` (`FP16` + persistent `cache_dir`) on Intel GPU hosts
+  and to OpenVINO `CPU` (bounded `num_of_threads`) on headless CPU servers, with
+  `auto` fallback to OpenVINO `CPU` and `CPUExecutionProvider`.
+- Environment overrides `POWER_OPENVINO_PRECISION`, `POWER_OPENVINO_CACHE_DIR`,
+  and `POWER_EMBED_PAD_MULTIPLE` (default `64`).
+- Reproducible content-free BGE-M3 accelerator benchmark script
+  `scripts/benchmark_embed_accelerators.py` and bilingual evidence reports
+  (`docs/benchmarks/embedding-accelerators.md` and `.ua.md`).
+
+### Changed & Fixed
+
+- Enabled length-sorted batching with bucketed padding (`pad_to_multiple_of=64`)
+  in `BGEM3OnnxManager.embed_batch`, `BGEM3Reranker.rerank`, and
+  `index_sync._embed_and_store`, preserving exact output order;
+  `BGEM3OnnxManager.embed_batch` also skips empty/whitespace inputs before
+  inference.
+- Synced `README.md`, `README.ua.md` (fixed `Codex` agent list parity,
+  `src/power_framework/web/NOTICE.md` attribution link, and CLI description),
+  OpenVINO guides, API docs, skills, and release manifests to `v3.7.17`.
+
 ## [3.7.16](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.16) - 2026-12-06
 
 ### Added

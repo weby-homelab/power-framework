@@ -74,12 +74,12 @@ flowchart LR
 - **Windows-safe rename** — `power rename` використовує `os.replace()` для фізичного переміщення, тому перейменування на існуючу ціль працює у Windows замість помилки `FileExistsError`.
 - **Обмежений паралелізм і 50% CPU Throttling** — жорсткі ліміти паралелізму (`max_workers <= max(1, os.cpu_count() // 2)`) та автоматичне обмеження змінних оточення (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) гарантують, що P.O.W.E.R. не перевантажує процесорні ресурси (не є системною квотою CPU або пам'яті).
 - **Опційний POWER MCPFS Bridge (Linux FUSE3)** — надає дозволеним AI-агентам доступ до allowlisted POWER-інструментів, обмежених read-only ресурсів `power://` та верифікованих навичок (`power`, `power-mcpfs`) через стандартну read-only ФС Linux на базі зафіксованого `openai/mcpfs` (`48b359f59fb5`) і `power integrations mcpfs ...`. Вимкнено за замовчуванням; нативний stdio `power-mcp` лишається основним швидким транспортом.
-- **Поточний реліз P.O.W.E.R. 3.7.16** — публікується у профілі `core-cli-mcp-v1` для Linux (wheel, source archive, hash-pinned native lock, SBOM, Linux upgrade matrix та provenance receipts; Web-контейнер у `3.7.16` не публікується, код Web UI лишається в репозиторії). Межі підтримки визначає [матриця платформ](docs/support-matrix.ua.md).
+- **Поточний реліз P.O.W.E.R. 3.7.17** — публікується у профілі `core-cli-mcp-v1` для Linux (wheel, source archive, hash-pinned native lock, SBOM, Linux upgrade matrix та provenance receipts; Web-контейнер у `3.7.17` не публікується, код Web UI лишається в репозиторії). Межі підтримки визначає [матриця платформ](docs/support-matrix.ua.md).
 
 ## Для AI-агентів
 
 P.O.W.E.R. створений для роботи як людьми, так і AI-агентами. Агентам
-(Antigravity, OpenCode, Claude Code, Gemini, Devin, DeepSeek) варто прочитати
+(Antigravity, OpenCode, Claude Code, Gemini, Codex, Devin, DeepSeek) варто прочитати
 рольові ґайди перед роботою з vault:
 
 - **[Чиста установка](docs/getting-started.ua.md)** — isolated runtime, новий
@@ -97,11 +97,11 @@ P.O.W.E.R. створений для роботи як людьми, так і A
   міграція з будь-якої Markdown source methodology у canonical POWER vault
 - **[Інвентаризація документації](docs/documentation-inventory.ua.md)** — перевірені
   точки входу, пов'язані документи, виправлений дрейф і межі доказів
-- **[Матриця підтримки платформ](docs/support-matrix.ua.md)** — Linux-профілі (`v3.7.16` перевірено на Ubuntu CI) та умовна підтримка моделей. Для встановленого релізу використовуйте його теговану матрицю й докази, а не результати тестів іншої версії.
+- **[Матриця підтримки платформ](docs/support-matrix.ua.md)** — Linux-профілі (`v3.7.17` перевірено на Ubuntu CI) та умовна підтримка моделей. Для встановленого релізу використовуйте його теговану матрицю й докази, а не результати тестів іншої версії.
 
 ## Швидкий старт (Linux)
 
-[Скористайтеся швидким стартом для Linux](docs/quick-start-linux.md), щоб встановити POWER (`v3.7.16` release artifacts) і перевірити нове сховище.
+[Скористайтеся швидким стартом для Linux](docs/quick-start-linux.md), щоб встановити POWER (`v3.7.17` release artifacts) і перевірити нове сховище.
 
 ## Підтримувані профілі розгортання
 
@@ -110,7 +110,7 @@ runtime `power-framework[mcp]`, CLI `power`, required `power-mcp` через loc
 host-side POWER Skill і одним canonical vault. Docker та Web UI не потрібні.
 
 **Profile B — full human + agent server** починається з Profile A і додає
-один окремо зібраний відповідний контейнер `power-web` (релізи `v3.7.15`–`v3.7.16`
+один окремо зібраний відповідний контейнер `power-web` (релізи `v3.7.15`–`v3.7.17`
 у профілі `core-cli-mcp-v1` не публікують готовий Web-образ, але код Web UI
 залишається в репозиторії). Web UI використовує той самий
 `ApplicationService`, монтує той самий canonical vault read-write для governed
@@ -139,11 +139,11 @@ power --version
 ## Встановлення на Windows 11 25H2 (відкладено)
 
 Windows 11 25H2 залишається поза межами підтримуваної платформи release
-`v3.7.16`. Окремий [гід Windows 11 25H2](docs/windows-11-installation.ua.md)
+`v3.7.17`. Окремий [гід Windows 11 25H2](docs/windows-11-installation.ua.md)
 описує установку та host validation, але не є сертифікацією Stable release для
 цієї платформи.
 
-Для `v3.7.16` немає Windows CI, upgrade-matrix, compatibility, performance або
+Для `v3.7.17` немає Windows CI, upgrade-matrix, compatibility, performance або
 GPU claim. Windows і macOS не мають запланованого release target.
 
 ## Що всередині цього робочого дерева
@@ -556,8 +556,8 @@ flowchart TD
 | `core/indexer.py`                         | Сканування vault та генерація ієрархічного індексу                                                                                                                                                                                                     |
 | `core/linter.py`                          | Перевірки: биті посилання, відсутні метадані, сироти, застарілі нотатки                                                                                                                                                                                |
 | `core/searcher.py`                        | Повнотекстовий пошук з релевантним ранжуванням (FTS5/Vector/Hybrid/Reranked); WAL mode + `busy_timeout` для паралельного доступу                                                                                                                                                 |
-| `experimental/embeddings.py`              | Опційний менеджер dense-ембеддінгів: **BGE-M3 (за замовчуванням, 1024d, прямий ONNX Runtime — `BGEM3OnnxManager`)** / Qwen3-0.6B / MiniLM-L12-v2 (light) через `POWER_EMBED_PROVIDER`, завантажується лише для dense-шляху |
-| `experimental/reranker.py`                 | Опційний Cross-Encoder реранкер: **`onnx-community/bge-reranker-v2-m3-ONNX`** (за замовчуванням) / Jina v2 (явний non-commercial opt-in) / `Qwen3-Reranker-0.6B-ONNX` (provider=qwen3) |
+| `experimental/embeddings.py`              | Опційний менеджер dense-ембеддінгів: **BGE-M3 (за замовчуванням, 1024d, прямий ONNX Runtime — `BGEM3OnnxManager`)** / Qwen3-0.6B / MiniLM-L12-v2 (light) через `POWER_EMBED_PROVIDER`, завантажується лише для dense-шляху; `auto` обирає CUDA/ROCm/OpenVINO/DirectML/CPU, перевіряє Intel `/dev/dri` (`0x8086`) для OpenVINO GPU (`FP16` + кеш ядер) проти OpenVINO CPU і виконує сортування батчів за довжиною з бакетним padding |
+| `experimental/reranker.py`                 | Опційний Cross-Encoder реранкер: **`onnx-community/bge-reranker-v2-m3-ONNX`** (за замовчуванням) / Jina v2 (явний non-commercial opt-in) / `Qwen3-Reranker-0.6B-ONNX` (provider=qwen3) із сортуванням батчів за довжиною, бакетним padding і спільним автовибором ONNX |
 | `core/metrics/discounted_lexical_gain.py` | Legacy normalised discounted lexical proxy; `udcg.py` — deprecated compatibility alias, не EACL-2026 UDCG                                                                                                                                              |
 | `experimental/query_expansion.py`         | Опційний словник синонімів (EN/UK) та розширення запитів Multi-Query через OpenRouter                                                                                                                                                |
 | `core/chunker.py`                         | Семантичне та контекстне розбиття нотаток на чанки (Anthropic Contextual Retrieval)                                                                                                                                                                       |
@@ -600,6 +600,8 @@ mypy src/power_framework/
 
 Для актуальної відтворюваної інформації про реліз і evidence:
 
+- [Нотатки релізу P.O.W.E.R. 3.7.17](docs/release-3.7.17.md) — крос-серверний автовибір прискорювачів ONNX, OpenVINO GPU `FP16` + кеш ядер та сортування батчів за довжиною (`core-cli-mcp-v1`).
+- [Бенчмарк прискорювачів BGE-M3 (Iris Xe iGPU проти CPU)](docs/benchmarks/embedding-accelerators.ua.md) — відтворюваний замір `scripts/benchmark_embed_accelerators.py` на `i7-1165G7` + Intel Iris Xe (`6.34x` швидше за `CPUExecutionProvider`, `mean cosine = 0.999931`, специфічно для тестового хоста).
 - [Нотатки релізу P.O.W.E.R. 3.7.16](docs/release-3.7.16.md) — Linux core, CLI, MCP та опційний POWER MCPFS Bridge (`core-cli-mcp-v1`).
 - [Бенчмарк POWER MCPFS Bridge](docs/mcpfs/POWER-MCPFS-BENCHMARK.md) — Контрольоване 3-рукавне синтетичне порівняння нативного stdio MCP та Linux FUSE3 MCPFS.
 - [Історичні нотатки P.O.W.E.R. 3.6.3](docs/release-3.6.3.md) — Canonical Task v2, typed decisions, fail-closed persistence, reranked search і межі evidence.
@@ -626,7 +628,7 @@ export POWER_EMBED_BATCH_SIZE=8              # Розмір батчу для г
 
 ## Ліцензія
 
-P.O.W.E.R. Framework розповсюджується під ліцензією [GNU General Public License v3.0 (GPLv3)](LICENSE).
+Дистрибутив P.O.W.E.R. (core та Web) розповсюджується під ліцензією [GPL-3.0-only](LICENSE). Повідомлення [Web attribution notice](src/power_framework/web/NOTICE.md) зберігає авторське право та умови дозволу оригінального компонента.
 
 ---
 
@@ -647,10 +649,10 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux (v3.7.16 release boundary)",
+  "operatingSystem": "Linux (v3.7.17 release boundary)",
   "programmingLanguage": "Python",
   "runtimePlatform": "Python 3.13–3.14",
-  "softwareVersion": "3.7.16",
+  "softwareVersion": "3.7.17",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
   "keywords": ["ai-agents", "control-plane", "governance", "mcp", "developer-tools", "linux-operations", "knowledge-management", "second-brain"],
   "author": {
@@ -679,8 +681,8 @@ alternateName: power-framework
 description: Local-first control plane for verifiable AI-assisted software engineering and Linux operations with structured knowledge substrate.
 applicationCategory: DeveloperApplication
 applicationSubCategory: ControlPlane
-operatingSystem: Linux (v3.7.16 release boundary)
-softwareVersion: 3.7.16
+operatingSystem: Linux (v3.7.17 release boundary)
+softwareVersion: 3.7.17
 keywords: ai-agents, control-plane, governance, mcp, mcpfs, developer-tools, linux-operations, knowledge-management, second-brain
 author: Weby Homelab (https://github.com/weby-homelab)
 codeRepository: https://github.com/weby-homelab/power-framework

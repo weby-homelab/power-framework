@@ -2,7 +2,10 @@
 
 Канонічні BGE-M3 embeddings і BGE reranker використовують спільний селектор
 OpenVINO. Прискорення залежить від Intel GPU, драйверів і доступу контейнера до
-`/dev/dri`; сам вибір провайдера не доводить виграш швидкості.
+`/dev/dri`. На Intel Iris Xe (`i7-1165G7` TigerLake-LP GT2) виміряна
+синтетична пропускна здатність BGE-M3 є **у 4.0–6.0× швидшою** за CPU; точні
+заміри та конфігурацію стенда дивіться у [бенчмарках прискорювачів ембеддінгів](../benchmarks/embedding-accelerators.ua.md)
+(не переносьте цифри на інше обладнання без власного заміру).
 
 ## Встановлення
 
@@ -36,8 +39,11 @@ python -c "import onnxruntime as ort; print(ort.get_available_providers())"
 | --- | --- |
 | `POWER_EMBED_DEVICE=openvino` | Вимагати OpenVINO для embeddings. |
 | `POWER_RERANKER_DEVICE=openvino` | Вимагати OpenVINO для reranker. |
-| `POWER_EMBED_DEVICE_TYPE=GPU` | Пристрій OpenVINO; типово `GPU`, можливі `GPU.0`, `GPU.1` або свідомий вибір `CPU`. |
+| `POWER_EMBED_DEVICE_TYPE` | Пристрій OpenVINO; явний `openvino` типово бере `GPU`, тоді як `auto` на Linux автоматично обирає `GPU` за наявності доступного Intel `/dev/dri/renderD*` (`0x8086`) або `CPU` без нього (поза Linux зберігається типовий `GPU`). Можна задати `GPU.0`, `GPU.1` чи `CPU`. |
 | `POWER_RERANKER_DEVICE_TYPE` | Окремий тип пристрою reranker; якщо не задано, успадковує тип embeddings. |
+| `POWER_OPENVINO_PRECISION` | Перевизначення точності OpenVINO; для GPU типово `FP16` (`default` прибирає опцію). |
+| `POWER_OPENVINO_CACHE_DIR` | Каталог кешу скомпільованих ядер OpenVINO; для GPU типово `$XDG_CACHE_HOME/power-framework/openvino` (`off`/`0`/`false`/`none` вимикає кеш). |
+| `POWER_EMBED_PAD_MULTIPLE` | Вирівнювання довжини батчу до кратного значення (типово `64`; `0` або `1` вимикає бакетинг) разом із сортуванням за довжиною. |
 
 Порожній тип пристрою відхиляється. Решту значень перевіряє OpenVINO.
 `POWER_EMBED_DEVICE_ID` на OpenVINO не впливає. Опції `device_id` та
@@ -59,10 +65,17 @@ OpenVINO також залежать від `device_type`: `CPU` викорис�
 `session.disable_fallback()`, якщо він доступний і є callable; тоді runtime
 повторне перенаправлення на інший EP після помилки inference вимикається. Якщо
 hook недоступний, POWER не може вимкнути цей повторний запуск. У `auto` hook не
-викликається, а runtime retry залишається доступним. Після успішного inference
+викликається, а runtime retry залишається доступним: якщо сесія OpenVINO GPU не
+створюється, `auto` автоматично перемикається на OpenVINO `CPU` (з обмеженим
+`num_of_threads`), а далі на `CPUExecutionProvider`. Після успішного inference
 `active_provider` показує поточну прив'язку, зокрема CPU fallback у `auto`.
 Помилки явного режиму повертаються виклику без тихого переходу на
 `CPUExecutionProvider`.
+
+Пакетне обчислення (`embed_batch` і `BGEM3Reranker.rerank`) автоматично групує
+елементи за довжиною (зі збереженням вихідного порядку) та вирівнює padding до
+`POWER_EMBED_PAD_MULTIPLE` (типово `64`), щоб GPU повторно використовував
+кешовані OpenVINO-ядра.
 
 Перевіряйте `platform.platform()`, `platform.machine()`, `onnxruntime.__version__`
 та `onnxruntime.get_available_providers()` саме в робочому Python-середовищі.

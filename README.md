@@ -74,7 +74,7 @@ Unlike generic knowledge management tools or naive agent wrappers, P.O.W.E.R. pr
 - **Windows-safe rename** — `power rename` uses `os.replace()` for the physical move, so renaming onto an existing destination works on Windows instead of raising `FileExistsError`.
 - **Bounded concurrency & 50% CPU throttling** — hard worker bounds (`max_workers <= max(1, os.cpu_count() // 2)`) and native-library thread settings (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) ensure P.O.W.E.R. never starves host resources. These are not a system-wide CPU or memory quota.
 - **Opt-in POWER MCPFS Bridge (Linux FUSE3)** — expose allowlisted POWER tools, bounded read-only `power://` resources, and verified agent skills (`power`, `power-mcpfs`) as a standard read-only filesystem via pinned `openai/mcpfs` (`48b359f59fb5`) and `power integrations mcpfs ...`. Disabled by default; native `power-mcp` stdio stays the primary fast path.
-- **Current `v3.7.16` release** — published under the `core-cli-mcp-v1` Linux release profile (wheel, source archive, hash-pinned native lock, SBOM, Linux upgrade matrix, and provenance receipts; no Web container image is published in `3.7.16`, while Web source remains in the repository). Platform support remains bounded by the [support matrix](docs/support-matrix.md).
+- **Current `v3.7.17` release** — published under the `core-cli-mcp-v1` Linux release profile (wheel, source archive, hash-pinned native lock, SBOM, Linux upgrade matrix, and provenance receipts; no Web container image is published in `3.7.17`, while Web source remains in the repository). Platform support remains bounded by the [support matrix](docs/support-matrix.md).
 
 ## For AI Agents
 
@@ -97,11 +97,11 @@ the role-specific guides before touching a vault:
   migration from any Markdown source methodology into a canonical POWER vault
 - **[Documentation inventory](docs/documentation-inventory.ua.md)** — audited
   entry points, linked documents, corrected drift, and evidence boundaries
-- **[Platform support matrix](docs/support-matrix.md)** — Linux profiles (`v3.7.16` verified on Ubuntu CI) and conditional model support. For an installed release, use its tagged matrix and evidence, not test results from a different version.
+- **[Platform support matrix](docs/support-matrix.md)** — Linux profiles (`v3.7.17` verified on Ubuntu CI) and conditional model support. For an installed release, use its tagged matrix and evidence, not test results from a different version.
 
 ## Quick Start (Linux)
 
-[Follow the Linux quick start](docs/quick-start-linux.md) to install POWER (`v3.7.16` release artifacts) and check a new vault.
+[Follow the Linux quick start](docs/quick-start-linux.md) to install POWER (`v3.7.17` release artifacts) and check a new vault.
 
 ## Supported deployment profiles
 
@@ -111,7 +111,7 @@ host-side POWER Skill, and one canonical vault. Docker and Web UI are not
 required.
 
 **Profile B — full human + agent server** starts from Profile A and adds
-one separately built matching `power-web` container (`v3.7.15`–`v3.7.16`
+one separately built matching `power-web` container (`v3.7.15`–`v3.7.17`
 releases under `core-cli-mcp-v1` do not publish a prebuilt Web container image,
 while the Web UI source remains in the repository). The Web UI calls the same
 `ApplicationService`, mounts the same canonical vault read-write for governed
@@ -139,13 +139,13 @@ power --version
 
 ## Windows 11 25H2 installation (deferred)
 
-Windows 11 25H2 remains outside the `v3.7.16` supported-platform boundary. The
+Windows 11 25H2 remains outside the `v3.7.17` supported-platform boundary. The
 dedicated [Windows 11 25H2 guide](docs/windows-11-installation.md) describes a
 separate installation and host-validation path; it is not a Stable release
 platform certification.
 
 No Windows CI, upgrade-matrix, compatibility, performance, or GPU claim is
-made for `v3.7.16`. Windows and macOS have no scheduled release target.
+made for `v3.7.17`. Windows and macOS have no scheduled release target.
 
 ## What's inside this development checkout
 
@@ -557,8 +557,8 @@ flowchart TD
 | `core/indexer.py`                         | Vault scanning and hierarchical index generation                                                                                                                                                                                   |
 | `core/linter.py`                          | Health checks: broken links, missing metadata, orphans, stale/expired notes                                                                                                                                                        |
 | `core/searcher.py`                        | Full-text search with relevance scoring (FTS5/Vector/Hybrid/Reranked); WAL mode + `busy_timeout` for parallel access                                                                                                               |
-| `experimental/embeddings.py`              | Optional dense embedding manager: **BGE-M3 (default, 1024d, direct ONNX Runtime — `BGEM3OnnxManager`)** / Qwen3-0.6B / MiniLM-L12-v2 (light) via `POWER_EMBED_PROVIDER`, loaded only on dense paths |
-| `experimental/reranker.py`                 | Optional Cross-Encoder reranker: **`onnx-community/bge-reranker-v2-m3-ONNX`** (default) / Jina v2 (explicit non-commercial opt-in) / `Qwen3-Reranker-0.6B-ONNX` (provider=qwen3) |
+| `experimental/embeddings.py`              | Optional dense embedding manager: **BGE-M3 (default, 1024d, direct ONNX Runtime — `BGEM3OnnxManager`)** / Qwen3-0.6B / MiniLM-L12-v2 (light) via `POWER_EMBED_PROVIDER`, loaded only on dense paths; `auto` selects CUDA/ROCm/OpenVINO/DirectML/CPU, inspects Intel `/dev/dri` (`0x8086`) for OpenVINO GPU (`FP16` + kernel cache) vs OpenVINO CPU, and applies length-sorted bucketed batching |
+| `experimental/reranker.py`                 | Optional Cross-Encoder reranker: **`onnx-community/bge-reranker-v2-m3-ONNX`** (default) / Jina v2 (explicit non-commercial opt-in) / `Qwen3-Reranker-0.6B-ONNX` (provider=qwen3) with length-sorted bucketed batching and shared ONNX auto-selection |
 | `core/metrics/discounted_lexical_gain.py` | Legacy normalized discounted lexical proxy; `udcg.py` is a deprecated compatibility alias, not EACL-2026 UDCG                                                                                                                      |
 | `experimental/query_expansion.py`         | Optional synonym map (EN/UK) & OpenRouter Multi-Query expansion                                                                                                                                                                    |
 | `core/chunker.py`                         | Semantic & contextual note splitter (Anthropic Contextual Retrieval)                                                                                                                                                               |
@@ -568,7 +568,7 @@ flowchart TD
 | `core/markdown_checks.py`                 | Markdown quality checks: trailing whitespace, list markers, header jumps                                                                                                                                                           |
 | `core/constants.py`                       | Centralized exclusion lists and system constants                                                                                                                                                                                   |
 | `core/utils.py`                           | Path traversal protection, atomic writes, backups, rate limiter                                                                                                                                                                    |
-| `core/cli.py`                             | Command-line interface with 27 commands, including read-only doctor diagnostics, generic suite integration plans (plus optional `integrations mcpfs` bridge), conflict-safe MCP connection plans, preflighted import, transactional memory, compatibility handoff workflows, canonical Task v2 lifecycle management, and the constrained `power infra` broker client |
+| `core/cli.py`                             | Command-line interface with 27 commands, including read-only doctor diagnostics, generic suite integration plans (plus optional `integrations mcpfs` bridge), conflict-safe MCP connection plans, cache hygiene, preflighted import, transactional memory, compatibility handoff workflows, canonical Task v2 lifecycle management, and the constrained `power infra` broker client |
 | `mcp/policy.py`, `mcp/redaction.py`       | Shared fail-closed capability profiles (`disabled`, `readonly`, `operator`), `--project` scope isolation, and credential/path redaction across MCP transports |
 | `mcp/power_server.py`                     | Official MCP SDK v2 server with 21 async tools over local stdio (optional policy hook when `POWER_MCP_POLICY_PROFILE` is set) |
 | `mcpfs/`                                  | Opt-in POWER MCPFS Bridge over pinned `openai/mcpfs` (Linux FUSE3): `server.py`, `resources.py`, unprivileged `lifecycle.py`, and `cli.py` |
@@ -601,6 +601,8 @@ mypy src/power_framework/
 
 For current, reproducible release information and evidence:
 
+- [P.O.W.E.R. 3.7.17 release notes](docs/release-3.7.17.md) — cross-server ONNX accelerator `auto` selection, OpenVINO GPU `FP16` + kernel cache, and length-sorted bucketed batching (`core-cli-mcp-v1`).
+- [BGE-M3 Embedding Accelerator Benchmark (Iris Xe iGPU vs CPU)](docs/benchmarks/embedding-accelerators.md) — reproducible `scripts/benchmark_embed_accelerators.py` run on `i7-1165G7` + Intel Iris Xe (`6.34x` speedup vs `CPUExecutionProvider`, `mean cosine = 0.999931`, host-specific evidence).
 - [P.O.W.E.R. 3.7.16 release notes](docs/release-3.7.16.md) — Linux core, CLI, MCP, and opt-in POWER MCPFS Bridge (`core-cli-mcp-v1`).
 - [POWER MCPFS Bridge Benchmark](docs/mcpfs/POWER-MCPFS-BENCHMARK.md) — Controlled 3-arm synthetic comparison of native stdio MCP vs Linux FUSE3 MCPFS.
 - [Historical P.O.W.E.R. 3.6.3 release notes](docs/release-3.6.3.md) — Canonical Task v2, typed decisions, fail-closed persistence, reranked search, and evidence boundaries.
@@ -648,10 +650,10 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux (v3.7.16 release boundary)",
+  "operatingSystem": "Linux (v3.7.17 release boundary)",
   "programmingLanguage": "Python",
   "runtimePlatform": "Python 3.13–3.14",
-  "softwareVersion": "3.7.16",
+  "softwareVersion": "3.7.17",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
   "keywords": ["ai-agents", "control-plane", "governance", "mcp", "developer-tools", "linux-operations", "knowledge-management", "second-brain"],
   "author": {
@@ -680,8 +682,8 @@ alternateName: power-framework
 description: Local-first control plane for verifiable AI-assisted software engineering and Linux operations with structured knowledge substrate.
 applicationCategory: DeveloperApplication
 applicationSubCategory: ControlPlane
-operatingSystem: Linux (v3.7.16 release boundary)
-softwareVersion: 3.7.16
+operatingSystem: Linux (v3.7.17 release boundary)
+softwareVersion: 3.7.17
 keywords: ai-agents, control-plane, governance, mcp, mcpfs, developer-tools, linux-operations, knowledge-management, second-brain
 author: Weby Homelab (https://github.com/weby-homelab)
 codeRepository: https://github.com/weby-homelab/power-framework
