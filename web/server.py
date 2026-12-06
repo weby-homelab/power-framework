@@ -73,7 +73,7 @@ def _resolve_upstream_path(method: str, raw_request_path: str) -> str | None:
 class SpaProxyHandler(http.server.SimpleHTTPRequestHandler):
     """Serve static SPA files, exact `/healthz`, and same-origin proxy to `POWERD_API_URL`."""
 
-    power_version: str = os.getenv("POWER_VERSION", "3.8.0")
+    power_version: str = os.getenv("POWER_VERSION", "3.8.1")
     powerd_api_url: str = os.getenv("POWERD_API_URL", "http://127.0.0.1:7420").rstrip("/")
 
     def do_GET(self) -> None:

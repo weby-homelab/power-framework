@@ -71,7 +71,9 @@ When the discriminator is `ContractName.CONTEXT_PACK` (or `ContextPack`):
   ```python
   if expected is ContextPack and payload_status == "compiled":
       if not isinstance(payload, ContextPack) or payload._issuer_token is not _CONTEXT_COMPILER_TOKEN:
-          raise ValueError("ContextPack payload with compiled status must be server-issued by ContextPackCompiler")
+          raise ValueError(
+              "ContextPack payload with compiled status must be server-issued by ContextPackCompiler"
+          )
   ```
 - Unauthenticated caller JSON in an envelope can never acquire `"compiled"` issuance authority.
 

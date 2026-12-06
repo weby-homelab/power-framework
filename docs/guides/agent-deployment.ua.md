@@ -106,6 +106,8 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 
 > **Примітка:** `--knowledge-socket` є опційним. Якщо sidecar не запущено, `powerd` усе одно стартує й повертає `knowledge_sidecar.degraded = true`.
 > Для `systemd --user` скопіюйте `powerd.service` із релізного архіву (або [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.0/packaging/systemd/powerd.service)) у `~/.config/systemd/user/powerd.service` і запустіть `systemctl --user enable --now powerd`.
+> Щоб сервіси `powerd.service` і `power-knowledge.service` працювали після виходу
+> із сесії, попросіть адміністратора ввімкнути lingering: `loginctl enable-linger "$USER"`.
 
 ---
 
@@ -114,6 +116,11 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 ### Варіант A — Універсальний stdio MCP через `power mcp-proxy` (Рекомендовано)
 
 Підходить для **Antigravity, OpenCode, Claude Code, Codex, Gemini CLI, Cursor, Windsurf**:
+
+Перед редагуванням створіть резервну копію `~/.gemini/config/mcp_config.json`
+або `opencode.jsonc`; точково додайте сервер до наявного JSON/JSONC, не
+перезаписуючи інші записи. Дотримуйтеся схеми клієнта: приклад нижче не
+замінює конфігурацію OpenCode.
 
 ```json
 {
@@ -145,12 +152,6 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 **7 компактних інтент-операцій:**
 `system_health`, `knowledge_query`, `ledger_append`, `ledger_verify`, `task_transition`, `broker_exec`, `vault_audit`.
 
-### Варіант C — Перехідний Python stdio (`power-mcp`)
-
-На час перехідного періоду `v3.7 -> v3.8` збережено класичний `power-mcp` із `--require-hashes` та `POWER_VAULT_DIR=/path/to/vault`. Див. [Підключення MCP-клієнтів](../mcp-client-onboarding.ua.md).
-
----
-
 ## 5. Крок 4 — Опційний sidecar `power-knowledge` і зовнішній SPI
 
 Встановіть `power-knowledge` у власне ізольоване віртуальне середовище (з розв'язанням `pydantic`, `pyyaml`, `pathspec` та `httpx`, оскільки `power-native-requirements.txt` не містить `httpx`):
@@ -181,6 +182,12 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Потрібно ЛИШЕ дл
 
 - **Лексичний режим без GPU/моделей:** не задавайте `POWER_EMBED_BASE_URL` / `POWER_RERANK_BASE_URL` — пошук FTS5 (`mode="lexical"`), OKF/ROT-аудит, `heal_plan` і генерація `0o400` проєкцій (`POWER_STATUS.md`, `POWER Control.base`) працюватимуть автономно.
 - **Захист від SSRF:** зовнішні `https://` SPI-URL проходять валідацію DNS/IP; локальні loopback-ендпоінти SPI відхиляються fail-closed, якщо явно не задано `POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1`.
+- **Перша індексація:** коли обидва сервіси працюють, викличте MCP `knowledge_query`
+  з `{"action":"sync","vault_root":"/absolute/path/to/vault"}` — це запускає
+  `knowledge.sync`. Знайдіть відомий термін з наявної нотатки командою
+  `power --socket "$POWERD_SOCK" search --vault "$VAULT_ROOT" --mode lexical <known-term>`
+  і переконайтеся, що результат не порожній. Порожній vault не матиме збігів,
+  доки не з'являться нотатки; порожній пошук не доводить успішну індексацію.
 
 ---
 

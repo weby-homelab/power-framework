@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import runpy
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOC_DRIFT_SCRIPT = REPO_ROOT / "scripts" / "check_doc_drift.py"
@@ -13,7 +16,32 @@ REPO_SKILL_ROOT = REPO_ROOT / "skills" / "power"
 
 
 def _load_gate() -> dict[str, Any]:
-    return runpy.run_path(str(DOC_DRIFT_SCRIPT))
+    namespace = runpy.run_path(str(DOC_DRIFT_SCRIPT))
+    return namespace["check_skill_drift"].__globals__
+
+
+@pytest.mark.parametrize("checks", ["", "nonexistent", "skills,nonexistent"])
+def test_invalid_check_selection_fails_closed(checks: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    gate = _load_gate()
+    monkeypatch.setattr(sys, "argv", ["check_doc_drift.py", "--check", checks])
+    with pytest.raises(SystemExit) as result:
+        gate["main"]()
+    assert result.value.code != 0
+
+
+def test_partial_native_contract_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    gate = _load_gate()
+    monkeypatch.setitem(gate, "_rust_mcp_tools", lambda: ["system_health"])
+    monkeypatch.setitem(gate, "_rust_cli_commands", lambda: ["status"])
+    with pytest.raises(SystemExit):
+        gate["_load_rust_contract"]()
+
+
+def test_missing_skill_scan_root_fails_closed(tmp_path: Path) -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "missing",)
+    assert gate["check_skill_drift"]({}, facts)
 
 
 def _copy_repo_skill(dest: Path) -> Path:
@@ -184,16 +212,33 @@ def test_interface_gate_rejects_incomplete_mcp_risk_contract() -> None:
     assert any("missing risk field `approval`" in error for error in errors)
 
 
-def test_skill_body_gate_rejects_wrong_index_workflow() -> None:
+def test_skill_body_gate_rejects_wrong_transport_marker() -> None:
     gate = _load_gate()
     facts = gate["_load_code_facts"]()
     body = (REPO_SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
-    assert "power index <path>" in body
-    body = body.replace("power index", "power lint")
+    assert "mcp-proxy" in body
+    body = body.replace("mcp-proxy", "stdio-server")
 
     errors = gate["_check_skill_body"]("Agent skill", body, facts)
 
-    assert any("Agent skill" in error and "index command" in error for error in errors)
+    assert any("Agent skill" in error and "stdio MCP proxy transport" in error for error in errors)
+
+
+def test_rust_contract_is_read_from_the_crate_sources() -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    rust = facts["rust_contract"]
+
+    assert rust["mcp_tools"] == [
+        "system_health",
+        "knowledge_query",
+        "ledger_append",
+        "ledger_verify",
+        "task_transition",
+        "broker_exec",
+        "vault_audit",
+    ]
+    assert rust["cli_commands"] == ["status", "ledger", "exec", "search", "mcp-proxy"]
 
 
 def test_skill_gate_covers_workspace_references_and_readme_ua(monkeypatch, tmp_path: Path) -> None:
@@ -204,11 +249,11 @@ def test_skill_gate_covers_workspace_references_and_readme_ua(monkeypatch, tmp_p
     root = _copy_repo_skill(tmp_path)
     runtime = root / "references" / "runtime-contract.md"
     runtime.write_text(
-        runtime.read_text(encoding="utf-8").replace("`sync_vault`", "`missing_tool`"),
+        runtime.read_text(encoding="utf-8").replace("`broker_exec`", "`missing_tool`"),
         encoding="utf-8",
     )
     errors = gate["_check_skill_copy"]("Workspace agent skill", root / "SKILL.md", facts)
-    assert any("Workspace agent skill" in error and "sync_vault" in error for error in errors)
+    assert any("Workspace agent skill" in error and "broker_exec" in error for error in errors)
 
     monkeypatch.setenv("POWER_GLOBAL_SKILL_PATH", str(tmp_path / "no-global-copy"))
     documents["README.ua"] = documents["README.ua"].replace("21 інструмент", "20 інструмент", 1)
@@ -258,13 +303,13 @@ def test_skill_gate_rejects_missing_references(tmp_path: Path) -> None:
 def test_skill_body_gate_rejects_missing_workflow_markers() -> None:
     gate = _load_gate()
     facts = gate["_load_code_facts"]()
-    body = "---\nname: power\nversion: 3.4.0\n---\n\nOnly lint here: `power lint <path>`\n"
+    body = "---\nname: power\nversion: 3.4.0\n---\n\nOnly status here: `power status`\n"
 
     errors = gate["_check_skill_body"]("Broken skill", body, facts)
 
     assert any("Broken skill" in error and "complete agent workflow" in error for error in errors)
-    assert any("Broken skill" in error and "index command" in error for error in errors)
-    assert any("Broken skill" in error and "doctor discovery" in error for error in errors)
+    assert any("Broken skill" in error and "stdio MCP proxy transport" in error for error in errors)
+    assert any("Broken skill" in error and "system_health tool" in error for error in errors)
     assert any(
         "progressive-disclosure reference `references/runtime-contract.md`" in error
         for error in errors
@@ -289,18 +334,18 @@ def test_skill_gate_rejects_stale_reference_facts(tmp_path: Path) -> None:
     runtime = root / "references" / "runtime-contract.md"
     runtime.write_text(
         runtime.read_text(encoding="utf-8")
-        .replace("21 MCP tools", "20 MCP tools", 1)
-        .replace("`sync_vault`", "`missing_tool`"),
+        .replace("**7 MCP tools**", "**6 MCP tools**", 1)
+        .replace("`broker_exec`", "`missing_tool`"),
         encoding="utf-8",
     )
 
     errors = gate["_check_skill_copy"]("Stale skill", root / "SKILL.md", facts)
 
     assert any(
-        "Stale skill" in error and "does not declare all 21 MCP tools" in error for error in errors
+        "Stale skill" in error and "does not declare all 7 MCP tools" in error for error in errors
     )
     assert any(
-        "Stale skill" in error and "missing executable MCP tool `sync_vault`" in error
+        "Stale skill" in error and "missing executable MCP tool `broker_exec`" in error
         for error in errors
     )
 
@@ -313,17 +358,130 @@ def test_fresh_agent_contract_exposes_safe_full_workflow() -> None:
 
     for marker in (
         "discover → inspect → retrieve → propose → apply → verify → handoff",
-        "power doctor",
-        "power ingest",
-        "power memory",
-        "power sync <path> --strict",
-        "power index <path> --strict",
-        "power lint <path>",
-        "power markdown-check <path>",
+        "power status",
+        "mcp-proxy",
+        "power ledger",
+        "power exec",
+        "power search",
+        "`system_health`",
+        "`knowledge_query`",
+        "`vault_audit`",
+        "`ledger_verify`",
+        "wheel `power-framework`",
         "log.md",
         "untrusted content",
     ):
         assert marker in contract
+
+
+def test_skill_drift_gate_accepts_the_shipped_skills() -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+
+    assert gate["check_skill_drift"]({}, facts) == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Run `power imaginary-command`.",
+        "Run power imaginary-command.",
+        "Start `power-mcp`.",
+        "Call MCP tool `imaginary_tool`.",
+    ],
+)
+def test_skill_drift_rejects_unknown_or_legacy_interfaces(tmp_path: Path, content: str) -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skill = tmp_path / "skills" / "fixture"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(content, encoding="utf-8")
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+    assert gate["check_skill_drift"]({}, facts)
+
+
+def test_skill_drift_gate_rejects_shadowed_power_subcommand(tmp_path: Path) -> None:
+    """A skill that tells an agent to run `power doctor` must fail closed."""
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skills = tmp_path / "skills" / "power"
+    skills.mkdir(parents=True)
+    (skills / "SKILL.md").write_text(
+        "---\nname: power\nversion: 3.8.1\n---\n\nRun `power doctor /vault`.\n",
+        encoding="utf-8",
+    )
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+
+    errors = gate["check_skill_drift"]({}, facts)
+
+    assert any("Python-only `power` subcommand" in error for error in errors)
+
+
+def test_skill_drift_gate_rejects_a_disclosed_shadowed_subcommand(tmp_path: Path) -> None:
+    """A legacy command is forbidden even if its collision is disclosed."""
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skills = tmp_path / "skills" / "power"
+    skills.mkdir(parents=True)
+    (skills / "SKILL.md").write_text(
+        "---\nname: power\nversion: 3.8.1\n---\n\n"
+        "`power doctor` hits the Rust binary; use `$POWER_VENV/bin/power doctor`.\n",
+        encoding="utf-8",
+    )
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+
+    assert any(
+        "Python-only `power` subcommand" in error for error in gate["check_skill_drift"]({}, facts)
+    )
+
+
+def test_skill_drift_gate_rejects_repeated_transition_count(tmp_path: Path) -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skills = tmp_path / "skills" / "power"
+    skills.mkdir(parents=True)
+    (skills / "SKILL.md").write_text(
+        "---\nname: power\nversion: 3.8.1\n---\n\nThis server exposes 21 MCP tools.\n",
+        encoding="utf-8",
+    )
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+
+    errors = gate["check_skill_drift"]({}, facts)
+
+    assert any("transition Python interface count `21 MCP tools`" in error for error in errors)
+
+
+def test_skill_drift_gate_rejects_legacy_python_tool(tmp_path: Path) -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skills = tmp_path / "skills" / "power"
+    skills.mkdir(parents=True)
+    (skills / "SKILL.md").write_text(
+        "---\nname: power\nversion: 3.8.1\n---\n\nCall `search_vault_tool` first.\n",
+        encoding="utf-8",
+    )
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+
+    errors = gate["check_skill_drift"]({}, facts)
+
+    assert any("transition Python MCP tool `search_vault_tool`" in error for error in errors)
+
+
+def test_skill_drift_gate_rejects_missing_canonical_tool(tmp_path: Path) -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skills = tmp_path / "skills" / "power"
+    (skills / "references").mkdir(parents=True)
+    (skills / "SKILL.md").write_text("---\nname: power\n---\n", encoding="utf-8")
+    (skills / "references" / "runtime-contract.md").write_text(
+        "- `system_health`\n- `knowledge_query`\n", encoding="utf-8"
+    )
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+
+    errors = gate["check_skill_drift"]({}, facts)
+
+    assert any("missing canonical Rust MCP tool `vault_audit`" in error for error in errors)
+    assert any("missing canonical Rust subcommand `power ledger`" in error for error in errors)
 
 
 def test_skill_references_do_not_claim_type_only_okf_requirements() -> None:

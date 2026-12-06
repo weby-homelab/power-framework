@@ -13,7 +13,7 @@ This skill requires agents to follow a strict analysis–execution–validation 
 - **Forbidden** to write code or propose solutions without full context study.
 - Find and read all related project files using `grep_search` or `view_file` — read sequentially, not in large batches.
 - Document all findings in order: architectural bugs, outdated patterns, redundant disk/network I/O, and unsafe regex expressions.
-- Check POWER 3.2.1 specifics: verify `description` schema has no `max_length` cap, confirm `BGEM3Reranker` is the default (MIT), ensure `RuntimeError` is raised for unknown embed providers, validate that `relations` table exists with triplets persisted via `synthesize_session`, and confirm the single-writer write queue is active.
+- Check POWER `v3.8.x` specifics: verify the `description` schema against the runtime contract, check the explicit external embedding and reranking provider configuration, validate approval boundaries for knowledge mutations, and confirm the `powerd` single-writer ledger actor is active.
 
 ## Stage 2: Step-by-Step Act
 
@@ -30,7 +30,7 @@ This skill requires agents to follow a strict analysis–execution–validation 
   ruff check src tests
   mypy src/power_framework
   pytest tests/ -v
-  power lint brain
+  power --socket "$XDG_RUNTIME_DIR/power/powerd.sock" status
   ```
 
 ## Stage 4: Global Audit (Final Quality Check)
@@ -41,9 +41,9 @@ Verify against this checklist:
 - Is I/O optimized (no redundant disk operations on hot paths)?
 - Are background threads constrained (`ThreadPoolExecutor` instead of raw threads)?
 - Is the image/codebase clean (no systemd artifacts, no empty directories)?
-- Does the vault pass `power lint` with exit code 0?
-- Are all 21 MCP tools functional via the official MCP Python SDK v2 server?
-- Is the `models.lock.json` SHA-pinned for both `canonical_embedding` and `canonical_reranker`?
+- Does MCP `vault_audit` (`action: audit`) report no blocking issues for the vault?
+- Does MCP `tools/list` return exactly the 7 canonical tools (`system_health`, `knowledge_query`, `ledger_append`, `ledger_verify`, `task_transition`, `broker_exec`, `vault_audit`) through `power --socket "$XDG_RUNTIME_DIR/power/powerd.sock" mcp-proxy`?
+- Are external embedding and reranking providers explicitly configured and their availability reported?
 - Does the semantic GT (`--gt-mode semantic`) show `ndcg@5(reranked) > ndcg@5(fts)`?
 
 ## P.O.W.E.R. 3.2.1 Changelog Additions (2026-07-24)

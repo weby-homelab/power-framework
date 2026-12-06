@@ -14,9 +14,9 @@ The skill automatically activates when:
 2. A deployment process has been initiated.
 3. The user requests deleting extra branches or tidying up the repository.
 
-You can run the cleanup script directly from the terminal:
+You can run the cleanup script directly from the terminal, relative to the repository root:
 ```bash
-/root/geminicli/.agents/skills/cleanup-branches/scripts/cleanup_branches.py
+python3 .agents/skills/cleanup-branches/scripts/cleanup_branches.py
 ```
 
 The script on its own:

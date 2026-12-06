@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "power-knowledge"
-version = "3.8.0"
+version = "3.8.1"
 description = "Optional knowledge substrate sidecar for POWER control plane (FTS5, sqlite-vec, SPI)"
 requires-python = ">=3.13,<3.15"
 license = "GPL-3.0-only"

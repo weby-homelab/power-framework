@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13, <3.15"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -1595,7 +1595,7 @@ wheels = [
 
 [[package]]
 name = "power-framework"
-version = "3.8.0"
+version = "3.8.1"
 source = { editable = "." }
 dependencies = [
     { name = "defusedxml" },
@@ -1733,7 +1733,7 @@ dev = [
 
 [[package]]
 name = "power-knowledge"
-version = "3.8.0"
+version = "3.8.1"
 source = { editable = "python/power-knowledge" }
 dependencies = [
     { name = "httpx" },

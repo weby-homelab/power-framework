@@ -106,6 +106,8 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 
 > **Note:** `--knowledge-socket` is optional. Omit it (or start without the sidecar running) if you only need ledger, broker, and MCP control-plane operations; `powerd` will report `knowledge_sidecar.degraded = true` gracefully.
 > For `systemd`, copy `power-v3.8.0-linux-x86_64/powerd.service` (or [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.0/packaging/systemd/powerd.service)) to `~/.config/systemd/user/powerd.service`, adjust paths/token `EnvironmentFile`, and run `systemctl --user enable --now powerd`.
+> To keep `powerd.service` and `power-knowledge.service` running after logout,
+> ask the host administrator to enable lingering: `loginctl enable-linger "$USER"`.
 
 ---
 
@@ -114,6 +116,11 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 ### Option A — Universal Stdio MCP via Fast Rust `power mcp-proxy` (Recommended)
 
 Works with **Antigravity, OpenCode, Claude Code, Codex, Gemini CLI, Cursor, Windsurf**:
+
+Back up the existing `~/.gemini/config/mcp_config.json` or `opencode.jsonc`
+before editing; merge only the new server entry into its existing JSON/JSONC.
+Do not overwrite unrelated entries. Use the actual client schema: this generic
+example is not a replacement for the OpenCode configuration.
 
 ```json
 {
@@ -145,12 +152,6 @@ For HTTP-capable agents connecting directly to `powerd`:
 **Available 7 compact operations:**
 `system_health`, `knowledge_query`, `ledger_append`, `ledger_verify`, `task_transition`, `broker_exec`, `vault_audit`.
 
-### Option C — Legacy Python Stdio Compatibility (`power-mcp`)
-
-During the `v3.7 -> v3.8` transition window, standalone Python MCP remains available via hash-pinned venv install (`POWER_VAULT_DIR=/path/to/vault` + `power-mcp`). See [MCP Client Onboarding](../mcp-client-onboarding.md).
-
----
-
 ## 5. Step 4 — Deploy Optional `power-knowledge` Sidecar & External SPI
 
 Install `power-knowledge` into an isolated virtual environment (letting `pip` resolve `pydantic`, `pyyaml`, `pathspec`, and `httpx`, since `power-native-requirements.txt` does not ship `httpx`):
@@ -181,6 +182,12 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Required ONLY for local loopba
 
 - **Lexical-only mode:** omit `POWER_EMBED_BASE_URL` / `POWER_RERANK_BASE_URL` — FTS5 search (`mode="lexical"`), OKF/ROT audits, `heal_plan`, and `0o400` read-only projections (`POWER_STATUS.md`, `POWER Control.base`) still work without any model server.
 - **SSRF protection:** non-loopback `https://` SPI URLs are validated; loopback SPI endpoints are rejected fail-closed unless `POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1` is explicitly set.
+- **First indexing:** with both services running, call MCP `knowledge_query` with
+  `{"action":"sync","vault_root":"/absolute/path/to/vault"}`. This invokes
+  `knowledge.sync`. Search for a known term in an existing note using
+  `power --socket "$POWERD_SOCK" search --vault "$VAULT_ROOT" --mode lexical <known-term>`
+  and verify a nonzero result. An empty vault has no hits until it contains
+  indexable notes; do not claim indexing success from an empty search.
 
 ---
 
