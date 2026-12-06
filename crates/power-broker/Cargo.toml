@@ -1,0 +1,20 @@
+[package]
+name = "power-broker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+power-ledger = { version = "0.1.0", path = "../power-ledger" }
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true

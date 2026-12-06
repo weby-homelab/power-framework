@@ -1,0 +1,25 @@
+source_roots = [
+    "src",
+    "python/power-knowledge/src",
+]
+
+exclude = [
+    "**/*__pycache__",
+    "**/tests",
+    "target",
+]
+
+forbid_circular_dependencies = true
+
+[[modules]]
+path = "power_knowledge"
+depends_on = ["power_knowledge.contracts"]
+
+[[modules]]
+path = "power_knowledge.contracts"
+depends_on = []
+
+# Legacy monolith package; decomposed and shrunk in Phase 5.
+[[modules]]
+path = "power_framework"
+depends_on = []

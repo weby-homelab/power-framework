@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://power.framework/contracts/broker_exec.schema.json",
+  "title": "BrokerExecContractV1",
+  "description": "Execution broker request, capability profile, result, and audit contract.",
+  "oneOf": [
+    { "$ref": "#/$defs/BrokerCapabilityProfile" },
+    { "$ref": "#/$defs/BrokerExecRequest" },
+    { "$ref": "#/$defs/BrokerExecResult" },
+    { "$ref": "#/$defs/BrokerAuditEvent" }
+  ],
+  "$defs": {
+    "BrokerCapabilityProfile": {
+      "type": "object",
+      "properties": {
+        "profile_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "allowed_commands": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowed_read_roots": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowed_write_roots": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "network_policy": {
+          "type": "string",
+          "enum": ["deny", "allowlist"]
+        },
+        "allowed_hosts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "max_timeout_ms": { "type": "integer", "minimum": 100, "maximum": 600000 },
+        "max_memory_bytes": { "type": "integer", "minimum": 1048576 },
+        "max_pids": { "type": "integer", "minimum": 1, "maximum": 4096 }
+      },
+      "required": [
+        "profile_id",
+        "allowed_commands",
+        "allowed_read_roots",
+        "allowed_write_roots",
+        "network_policy",
+        "allowed_hosts",
+        "max_timeout_ms",
+        "max_memory_bytes",
+        "max_pids"
+      ],
+      "additionalProperties": false
+    },
+    "BrokerExecRequest": {
+      "type": "object",
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actor": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "capability_profile": { "type": "string", "minLength": 1, "max_length": 64, "maxLength": 64 },
+        "command": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "args": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "working_dir": { "type": "string", "minLength": 1 },
+        "timeout_ms": { "type": "integer", "minimum": 100, "maximum": 600000 },
+        "max_memory_bytes": { "type": "integer", "minimum": 1048576 },
+        "max_pids": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "network_policy": {
+          "type": "string",
+          "enum": ["deny", "allowlist"]
+        },
+        "allowed_hosts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+      },
+      "required": [
+        "request_id",
+        "actor",
+        "capability_profile",
+        "command",
+        "args",
+        "working_dir",
+        "timeout_ms",
+        "max_memory_bytes",
+        "max_pids",
+        "network_policy",
+        "allowed_hosts",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "BrokerExecResult": {
+      "type": "object",
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "decision": { "type": "string", "enum": ["allow", "deny"] },
+        "denial_reason": { "type": ["string", "null"] },
+        "exit_code": { "type": ["integer", "null"] },
+        "timed_out": { "type": "boolean" },
+        "stdout_redacted": { "type": "string" },
+        "stderr_redacted": { "type": "string" },
+        "redactions_count": { "type": "integer", "minimum": 0 },
+        "provenance_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sandbox_backend": {
+          "type": "string",
+          "enum": ["landlock+systemd-run", "landlock+bwrap", "landlock+rlimit", "policy-denied"]
+        },
+        "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+      },
+      "required": [
+        "request_id",
+        "decision",
+        "denial_reason",
+        "exit_code",
+        "timed_out",
+        "stdout_redacted",
+        "stderr_redacted",
+        "redactions_count",
+        "provenance_sha256",
+        "sandbox_backend",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "BrokerAuditEvent": {
+      "type": "object",
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actor": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "capability_profile": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "command": { "type": "string", "minLength": 1 },
+        "decision": { "type": "string", "enum": ["allow", "deny"] },
+        "denial_reason": { "type": ["string", "null"] },
+        "exit_code": { "type": ["integer", "null"] },
+        "provenance_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+        "timestamp": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|\\+00:00)$"
+        }
+      },
+      "required": [
+        "request_id",
+        "actor",
+        "capability_profile",
+        "command",
+        "decision",
+        "denial_reason",
+        "exit_code",
+        "provenance_sha256",
+        "trace_id",
+        "timestamp"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
