@@ -2,7 +2,7 @@
   <a href="README.md">ENG</a> | <b>UKR</b>
 </p>
 
-# P.O.W.E.R. — Local-First Verifiable AI Engineering Control Plane (`v3.7.16`)
+# P.O.W.E.R. — Local-First Verifiable AI Engineering Control Plane
 
 **Шукайте у локальному Markdown-сховищі, відкривайте джерело за результатом і діліться тими самими нотатками з людиною або AI-клієнтом.**
 

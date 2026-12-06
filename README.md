@@ -2,7 +2,7 @@
   <b>ENG</b> | <a href="README.ua.md">UKR</a>
 </p>
 
-# P.O.W.E.R. — Local-First Verifiable AI Engineering Control Plane (`v3.7.16`)
+# P.O.W.E.R. — Local-First Verifiable AI Engineering Control Plane
 
 **Search a local Markdown vault, open the source behind a result, and share the same notes with a human or an AI client.**
 

@@ -1,8 +1,8 @@
-# P.O.W.E.R. Control Plane (`v3.7.16`)
+# P.O.W.E.R. Control Plane
 
 P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software engineering and Linux operations. It combines an authoritative execution runtime, broker-mediated tool governance, proof-carrying handoffs, and a structured knowledge substrate (Second Brain with P.A.R.A., validated OKF frontmatter, hierarchical indexing, and hybrid retrieval).
 
-> **Release Status:** Current stable release is [`v3.7.13`](https://github.com/weby-homelab/power-framework/releases/tag/v3.7.13) (maintained on `release/3.7`). Active development line on `main` is targeted toward POWER 3.8. See [ADR-0007: North-Star Control Plane Architecture](adr/0007-power-3.8-north-star-control-plane-architecture.md).
+> **Release Status:** See the [latest published release](https://github.com/weby-homelab/power-framework/releases/latest) for signed artifacts and checksums. Active development lands sequentially on `main`.
 
 ## Start here
 
