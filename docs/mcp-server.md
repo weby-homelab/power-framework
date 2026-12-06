@@ -1,6 +1,6 @@
 # MCP Server (official Python SDK v2)
 
-P.O.W.E.R. `v3.7.16` exposes 21 governed tools through the
+P.O.W.E.R. `v3.7.17` exposes 21 governed tools through the
 [Model Context Protocol](https://modelcontextprotocol.io), powered by
 the official [MCP Python SDK v2](https://github.com/modelcontextprotocol/python-sdk).
 MCP-compatible agents can validate, index, retrieve, and perform bounded writes

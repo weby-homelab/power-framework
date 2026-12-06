@@ -6,7 +6,7 @@ sync/doctor правила. Авторитетна правда — `power docto
 
 ## Runtime version
 
-`v3.7.16` — runtime contract: **27 CLI commands** + **21 MCP tools** (official MCP Python SDK v2), plus optional Linux FUSE3 **POWER MCPFS Bridge**.
+`v3.7.17` — runtime contract: **27 CLI commands** + **21 MCP tools** (official MCP Python SDK v2), plus optional Linux FUSE3 **POWER MCPFS Bridge**.
 
 ## CLI (27 команд)
 
@@ -161,7 +161,10 @@ power sync PATH [--fts-only] [--force] [--strict | --allow-partial] [--accept-de
   not a client launcher. `POWER_VAULT_DIR` обов'язковий і задає єдиний доступний
   vault.
 - Device: `POWER_EMBED_DEVICE` / `POWER_RERANKER_DEVICE`
-  (`auto`, `cpu`, `cuda`, `rocm`, `directml`).
+  (`auto`, `cpu`, `cuda`, `rocm`, `openvino`, `directml`).
+- OpenVINO & batching: `POWER_EMBED_DEVICE_TYPE`, `POWER_RERANKER_DEVICE_TYPE`,
+  `POWER_OPENVINO_PRECISION`, `POWER_OPENVINO_CACHE_DIR`,
+  `POWER_EMBED_PAD_MULTIPLE`.
 - Resource control: `POWER_EMBED_BATCH_SIZE`, `POWER_EMBED_NUM_THREADS`,
   `POWER_EMBED_COMMIT_EVERY`, `POWER_SYNC_VMEM_LIMIT_MB`.
 - Повний environment contract (`environment.variables`) — у `power doctor --json`.

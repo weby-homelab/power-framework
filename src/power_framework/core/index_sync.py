@@ -674,8 +674,10 @@ def _embed_and_store(
             items_since_progress_log += len(batch)
             _maybe_log_progress(final=processed >= total)
 
-    _run_queue(doc_items, _store_docs)
-    _run_queue(chunk_items, _store_chunks)
+    sorted_docs = sorted(doc_items, key=lambda item: len(item[1]))
+    sorted_chunks = sorted(chunk_items, key=lambda item: len(item[2]))
+    _run_queue(sorted_docs, _store_docs)
+    _run_queue(sorted_chunks, _store_chunks)
     if items_since_commit > 0:
         _safe_commit()
     logger.info("Embedding pass complete: %d vector(s) written", written)

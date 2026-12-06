@@ -1,10 +1,10 @@
 # Інвентаризація документації встановлення та міграції
 
-**Стан на:** 2026-12-05
+**Стан на:** 2026-12-06
 
-**Версія коду:** 3.7.16 release
+**Версія коду:** 3.7.17 release
 
-**Оновлення README:** 2026-12-05 (див. останній пункт «Усунений дрейф»)
+**Оновлення README:** 2026-12-06 (див. останній пункт «Усунений дрейф»)
 
 **Обсяг:** публічні стартові описи, усі безпосередньо пов'язані з ними операційні
 документи та виконуваний контракт CLI/MCP.
@@ -13,10 +13,10 @@
 
 | Документ | Призначення | Перевірений стан |
 | --- | --- | --- |
-| `README.md` | Англійський огляд і маршрути для агента | Маршрути Start here; вирівняно з v3.7.16 та посиланнями на latest release і changelog |
-| `README.ua.md` | Український огляд і маршрути для агента | Семантично паритетний з `README.md` (v3.7.16 / робоче дерево `main`) |
+| `README.md` | Англійський огляд і маршрути для агента | Маршрути Start here; вирівняно з v3.7.17 та посиланнями на latest release і changelog |
+| `README.ua.md` | Український огляд і маршрути для агента | Семантично паритетний з `README.md` (v3.7.17 / робоче дерево `main`) |
 | `docs/getting-started.md` | Чисте встановлення на POSIX | Повний acceptance gate |
-| `docs/getting-started.ua.md` | Українська чиста установка | Семантично паритетна з 3.7.16 release |
+| `docs/getting-started.ua.md` | Українська чиста установка | Семантично паритетна з 3.7.17 release |
 | `docs/windows-11-installation.md` | Windows 11 25H2 / PowerShell | Повна окрема процедура |
 | `docs/windows-11-installation.ua.md` | Українська Windows-процедура | Семантично паритетна |
 | `docs/migration-guide.md` | Міграція наявної бази | Шість fail-closed фаз |
@@ -37,7 +37,9 @@
 | Документ або посилання | Класифікація | Результат аудиту |
 | --- | --- | --- |
 | `CONTRIBUTING.md` | Поточний development workflow | Існує; не є інструкцією кінцевого користувача |
-| `docs/release-3.7.16.md` | Поточні release notes `3.7.16` | Linux core, CLI, MCP та опційний MCPFS Bridge (`core-cli-mcp-v1`) |
+| `docs/release-3.7.17.md` | Поточні release notes `3.7.17` | Крос-серверний автовибір ONNX, OpenVINO FP16 і сортований бакетний батчинг |
+| `docs/release-3.7.16.md` | Попередні release notes `3.7.16` | Linux core, CLI, MCP та опційний MCPFS Bridge (`core-cli-mcp-v1`) |
+| `docs/benchmarks/embedding-accelerators*.md` | Бенчмарки Intel Iris Xe iGPU vs CPU | Відтворюваний замір `scripts/benchmark_embed_accelerators.py` (EN/UA) |
 | `docs/release-3.7.15.md` | Попередні release notes `3.7.15` | Native Linux publication без Web-образу (`core-cli-mcp-v1`) |
 | `docs/release-3.6.3.md` | Історичні release notes | Task v2, typed decisions, search ranking та evidence boundary |
 | `docs/release-3.6.1.md` | Історичні release notes | Суворий CPU throttling і Linux-first release contract |
@@ -47,7 +49,7 @@
 | `docs/tests/P.O.W.E.R.3.2.1-TEST-2.md` | Історичний тестовий артефакт | Залишено з явною версією у назві |
 | `docs/tests/P.O.W.E.R.3.0.0-TEST.md` | Історичний search-quality звіт | Залишено з явною версією у назві |
 | Документаційний сайт | Опублікований рендер | URL відповідав під час аудиту |
-| Release wheel `v3.7.16` | Unified install artifact | Tag-bound wheel; signed tag/readback перевірятиме GitHub Release workflow |
+| Release wheel `v3.7.17` | Unified install artifact | Tag-bound wheel; signed tag/readback перевірятиме GitHub Release workflow |
 | Python, Git, Microsoft, ONNX Runtime | Зовнішні prerequisites | Посилання ведуть на офіційні джерела |
 
 ## Усунений дрейф
@@ -57,7 +59,7 @@
 - До surface додано `power integrations` (включно з опційним `mcpfs` мостом
   для Linux FUSE3) для unified native, Skill і launcher plans.
 - Документовано `power infra` та MCP `infra_action`, а також синхронізовано
-  посилання на реліз `v3.7.16` у `README.md`, `README.ua.md`, стартових та
+  посилання на реліз `v3.7.17` у `README.md`, `README.ua.md`, стартових та
   міграційних ґайдах, CLI/MCP довідниках і інструкціях агентів; прибрано
   застарілий локальний шлях `/root/geminicli/brain` та додано відсутні в
   `README*` команди `power task` і `power integrations`.
@@ -66,7 +68,7 @@
 - Видалено небезпечне оновлення через destructive reset, непереносний `/tmp`,
   `%USERPROFILE%` у PowerShell і запуск MCP через глобальний `py` замість точного
   інтерпретатора venv.
-- Встановлення прив'язано до release wheel `v3.7.16`, а не до
+- Встановлення прив'язано до release wheel `v3.7.17`, а не до
   рухомої гілки; tag, assets і release receipts перевірені через GitHub Release.
 - Міграція більше не обіцяє автоматичне розпізнавання довільних папок, переписування
   всіх посилань або відновлення тексту через LLM. Додано manifest/hash reconciliation,
@@ -84,12 +86,18 @@
   per-folder indexing claim, `sub-second` і розмежування fail-closed dense проти
   `auto` fallback.
 
+- 2026-12-06: для `v3.7.17` усунено дрейф між `README.md` і `README.ua.md`
+  (додано `Codex` до списку агентів і посилання на `src/power_framework/web/NOTICE.md`
+  в українській версії), додано документацію та двомовні бенчмарки
+  `docs/benchmarks/embedding-accelerators*.md` і оновлено `skills/power/references/runtime-contract.md`
+  (додано `openvino` та `POWER_OPENVINO_PRECISION`, `POWER_OPENVINO_CACHE_DIR`, `POWER_EMBED_PAD_MULTIPLE`).
+
 ## Межі перевірки
 
 Локальний smoke test підтверджує створення чистої бази, ingest, strict index, lint,
 Markdown-перевірку, FTS sync/search і status. Фізична перевірка Windows 11 25H2
 для follow-up revision `4e5b2b9` є історичною; результати наведено у [звіті
-перевірки](tests/windows-11-25h2-validation.md). `v3.7.16` не запускає
+перевірки](tests/windows-11-25h2-validation.md). `v3.7.17` не запускає
 `windows-latest` або `macos-latest`: обидві платформи відкладені на невизначений
 строк і не мають release certification. Межі та заборонені inference claims
 зведені у [матриці підтримки](support-matrix.ua.md).

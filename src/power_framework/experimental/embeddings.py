@@ -5,6 +5,7 @@ import importlib.util
 import logging
 import os
 import signal
+import sys
 import threading
 import weakref
 from contextlib import ExitStack
@@ -22,7 +23,7 @@ from power_framework.core.model_policy import (
     resolve_model,
     verify_model_files,
 )
-from power_framework.core.utils import get_cpu_worker_limit
+from power_framework.core.utils import get_cache_dir, get_cpu_worker_limit
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -181,6 +182,63 @@ def _preload_gpu_runtime(ort: Any) -> None:
 
 
 _DEVICE_ID_PROVIDERS = frozenset({"cudaexecutionprovider", "rocmexecutionprovider"})
+_DEFAULT_PAD_MULTIPLE = 64
+
+
+def _pad_bucket_multiple() -> int:
+    """Return sequence padding multiple (64 by default; 0 or 1 disables bucketing)."""
+    raw = os.getenv("POWER_EMBED_PAD_MULTIPLE")
+    if raw is None:
+        return _DEFAULT_PAD_MULTIPLE
+    stripped = raw.strip()
+    if not stripped:
+        raise ValueError("invalid_power_embed_pad_multiple:empty")
+    try:
+        value = int(stripped)
+    except ValueError as exc:
+        raise ValueError(f"invalid_power_embed_pad_multiple:{stripped}") from exc
+    if value < 0:
+        raise ValueError(f"invalid_power_embed_pad_multiple:{value}")
+    return value
+
+
+def _enable_bucketed_padding(tokenizer: Any) -> None:
+    """Enable padding rounded to a bucket multiple when supported by the tokenizer."""
+    multiple = _pad_bucket_multiple()
+    if multiple > 1:
+        try:
+            tokenizer.enable_padding(pad_to_multiple_of=multiple)
+            return
+        except TypeError:
+            pass
+    tokenizer.enable_padding()
+
+
+def _openvino_gpu_accessible() -> bool:
+    """Return True when an Intel GPU render node is accessible on this host."""
+    if sys.platform != "linux":
+        return True
+    dri_dir = Path("/dev/dri")
+    if not dri_dir.is_dir():
+        return False
+    for node in sorted(dri_dir.glob("renderD*")):
+        if not os.access(node, os.R_OK | os.W_OK):
+            continue
+        vendor_path = Path("/sys/class/drm") / node.name / "device" / "vendor"
+        if vendor_path.is_file():
+            try:
+                vendor = vendor_path.read_text(encoding="utf-8").strip().lower()
+            except OSError:
+                continue
+            if vendor != "0x8086":
+                continue
+        return True
+    return False
+
+
+def _openvino_cpu_threads() -> str:
+    """Return bounded thread count string for OpenVINO CPU execution."""
+    return str(max(1, min(EMBED_NUM_THREADS, get_cpu_worker_limit())))
 
 
 def requested_device(env_var: str = "POWER_EMBED_DEVICE") -> str:
@@ -242,21 +300,64 @@ def verify_bound_provider(session: Any, providers: list[object], env_var: str) -
     return actual
 
 
-def _onnx_provider_options(provider_name: str, env_var: str) -> dict[str, object]:
+def _resolve_openvino_device_type(env_var: str, requested_mode: str | None) -> str:
+    """Resolve OpenVINO target device, auto-detecting Intel GPU when mode is auto."""
+    explicit = (
+        os.getenv("POWER_RERANKER_DEVICE_TYPE")
+        if env_var == "POWER_RERANKER_DEVICE"
+        else os.getenv("POWER_EMBED_DEVICE_TYPE")
+    )
+    if explicit is None and env_var == "POWER_RERANKER_DEVICE":
+        explicit = os.getenv("POWER_EMBED_DEVICE_TYPE")
+    if explicit is not None:
+        stripped = explicit.strip()
+        if not stripped:
+            raise ValueError(f"invalid_{env_var.lower()}_type:empty")
+        return stripped
+    effective_mode = (requested_mode or requested_device(env_var)).strip().lower()
+    if effective_mode == "auto":
+        return "GPU" if _openvino_gpu_accessible() else "CPU"
+    return "GPU"
+
+
+def _apply_openvino_gpu_tuning(options: dict[str, object]) -> None:
+    """Apply FP16 precision and persistent kernel cache for OpenVINO GPU targets."""
+    raw_precision = os.getenv("POWER_OPENVINO_PRECISION")
+    if raw_precision is not None:
+        stripped = raw_precision.strip()
+        if not stripped:
+            raise ValueError("invalid_power_openvino_precision:empty")
+        if stripped.lower() != "default":
+            options["precision"] = stripped
+    else:
+        options["precision"] = "FP16"
+
+    raw_cache = os.getenv("POWER_OPENVINO_CACHE_DIR")
+    if raw_cache is not None:
+        stripped_cache = raw_cache.strip()
+        if stripped_cache and stripped_cache.lower() not in {"0", "off", "false", "none"}:
+            options["cache_dir"] = str(Path(stripped_cache).expanduser())
+    else:
+        options["cache_dir"] = str(get_cache_dir(create=False) / "openvino")
+
+
+def _onnx_provider_options(
+    provider_name: str,
+    env_var: str,
+    *,
+    requested_mode: str | None = None,
+) -> dict[str, object]:
     """Keep provider-specific options identical in explicit and auto modes."""
     if provider_name.casefold() == "openvinoexecutionprovider":
-        device_type = (
-            os.getenv("POWER_RERANKER_DEVICE_TYPE")
-            if env_var == "POWER_RERANKER_DEVICE"
-            else os.getenv("POWER_EMBED_DEVICE_TYPE")
-        )
-        if device_type is None:
-            device_type = os.getenv("POWER_EMBED_DEVICE_TYPE", "GPU")
-        device_type = device_type.strip()
-        if not device_type:
-            raise ValueError(f"invalid_{env_var.lower()}_type:empty")
+        device_type = _resolve_openvino_device_type(env_var, requested_mode)
         # OpenVINO uses device_type, not CUDA/ROCm device_id or arena options.
-        return {"device_type": device_type}
+        options: dict[str, object] = {"device_type": device_type}
+        upper_target = device_type.upper()
+        if upper_target.startswith("GPU"):
+            _apply_openvino_gpu_tuning(options)
+        elif upper_target == "CPU":
+            options["num_of_threads"] = _openvino_cpu_threads()
+        return options
     if provider_name.casefold() in _DEVICE_ID_PROVIDERS:
         return {
             "device_id": int(os.getenv("POWER_EMBED_DEVICE_ID", "0")),
@@ -269,6 +370,54 @@ def _configure_provider_fallback(session_options: Any, env_var: str) -> None:
     """Keep explicit accelerator sessions from assigning unsupported nodes to CPU EP."""
     if requested_device(env_var) not in {"auto", "cpu"}:
         session_options.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
+
+
+def create_onnx_session(
+    ort: Any,
+    model_path: str,
+    providers: list[object],
+    session_options: Any,
+    env_var: str,
+) -> tuple[Any, str]:
+    """Create an ORT session with bounded auto fallback and explicit fail-closed check."""
+    _configure_provider_fallback(session_options, env_var)
+    requested = requested_device(env_var)
+    candidates: list[list[object]] = [providers]
+    if requested == "auto" and len(providers) > 1:
+        cpu_provider = providers[-1]
+        first = providers[0]
+        if isinstance(first, tuple):
+            first_name, first_opts = str(first[0]), first[1]
+            if (
+                first_name.casefold() == "openvinoexecutionprovider"
+                and isinstance(first_opts, dict)
+                and str(first_opts.get("device_type", "")).upper().startswith("GPU")
+            ):
+                ov_cpu_opts: dict[str, object] = {
+                    "device_type": "CPU",
+                    "num_of_threads": _openvino_cpu_threads(),
+                }
+                candidates.append([(first_name, ov_cpu_opts), cpu_provider])
+        candidates.append([cpu_provider])
+
+    last_exc: Exception | None = None
+    for idx, candidate in enumerate(candidates):
+        try:
+            session = ort.InferenceSession(
+                model_path, providers=candidate, sess_options=session_options
+            )
+            active_provider = verify_bound_provider(session, candidate, env_var)
+            return session, active_provider
+        except Exception as exc:
+            last_exc = exc
+            if idx + 1 < len(candidates):
+                logger.warning(
+                    "ONNX Runtime provider %s failed in auto mode (%s); trying fallback",
+                    _provider_name(candidate[0]) if candidate else "unknown",
+                    exc,
+                )
+    assert last_exc is not None
+    raise last_exc
 
 
 def select_onnx_providers(ort: Any, env_var: str = "POWER_EMBED_DEVICE") -> list[object]:
@@ -304,7 +453,7 @@ def select_onnx_providers(ort: Any, env_var: str = "POWER_EMBED_DEVICE") -> list
                 f"requested_onnx_provider_unavailable:{gpu_candidates[requested]}; "
                 f"available={sorted(available)}"
             )
-        options = _onnx_provider_options(provider_name, env_var)
+        options = _onnx_provider_options(provider_name, env_var, requested_mode=requested)
         return [(provider_name, options)]
 
     for candidate in (
@@ -315,7 +464,7 @@ def select_onnx_providers(ort: Any, env_var: str = "POWER_EMBED_DEVICE") -> list
     ):
         provider_name = _resolve_provider_name(candidate, available)
         if provider_name is not None:
-            options = _onnx_provider_options(provider_name, env_var)
+            options = _onnx_provider_options(provider_name, env_var, requested_mode=requested)
             logger.info("ONNX Runtime device=auto selected %s", provider_name)
             return [(provider_name, options), cpu_provider]
 
@@ -820,9 +969,9 @@ class BGEM3OnnxManager:
             so.intra_op_num_threads = max(1, min(EMBED_NUM_THREADS, get_cpu_worker_limit()))
             so.inter_op_num_threads = 1
             providers = select_onnx_providers(ort)
-            _configure_provider_fallback(so, "POWER_EMBED_DEVICE")
-            session = ort.InferenceSession(model_path, providers=providers, sess_options=so)
-            active_provider = verify_bound_provider(session, providers, "POWER_EMBED_DEVICE")
+            session, active_provider = create_onnx_session(
+                ort, model_path, providers, so, "POWER_EMBED_DEVICE"
+            )
             self._session = session
             self.active_provider = active_provider
             try:
@@ -848,7 +997,7 @@ class BGEM3OnnxManager:
 
         assert self._session is not None
         assert self._tokenizer is not None
-        self._tokenizer.enable_padding()
+        _enable_bucketed_padding(self._tokenizer)
         encs = self._tokenizer.encode_batch(texts)
         ids = np.array([e.ids for e in encs], dtype=np.int64)
         mask = np.array([e.attention_mask for e in encs], dtype=np.int64)
@@ -874,16 +1023,19 @@ class BGEM3OnnxManager:
         self._lazy_init()
         if not texts:
             return []
-        results: list[list[float]] = []
-        for i in range(0, len(texts), batch_size):
-            batch = texts[i : i + batch_size]
-            cleaned = [t if t and t.strip() else " " for t in batch]
-            vecs = self._embed_raw(cleaned)
+        results: list[list[float]] = [[0.0] * self._dim for _ in texts]
+        non_empty = [(idx, text) for idx, text in enumerate(texts) if text and text.strip()]
+        if not non_empty:
+            return results
+        if len(non_empty) > batch_size:
+            non_empty.sort(key=lambda item: len(item[1]))
+        for i in range(0, len(non_empty), batch_size):
+            batch = non_empty[i : i + batch_size]
+            vecs = self._embed_raw([text for _, text in batch])
             if vecs is None:
-                results.extend([[0.0] * self._dim] * len(batch))
                 continue
-            for t, v in zip(batch, vecs, strict=True):
-                results.append([0.0] * self._dim if not t or not t.strip() else v)
+            for (orig_idx, _), vec in zip(batch, vecs, strict=True):
+                results[orig_idx] = vec
         return results
 
 

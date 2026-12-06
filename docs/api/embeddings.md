@@ -43,11 +43,21 @@ when it is unset. Supported values are `auto`, `cpu`, `cuda`, `rocm`, `openvino`
 - `BGEM3OnnxManager.active_provider` and `BGEM3Reranker.active_provider` hold
   the verified provider after successful session creation; a failed check does
   not retain the invalid session.
-- OpenVINO receives only `device_type`: `POWER_EMBED_DEVICE_TYPE` defaults to
-  `GPU`; `POWER_RERANKER_DEVICE_TYPE` overrides it for the reranker. Neither
-  `device_id` nor `arena_extend_strategy` is passed to OpenVINO. CPU fallback
-  retains its existing arena option. Auto priority is CUDA, ROCm, OpenVINO,
-  DirectML, then CPU. See the [OpenVINO guide](../guides/openvino.md).
+- OpenVINO resolves `device_type` automatically in `auto` mode (`GPU` when an
+  accessible Intel `/dev/dri/renderD*` `0x8086` node is present on Linux,
+  otherwise `CPU`). Explicit `openvino` defaults `POWER_EMBED_DEVICE_TYPE` to
+  `GPU`; `POWER_RERANKER_DEVICE_TYPE` overrides it for the reranker. GPU targets
+  default to `precision="FP16"` (overridable via `POWER_OPENVINO_PRECISION`) and
+  persistent kernel caching under `$XDG_CACHE_HOME/power-framework/openvino`
+  (overridable via `POWER_OPENVINO_CACHE_DIR`), while `CPU` targets pass
+  bounded `num_of_threads`. Neither `device_id` nor `arena_extend_strategy` is
+  passed to OpenVINO. In `auto` mode, if OpenVINO GPU session creation fails,
+  POWER automatically falls back to OpenVINO `CPU` and then `CPUExecutionProvider`.
+  Batch inference (`embed_batch` and `BGEM3Reranker.rerank`) stably groups
+  texts by length while preserving output order and rounds padding to
+  `POWER_EMBED_PAD_MULTIPLE` (default `64`). Auto priority is CUDA, ROCm,
+  OpenVINO, DirectML, then CPU. See the [OpenVINO guide](../guides/openvino.md)
+  and [Accelerator benchmarks](../benchmarks/embedding-accelerators.md).
 
 ### Model acquisition security contract
 

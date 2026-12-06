@@ -21,9 +21,9 @@ from power_framework.core.model_policy import (
 )
 from power_framework.core.utils import get_cpu_worker_limit
 from power_framework.experimental.embeddings import (
-    _configure_provider_fallback,
+    _pad_bucket_multiple,
+    create_onnx_session,
     select_onnx_providers,
-    verify_bound_provider,
 )
 
 logger = logging.getLogger(__name__)
@@ -282,9 +282,9 @@ class BGEM3Reranker:
             )
             so.inter_op_num_threads = 1
             providers = select_onnx_providers(ort, env_var="POWER_RERANKER_DEVICE")
-            _configure_provider_fallback(so, "POWER_RERANKER_DEVICE")
-            session = ort.InferenceSession(model_path, providers=providers, sess_options=so)
-            active_provider = verify_bound_provider(session, providers, "POWER_RERANKER_DEVICE")
+            session, active_provider = create_onnx_session(
+                ort, model_path, providers, so, "POWER_RERANKER_DEVICE"
+            )
             self._session = session
             self.active_provider = active_provider
             try:
@@ -321,11 +321,16 @@ class BGEM3Reranker:
             encodings = [self._tokenizer.encode(q, d) for q, d in pairs]
 
         max_len = max(len(enc.ids) for enc in encodings)
+        multiple = _pad_bucket_multiple()
+        if multiple > 1 and max_len > 0:
+            bucketed = ((max_len + multiple - 1) // multiple) * multiple
+            max_len = min(self._MAX_TOKENS, bucketed) if self._MAX_TOKENS > 0 else bucketed
 
         padded_ids = []
         padded_mask = []
         padded_types = []
-        pad_id = self._tokenizer.token_to_id("[PAD]") or 0
+        raw_pad_id = self._tokenizer.token_to_id("[PAD]")
+        pad_id = raw_pad_id if isinstance(raw_pad_id, int) else 0
 
         for enc in encodings:
             ids = list(enc.ids)
@@ -378,15 +383,17 @@ class BGEM3Reranker:
         if batch_size <= 0:
             batch_size = 8
 
-        scores: list[float] = []
+        scores: list[float] = [0.0] * len(documents)
         t0 = time.perf_counter()
-        for i in range(0, len(documents), batch_size):
-            chunk = documents[i : i + batch_size]
-            batch_scores = self._rerank_batch(query, chunk)
+        indexed = list(enumerate(documents))
+        if len(indexed) > batch_size:
+            indexed.sort(key=lambda item: len(item[1]))
+        for i in range(0, len(indexed), batch_size):
+            chunk = indexed[i : i + batch_size]
+            batch_scores = self._rerank_batch(query, [doc for _, doc in chunk])
             if batch_scores:
-                scores.extend(batch_scores)
-            else:
-                scores.extend([0.0] * len(chunk))
+                for (orig_idx, _), score in zip(chunk, batch_scores, strict=True):
+                    scores[orig_idx] = score
         rerank_ms = (time.perf_counter() - t0) * 1000
         logger.debug(
             "BGEM3Reranker reranked %d docs in %.2f ms (batch_size=%d)",
