@@ -8,11 +8,12 @@ commands) + local MCP server (20 tools).
 ```
 src/power_framework/       # Core library
   core/                    #   models, parser, indexer, linter, searcher, application service
-  mcp/                     #   official MCP SDK v2 server (20 async tools)
+  mcp/                     #   official MCP SDK v2 server (20 async tools) + shared policy/redaction
+  mcpfs/                   #   opt-in Linux FUSE3 bridge over pinned openai/mcpfs (disabled by default)
 tests/                     # Pytest suite; CI enforces coverage >=70%
 scripts/                   # Dev/CI utilities
-docs/                      # MkDocs-material documentation site
-skills/                    # MCP skill definitions
+docs/                      # MkDocs-material documentation site (incl. docs/mcpfs/)
+skills/                    # MCP skill definitions (power, power-mcpfs)
 ```
 
 ## Development Commands
@@ -44,11 +45,13 @@ pre-commit run --all-files # Git hooks (ruff + mypy + pip-audit)
 | `core/linter.py`      | Health checks: links, metadata, orphans, stale/expired |
 | `core/searcher.py`    | FTS5/dense/hybrid/reranked search (`auto` default; labelled FTS fallback) |
 | `experimental/embeddings.py` | Optional BGE-M3 ONNX (1024d) + MiniLM fallback       |
-| `mcp/power_server.py` | official MCP SDK v2, 20 async tools over local stdio |
+| `mcp/policy.py`, `mcp/redaction.py` | Shared fail-closed profiles (`disabled`, `readonly`, `operator`), `--project` isolation, and credential redaction |
+| `mcp/power_server.py` | official MCP SDK v2, 20 async tools over local stdio (optional policy hook via `POWER_MCP_POLICY_PROFILE`) |
+| `mcpfs/`              | Opt-in POWER MCPFS Bridge (`server.py`, `resources.py`, unprivileged `lifecycle.py`, `cli.py`) over pinned `openai/mcpfs` (Linux FUSE3) |
 
 ## Workflow
 
-1. Branch from `main`: `feature/name` or `fix/name`
+1. Branch from `main` (or the active `release/*` maintenance branch for patch releases): `feature/name` or `fix/name`
 2. Implement with tests (regression coverage required)
 3. Run full gate: `ruff check . && mypy src && pytest tests/ -v`
 4. GPG-signed commit, push, open PR
@@ -67,6 +70,7 @@ pre-commit run --all-files # Git hooks (ruff + mypy + pip-audit)
 - `holistic-analysis` — Codebase analysis + step-by-step verification protocol
 - `cleanup-branches` — Remove merged git branches
 - `power` — Vault maintenance workflow (lint, index, heal, search, archive)
+- `power-mcpfs` — Opt-in Linux FUSE3 progressive disclosure workflow (`$MOUNT/search`, `readonly`/`operator` profiles, `--project` isolation, scoped `power://` resources)
 
 The canonical search default is `auto`: verified dense only when the local
 generation/provider is ready, otherwise an explicit FTS result with fallback

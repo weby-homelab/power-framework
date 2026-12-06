@@ -6,7 +6,7 @@ sync/doctor правила. Авторитетна правда — `power docto
 
 ## Runtime version
 
-`v3.7.15` — runtime contract: **26 CLI commands** + **20 MCP tools** (official MCP Python SDK v2).
+`v3.7.16` — runtime contract: **26 CLI commands** + **20 MCP tools** (official MCP Python SDK v2), plus optional Linux FUSE3 **POWER MCPFS Bridge**.
 
 ## CLI (26 команд)
 
@@ -35,7 +35,7 @@ sync/doctor правила. Авторитетна правда — `power docto
 23. `power control-plane <path> [--apply]` — preview або materialize visible status view
 24. `power maintenance <path> [--apply]` — hash-bound preview/apply для reversible repairs
 25. `power migrate-state <path>` — content-free read-only state-plane inventory; apply is fail-closed
-26. `power integrations <doctor|mcp-config|skill-check|skill-install|install>` — generic dry-run-first suite integration and managed native install flows
+26. `power integrations <doctor|mcp-config|skill-check|skill-install|install|mcpfs>` — generic dry-run-first suite integration, managed native install flows, and optional MCPFS FUSE3 lifecycle (`doctor`, `install`, `mount`, `status`, `list`, `refresh`, `unmount`, `uninstall`)
 
 ## MCP Tools (20) — official MCP Python SDK v2
 
@@ -161,3 +161,22 @@ power sync PATH [--fts-only] [--force] [--strict | --allow-partial] [--accept-de
 - Resource control: `POWER_EMBED_BATCH_SIZE`, `POWER_EMBED_NUM_THREADS`,
   `POWER_EMBED_COMMIT_EVERY`, `POWER_SYNC_VMEM_LIMIT_MB`.
 - Повний environment contract (`environment.variables`) — у `power doctor --json`.
+
+## POWER MCPFS Bridge (opt-in, Linux FUSE3)
+
+- **Default disabled:** `POWER_MCPFS_ENABLED=0` за замовчуванням; нативний
+  `power-mcp` stdio лишається основним транспортом без змін.
+- **Pinned upstream:** `openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c`
+  (Apache-2.0), unprivileged FUSE3, `mcpfs-fusefs` керується через
+  `power integrations mcpfs ...`.
+- **Fail-closed policy boundary:** канонічна політика й редагування розміщені в
+  `power_framework.mcp.policy` / `power_framework.mcp.redaction`; підтримуються
+  профілі `disabled`, `readonly` (за замовчуванням) і `operator` та
+  ортогональне обмеження `--project <rel_dir>`. Деструктивні й approval-gated
+  інструменти (`apply_memory_change`, `archive_notes`, `heal_frontmatter_tool`)
+  заборонені на всіх монтуваннях MCPFS. `POWER_MCP_POLICY_PROFILE` опційно
+  застосовує ті самі обмеження на нативному `power-mcp`.
+- **Bounded resources & skills:** read-only `power://` ресурси (до 1 MiB,
+  `O_NOFOLLOW`, блокування секретних файлів і системних директорій) і
+  `io.modelcontextprotocol/skills` (`power`, `power-mcpfs` з SHA-256). Інструкція
+  роботи з монтуванням — у `skills/power-mcpfs/SKILL.md`.

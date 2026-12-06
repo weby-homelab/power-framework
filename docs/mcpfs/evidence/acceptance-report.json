@@ -1,0 +1,48 @@
+{
+  "base_commit": "9798f151aafc89ddd3f4115304a0c986391b1f11",
+  "base_version": "3.7.15",
+  "default_enabled": false,
+  "feature_branch": "feature/3.7.16-mcpfs-bridge",
+  "fuse3_live_verified": true,
+  "gates": {
+    "check_doc_drift": "PASS",
+    "complexity_dashboard": "PASS (cli_commands=26, mcp_tools=20)",
+    "mkdocs_strict": "PASS",
+    "mypy_strict": "PASS (113 source files)",
+    "rollback_verified": "PASS",
+    "ruff_check": "PASS",
+    "ruff_format": "PASS"
+  },
+  "independent_review": {
+    "open_p0": 0,
+    "open_p1": 0,
+    "reviewers": [
+      "Architecture",
+      "Security",
+      "Reliability & QA",
+      "Performance"
+    ]
+  },
+  "invariants": {
+    "base_dependencies_added": 0,
+    "cli_commands": 26,
+    "mcp_tools": 20,
+    "native_mcp_compatibility": "preserved"
+  },
+  "project": "POWER Framework",
+  "requested_target_label": "3.7.16",
+  "schema_version": "power.mcpfs.acceptance.v1",
+  "skills_extension_verified": true,
+  "status": "READY",
+  "tests": {
+    "coverage_percent": 81.71,
+    "full_offline_regression": "1458 passed, 4 skipped, 17 deselected (real_neural/bench)",
+    "live_fuse_verified": true,
+    "mcpfs_suite": "22 passed (0 failed, 0 skipped)"
+  },
+  "unprivileged_only": true,
+  "upstream_cargo_lock_sha256": "0c2dbc886cbee31281b3c0535ab842989078244d95a57df720873c5409936741",
+  "upstream_mcpfs_commit": "48b359f59fb58b7d679594d42dadaa205fd2e62c",
+  "upstream_mcpfs_repo": "https://github.com/openai/mcpfs",
+  "virtiofs_status": "experimental_not_required_for_mvp"
+}

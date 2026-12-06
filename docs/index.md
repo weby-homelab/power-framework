@@ -1,4 +1,4 @@
-# P.O.W.E.R. Framework 3.7.11
+# P.O.W.E.R. Framework 3.7.16
 
 P.O.W.E.R. is a local-first, Git-native toolkit for structured knowledge bases. It combines
 P.A.R.A., validated OKF frontmatter, hierarchical indexes, full-text and semantic retrieval,
@@ -19,7 +19,7 @@ and an MCP interface for AI agents.
 - [Матриця підтримки платформ](support-matrix.ua.md)
 - [Інвентаризація документації](documentation-inventory.ua.md)
 
-These guides define the current `v3.7.11` patch release artifact contract, use an
+These guides define the current `v3.7.16` patch release artifact contract, use an
 isolated virtual environment, and include acceptance checks. Publication is
 complete only when the signed tag, wheel, source archive, SBOM, and release
 receipts can be read back from GitHub. The
@@ -60,6 +60,11 @@ are explicitly preserved as v1.6 historical snapshots.
 - [Architecture](architecture.md)
 - [Application API v2 and source read model](api/application.md)
 - [Security threat model](threat-model.md)
+- [MCPFS Bridge Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md)
+- [MCPFS Bridge Agent Guide](mcpfs/POWER-MCPFS-AGENT-GUIDE.md)
+- [POWER 3.7.16 release notes](release-3.7.16.md)
+- [POWER 3.7.15 release notes](release-3.7.15.md)
+- [POWER 3.7.14 release notes](release-3.7.14.md)
 - [POWER 3.7.13 patch release notes](release-3.7.13.md)
 - [POWER 3.7.12 patch release notes](release-3.7.12.md)
 - [POWER 3.7.11 patch release notes](release-3.7.11.md)

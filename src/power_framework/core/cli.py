@@ -971,6 +971,10 @@ def _cmd_integrations(args: argparse.Namespace) -> int:
                 )
             else:
                 print(json.dumps(plan, ensure_ascii=False, sort_keys=True))
+        elif args.integration_command == "mcpfs":
+            from power_framework.mcpfs.cli import cmd_mcpfs
+
+            return cmd_mcpfs(args)
         else:  # pragma: no cover - argparse enforces the choices
             raise ValueError(f"unsupported integration command: {args.integration_command}")
     except (KeyError, PermissionError, RuntimeError, ValueError, OSError) as exc:
@@ -1472,6 +1476,10 @@ def main() -> None:
         "--approved", action="store_true", help="Explicitly approve the native install"
     )
     p_install.set_defaults(func=_cmd_integrations)
+
+    from power_framework.mcpfs.cli import register_mcpfs_subparser
+
+    register_mcpfs_subparser(integration_sub)
 
     p_connect = subparsers.add_parser(
         "connect", help="Plan or apply a conflict-safe local MCP client connection"

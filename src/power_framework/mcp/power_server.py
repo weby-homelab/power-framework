@@ -26,14 +26,23 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import CallToolResult, InputRequiredResult, TextContent, ToolAnnotations
+from mcp.types import (
+    CallToolResult,
+    InputRequiredResult,
+    TextContent,
+    ToolAnnotations,
+)
+from mcp.types import (
+    Tool as MCPTool,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -72,6 +81,11 @@ from power_framework.experimental.relations import (
 )
 
 from .contract import agent_integration_descriptor, mcp_discovery_contract
+from .policy import (
+    PolicyError,
+    apply_policy_result_filter,
+    policy_from_env,
+)
 from .preflight import require_configured_vault_root
 
 logger = logging.getLogger(__name__)
@@ -131,6 +145,18 @@ class PowerMCPServer(MCPServer):
             structured_output=structured_output,
         )
 
+    async def list_tools(self) -> list[MCPTool]:
+        """List authorized tools, honoring active MCP policy when configured."""
+        tools = await super().list_tools()
+        try:
+            policy = policy_from_env(require_explicit_enable=False)
+            if policy is not None:
+                return policy.authorize_tool_list(tools)
+        except (PolicyError, ValueError):
+            logger.warning("MCP list_tools denied by active policy")
+            return []
+        return tools
+
     async def call_tool(
         self,
         name: str,
@@ -138,13 +164,30 @@ class PowerMCPServer(MCPServer):
         context: Any = None,
     ) -> CallToolResult | InputRequiredResult:
         """Execute a tool and convert SDK execution errors to safe results."""
+        policy = None
         try:
+            policy = policy_from_env(require_explicit_enable=False)
+            if policy is not None:
+                arguments = policy.authorize_tool_call(name, arguments)
+                os.environ["POWER_MODEL_OFFLINE"] = "1"
+                os.environ["HF_HUB_OFFLINE"] = "1"
             result = await super().call_tool(name, arguments, context)
-        except ToolError as exc:
+        except (PolicyError, ValueError, ToolError) as exc:
             logger.info("MCP tool execution failed: %s", name)
             return CallToolResult(
                 content=[TextContent(type="text", text=_safe_mcp_error_text(exc))],
                 is_error=True,
+            )
+        if policy is not None:
+            return cast(
+                "CallToolResult | InputRequiredResult",
+                apply_policy_result_filter(
+                    policy,
+                    name,
+                    result,
+                    TextContent,
+                    CallToolResult,
+                ),
             )
         return result
 
