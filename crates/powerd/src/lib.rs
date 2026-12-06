@@ -1,5 +1,11 @@
-//! UDS JSON-RPC contract types for `powerd` <-> `power-knowledge` IPC.
+//! `powerd` single-writer daemon runtime and UDS JSON-RPC contract types.
 #![forbid(unsafe_code)]
+
+pub mod http_server;
+pub mod knowledge_client;
+pub mod ledger_actor;
+pub mod service;
+pub mod uds_server;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

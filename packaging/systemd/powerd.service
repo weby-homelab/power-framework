@@ -1,0 +1,29 @@
+[Unit]
+Description=POWER Control Plane Single-Writer Daemon (powerd)
+After=default.target
+
+[Service]
+Type=simple
+StateDirectory=power
+StateDirectoryMode=0700
+RuntimeDirectory=power
+RuntimeDirectoryMode=0700
+EnvironmentFile=-%h/.config/power/powerd.env
+ExecStart=%h/.local/bin/powerd --ledger-db %S/power/ledger.db --socket %t/power/powerd.sock --knowledge-socket %t/power/knowledge.sock --workspace-root %h/vault
+Restart=on-failure
+RestartSec=2s
+
+# Hardened Linux sandbox directives
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%S/power %t/power %h/vault
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=512M
+CPUQuota=50%
+
+[Install]
+WantedBy=default.target
