@@ -43,8 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Enabled length-sorted batching with bucketed padding (`pad_to_multiple_of=64`)
   in `BGEM3OnnxManager.embed_batch`, `BGEM3Reranker.rerank`, and
-  `index_sync._embed_and_store`, preserving exact output order and skipping
-  empty/whitespace inputs before inference.
+  `index_sync._embed_and_store`, preserving exact output order;
+  `BGEM3OnnxManager.embed_batch` also skips empty/whitespace inputs before
+  inference.
 - Synced `README.md`, `README.ua.md` (fixed `Codex` agent list parity,
   `src/power_framework/web/NOTICE.md` attribution link, and CLI description),
   OpenVINO guides, API docs, skills, and release manifests to `v3.7.17`.

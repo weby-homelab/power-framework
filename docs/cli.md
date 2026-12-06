@@ -160,11 +160,11 @@ the session exposes a callable `disable_fallback()` hook, POWER calls it to
 disable ORT's run-time provider retry for that session. The actual bound
 provider is logged during initialization.
 
-`auto` prefers CUDA, ROCm, OpenVINO, then DirectML. In `auto` mode, OpenVINO
-selects `GPU` when an accessible Intel `/dev/dri/renderD*` (`0x8086`) node is
-present on Linux and `CPU` otherwise; if OpenVINO GPU session creation fails in
-`auto` mode, POWER falls back to OpenVINO `CPU` and then
-`CPUExecutionProvider`. OpenVINO uses `POWER_EMBED_DEVICE_TYPE` (explicit
+`auto` prefers CUDA, ROCm, OpenVINO, then DirectML. In `auto` mode on Linux,
+OpenVINO selects `GPU` when an accessible Intel `/dev/dri/renderD*` (`0x8086`)
+node is present and `CPU` otherwise (non-Linux platforms retain the `GPU`
+default); if OpenVINO GPU session creation fails in `auto` mode, POWER falls
+back to OpenVINO `CPU` and then `CPUExecutionProvider`. OpenVINO uses `POWER_EMBED_DEVICE_TYPE` (explicit
 `openvino` defaults to `GPU`; for example `GPU.0` or `CPU`), not
 `POWER_EMBED_DEVICE_ID`. GPU targets default to `precision="FP16"`
 (`POWER_OPENVINO_PRECISION`) and persistent kernel caching

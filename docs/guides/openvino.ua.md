@@ -39,7 +39,7 @@ python -c "import onnxruntime as ort; print(ort.get_available_providers())"
 | --- | --- |
 | `POWER_EMBED_DEVICE=openvino` | Вимагати OpenVINO для embeddings. |
 | `POWER_RERANKER_DEVICE=openvino` | Вимагати OpenVINO для reranker. |
-| `POWER_EMBED_DEVICE_TYPE` | Пристрій OpenVINO; явний `openvino` типово бере `GPU`, тоді як `auto` автоматично обирає `GPU` за наявності доступного Intel `/dev/dri/renderD*` (`0x8086`) або `CPU` без нього. Можна задати `GPU.0`, `GPU.1` чи `CPU`. |
+| `POWER_EMBED_DEVICE_TYPE` | Пристрій OpenVINO; явний `openvino` типово бере `GPU`, тоді як `auto` на Linux автоматично обирає `GPU` за наявності доступного Intel `/dev/dri/renderD*` (`0x8086`) або `CPU` без нього (поза Linux зберігається типовий `GPU`). Можна задати `GPU.0`, `GPU.1` чи `CPU`. |
 | `POWER_RERANKER_DEVICE_TYPE` | Окремий тип пристрою reranker; якщо не задано, успадковує тип embeddings. |
 | `POWER_OPENVINO_PRECISION` | Перевизначення точності OpenVINO; для GPU типово `FP16` (`default` прибирає опцію). |
 | `POWER_OPENVINO_CACHE_DIR` | Каталог кешу скомпільованих ядер OpenVINO; для GPU типово `$XDG_CACHE_HOME/power-framework/openvino` (`off`/`0`/`false`/`none` вимикає кеш). |

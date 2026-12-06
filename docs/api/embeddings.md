@@ -45,7 +45,8 @@ when it is unset. Supported values are `auto`, `cpu`, `cuda`, `rocm`, `openvino`
   not retain the invalid session.
 - OpenVINO resolves `device_type` automatically in `auto` mode (`GPU` when an
   accessible Intel `/dev/dri/renderD*` `0x8086` node is present on Linux,
-  otherwise `CPU`). Explicit `openvino` defaults `POWER_EMBED_DEVICE_TYPE` to
+  `CPU` on Linux without an accessible Intel render node, and `GPU` on
+  non-Linux platforms). Explicit `openvino` defaults `POWER_EMBED_DEVICE_TYPE` to
   `GPU`; `POWER_RERANKER_DEVICE_TYPE` overrides it for the reranker. GPU targets
   default to `precision="FP16"` (overridable via `POWER_OPENVINO_PRECISION`) and
   persistent kernel caching under `$XDG_CACHE_HOME/power-framework/openvino`

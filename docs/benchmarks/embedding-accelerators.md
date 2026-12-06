@@ -42,9 +42,11 @@ Earlier 16-chunk micro-benchmark on the same host (`batch_size=8`, `threads=4`, 
 | OpenVINO Iris Xe GPU (`FP16`, varying lengths) | 2.80 s | 5.72 ch/s | 85 → 87°C |
 | OpenVINO Iris Xe GPU (`FP16`, fixed length) | 2.14 s | 7.49 ch/s | 90 → 91°C |
 
-**SoC thermal note:** On mobile/SoC Intel processors (`i7-1165G7`), CPU cores and the Iris Xe iGPU share the same silicon die and `TCPU` thermal package. Peak temperatures reach ~85–91°C under sustained load in either mode, but because Iris Xe finishes dense indexing **4.0×–6.3× faster**, total wall-clock heat duration and total energy (Wh) drop proportionally while leaving CPU cores responsive for interactive work.
+**SoC thermal note:** On mobile/SoC Intel processors (`i7-1165G7`), CPU cores and the Iris Xe iGPU share the same silicon die and `TCPU` thermal package. Peak temperatures reach ~85–91°C under sustained load in either mode, but because Iris Xe finishes dense indexing **4.0×–6.3× faster**, sustained thermal load duration drops proportionally while leaving CPU cores responsive for interactive work.
 
 ## Reproduce on Your Host
+
+Prerequisite: populate the pinned `aapot/bge-m3-onnx` snapshot in your local Hugging Face cache first (for example via a prior `power sync`), because this offline benchmark never downloads models.
 
 ```bash
 POWER_EGRESS_POLICY=deny POWER_MODEL_OFFLINE=1 \

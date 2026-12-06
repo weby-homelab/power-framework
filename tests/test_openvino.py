@@ -207,7 +207,15 @@ def test_managers_create_and_verify_accelerator_session(
                 ]
                 if mode == "auto":
                     expected_providers.append((CPU, {"arena_extend_strategy": "kSameAsRequested"}))
-                assert providers == expected_providers
+                if len(calls) == 1:
+                    assert providers == expected_providers
+                else:
+                    assert mode == "auto"
+                    assert bound == CPU
+                    assert providers == [
+                        (OPENVINO, _expected_cpu_opts()),
+                        (CPU, {"arena_extend_strategy": "kSameAsRequested"}),
+                    ]
             assert sess_options.enable_cpu_mem_arena is False
             assert sess_options.intra_op_num_threads >= 1
             assert sess_options.inter_op_num_threads == 1
@@ -277,7 +285,7 @@ def test_managers_create_and_verify_accelerator_session(
         result = manager.embed("probe") if kind == "embedding" else manager.rerank("q", ["doc"])
         assert len(result) == (1024 if kind == "embedding" else 1)
         assert manager.active_provider == (CPU if runtime_failure else bound)
-    assert len(calls) == 1
+    assert len(calls) == (2 if mode == "auto" and bound == CPU else 1)
 
 
 @pytest.mark.parametrize("mode", ["auto", "cpu"])
@@ -321,6 +329,11 @@ def test_openvino_gpu_accessible_detects_intel_vendor_and_permissions(monkeypatc
     # Unreadable Intel render node returns False.
     vendor.write_text("0x8086\n", encoding="utf-8")
     monkeypatch.setattr(embeddings.os, "access", lambda _p, _m: False)
+    assert embeddings._openvino_gpu_accessible() is False
+
+    # Missing sysfs vendor file must not be treated as a verified Intel GPU.
+    monkeypatch.setattr(embeddings.os, "access", lambda _p, _m: True)
+    vendor.unlink()
     assert embeddings._openvino_gpu_accessible() is False
 
 
@@ -394,6 +407,45 @@ def test_create_onnx_session_auto_falls_back_from_gpu_to_ov_cpu_then_cpu(monkeyp
     assert attempts[0][0][1]["device_type"] == "GPU"
     assert attempts[1][0][1]["device_type"] == "CPU"
     assert attempts[2] == [(CPU, {"arena_extend_strategy": "kSameAsRequested"})]
+
+
+def test_create_onnx_session_auto_retries_ov_cpu_when_gpu_degrades_to_cpu(monkeypatch):
+    monkeypatch.setattr(embeddings, "_openvino_gpu_accessible", lambda: True)
+    monkeypatch.setenv("POWER_EMBED_DEVICE", "auto")
+    attempts: list[list[object]] = []
+
+    class DegradingSession:
+        def __init__(self, path, *, providers, sess_options):
+            attempts.append(providers)
+            first = providers[0]
+            first_name = first[0] if isinstance(first, tuple) else first
+            first_opts = first[1] if isinstance(first, tuple) else {}
+            if first_name == OPENVINO and first_opts.get("device_type") == "GPU":
+                # ORT internally degraded GPU to CPUExecutionProvider without raising.
+                self._bound = [CPU]
+            else:
+                self._bound = [first_name]
+
+        def get_providers(self):
+            return self._bound
+
+    class FakeOpts:
+        def add_session_config_entry(self, _k, _v):
+            pass
+
+    fake_ort = SimpleNamespace(
+        InferenceSession=DegradingSession,
+        get_available_providers=lambda: [CPU, OPENVINO],
+    )
+    providers = embeddings.select_onnx_providers(fake_ort)
+    session, active = embeddings.create_onnx_session(
+        fake_ort, "model.onnx", providers, FakeOpts(), "POWER_EMBED_DEVICE"
+    )
+    assert active == OPENVINO
+    assert session.get_providers() == [OPENVINO]
+    assert len(attempts) == 2
+    assert attempts[0][0][1]["device_type"] == "GPU"
+    assert attempts[1][0][1]["device_type"] == "CPU"
 
 
 def test_bge_embed_batch_sorts_by_length_buckets_padding_and_preserves_order(monkeypatch):

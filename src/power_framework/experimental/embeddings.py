@@ -225,13 +225,14 @@ def _openvino_gpu_accessible() -> bool:
         if not os.access(node, os.R_OK | os.W_OK):
             continue
         vendor_path = Path("/sys/class/drm") / node.name / "device" / "vendor"
-        if vendor_path.is_file():
-            try:
-                vendor = vendor_path.read_text(encoding="utf-8").strip().lower()
-            except OSError:
-                continue
-            if vendor != "0x8086":
-                continue
+        if not vendor_path.is_file():
+            continue
+        try:
+            vendor = vendor_path.read_text(encoding="utf-8").strip().lower()
+        except OSError:
+            continue
+        if vendor != "0x8086":
+            continue
         return True
     return False
 
@@ -401,12 +402,29 @@ def create_onnx_session(
         candidates.append([cpu_provider])
 
     last_exc: Exception | None = None
+    has_ov_cpu_fallback = (
+        requested == "auto"
+        and len(candidates) >= 3
+        and bool(candidates[1])
+        and _provider_name(candidates[1][0]).casefold() == "openvinoexecutionprovider"
+    )
     for idx, candidate in enumerate(candidates):
         try:
             session = ort.InferenceSession(
                 model_path, providers=candidate, sess_options=session_options
             )
             active_provider = verify_bound_provider(session, candidate, env_var)
+            if (
+                idx == 0
+                and has_ov_cpu_fallback
+                and active_provider.casefold() == "cpuexecutionprovider"
+            ):
+                logger.warning(
+                    "ONNX Runtime degraded OpenVINO GPU to CPUExecutionProvider in auto mode; "
+                    "trying OpenVINO CPU with bounded threads"
+                )
+                last_exc = RuntimeError("openvino_gpu_degraded_to_cpu_ep")
+                continue
             return session, active_provider
         except Exception as exc:
             last_exc = exc

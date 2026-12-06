@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import platform
+import sys
 import tempfile
 import time
 from dataclasses import asdict, dataclass
@@ -191,12 +192,25 @@ def _run_arm(
     so.enable_cpu_mem_arena = False
     so.intra_op_num_threads = threads
     so.inter_op_num_threads = 1
+    first_provider = spec.providers[0]
+    expected_provider = str(
+        first_provider[0] if isinstance(first_provider, tuple) else first_provider
+    )
+    if expected_provider.casefold() != "cpuexecutionprovider":
+        so.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
 
     t0 = time.perf_counter()
     session = ort.InferenceSession(str(model_path), providers=spec.providers, sess_options=so)
     init_s = time.perf_counter() - t0
     bound = session.get_providers()
     bound_provider = str(bound[0]) if bound else "unknown"
+    if bound_provider.casefold() != expected_provider.casefold():
+        raise RuntimeError(
+            f"Benchmark arm {spec.name!r} requested {expected_provider} but bound {bound}"
+        )
+    disable_fallback = getattr(session, "disable_fallback", None)
+    if callable(disable_fallback):
+        disable_fallback()
 
     if spec.pad_multiple and spec.pad_multiple > 1:
         tokenizer.enable_padding(pad_to_multiple_of=spec.pad_multiple)
@@ -240,6 +254,12 @@ def _run_arm(
             out_vecs[orig_idx] = vec
     run_s = time.perf_counter() - t1
     temp_after = _read_tcpu_celsius()
+    post_bound = session.get_providers()
+    post_provider = str(post_bound[0]) if post_bound else "unknown"
+    if post_provider.casefold() != bound_provider.casefold():
+        raise RuntimeError(
+            f"Benchmark arm {spec.name!r} fell back from {bound_provider} to {post_provider}"
+        )
 
     del session
     stacked = np.stack(out_vecs)
@@ -263,6 +283,13 @@ def run_benchmark(
     *, chunks: int = 32, batch_size: int = 8, threads: int | None = None
 ) -> dict[str, Any]:
     """Run all locally available BGE-M3 arms and return a content-free report."""
+    if chunks <= 0:
+        raise ValueError("chunks must be > 0")
+    if batch_size <= 0:
+        raise ValueError("batch_size must be > 0")
+    if threads is not None and threads <= 0:
+        raise ValueError("threads must be > 0")
+
     import numpy as np
     import onnxruntime as ort
     from tokenizers import Tokenizer
@@ -314,7 +341,9 @@ def run_benchmark(
             "python": platform.python_version(),
             "onnxruntime_version": getattr(ort, "__version__", "unknown"),
             "available_providers": sorted(available),
-            "openvino_gpu_accessible": _openvino_gpu_accessible(),
+            "openvino_gpu_accessible": _openvino_gpu_accessible()
+            if sys.platform == "linux"
+            else None,
         },
         "parameters": {
             "model": f"{BGE_M3_PINNED_REPO}@{BGE_M3_PINNED_REVISION}",
@@ -350,6 +379,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=None, help="Optional JSON output path")
     parser.add_argument("--markdown", action="store_true", help="Print Markdown table")
     args = parser.parse_args()
+    if args.chunks <= 0:
+        parser.error("--chunks must be > 0")
+    if args.batch_size <= 0:
+        parser.error("--batch-size must be > 0")
+    if args.threads is not None and args.threads <= 0:
+        parser.error("--threads must be > 0")
 
     report = run_benchmark(chunks=args.chunks, batch_size=args.batch_size, threads=args.threads)
     if args.output is not None:

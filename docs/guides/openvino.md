@@ -38,7 +38,7 @@ The direct BGE reranker does not require FastEmbed.
 | --- | --- |
 | `POWER_EMBED_DEVICE=openvino` | Require OpenVINO for embeddings. |
 | `POWER_RERANKER_DEVICE=openvino` | Require OpenVINO for reranking; unset inherits embedding mode. |
-| `POWER_EMBED_DEVICE_TYPE` | OpenVINO target; explicit `openvino` defaults to `GPU`, while `auto` selects `GPU` when an accessible Intel `/dev/dri/renderD*` (`0x8086`) node is present and `CPU` otherwise. `GPU.0`, `GPU.1`, or `CPU` can be supplied. |
+| `POWER_EMBED_DEVICE_TYPE` | OpenVINO target; explicit `openvino` defaults to `GPU`, while `auto` selects `GPU` on Linux when an accessible Intel `/dev/dri/renderD*` (`0x8086`) node is present and `CPU` otherwise (non-Linux retains the `GPU` default). `GPU.0`, `GPU.1`, or `CPU` can be supplied. |
 | `POWER_RERANKER_DEVICE_TYPE` | Override OpenVINO target for reranking; unset inherits embedding type. |
 | `POWER_OPENVINO_PRECISION` | Override OpenVINO precision hint. Defaults to `FP16` for GPU targets (`default` omits the hint). |
 | `POWER_OPENVINO_CACHE_DIR` | Override OpenVINO compiled-kernel cache directory. Defaults to `$XDG_CACHE_HOME/power-framework/openvino` on GPU targets (`off`/`0`/`false`/`none` disables caching). |
