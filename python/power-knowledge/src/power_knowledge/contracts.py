@@ -178,7 +178,7 @@ class BrokerAuditEvent(BaseModel):
 
 
 class KnowledgeQueryParams(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     vault_root: str = Field(..., min_length=1)
     query: str = Field(..., min_length=1, max_length=2048)
@@ -188,7 +188,7 @@ class KnowledgeQueryParams(BaseModel):
 
 
 class KnowledgeSyncParams(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     vault_root: str = Field(..., min_length=1)
     full_rebuild: bool
@@ -196,21 +196,21 @@ class KnowledgeSyncParams(BaseModel):
 
 
 class KnowledgeAuditParams(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     vault_root: str = Field(..., min_length=1)
     include_rot: bool
 
 
 class KnowledgeHealPlanParams(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     vault_root: str = Field(..., min_length=1)
     apply: bool
 
 
 class KnowledgeHealthParams(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     vault_root: str | None
 
@@ -233,9 +233,9 @@ _METHOD_PARAM_TYPES: dict[str, type[BaseModel]] = {
 
 
 class KnowledgeRpcRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
-    jsonrpc: Literal["2.0"] = "2.0"
+    jsonrpc: Literal["2.0"]
     id: str | int
     method: KnowledgeRpcMethod
     trace_id: str = Field(..., pattern=TRACE_ID_PATTERN)
@@ -252,7 +252,7 @@ class KnowledgeRpcRequest(BaseModel):
 
 
 class KnowledgeRpcError(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     code: int
     message: str = Field(..., min_length=1)
@@ -260,7 +260,7 @@ class KnowledgeRpcError(BaseModel):
 
 
 class KnowledgeRpcResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     jsonrpc: Literal["2.0"] = "2.0"
     id: str | int

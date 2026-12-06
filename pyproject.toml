@@ -215,6 +215,9 @@ disable_error_code = [
 "tests/test_fts_operator_benchmark.py" = ["S101", "T20", "RUF001", "RUF002", "RUF003"]
 "scripts/check_search_quality.py" = ["T20", "S310", "RUF001"]
 "src/power_framework/core/cli.py" = ["T201"]
+"plugins/power-plugin-mcpfs/src/power_plugin_mcpfs/cli.py" = ["T201"]
+"plugins/*/tests/*" = ["S101", "T20"]
+"python/*/tests/*" = ["S101", "T20"]
 "src/power_framework/mcp/power_server.py" = ["S104"]
 # FastAPI declares dependency/form providers in route signatures; these calls are
 # route metadata, not eagerly executed application work.

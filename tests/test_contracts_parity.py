@@ -178,6 +178,7 @@ def test_knowledge_rpc_contract_models_validate_and_reject_mismatches() -> None:
         root_validator.validate({})
 
     req = KnowledgeRpcRequest(
+        jsonrpc="2.0",
         id=1,
         method="knowledge.query",
         trace_id="0123456789abcdef0123456789abcdef",

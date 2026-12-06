@@ -261,6 +261,11 @@ async fn handle_uds_append(
         .get("idempotency_key")
         .and_then(Value::as_str)
         .map(ToOwned::to_owned);
+    let caller_source = params
+        .get("source")
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned)
+        .or_else(|| Some("power_cli".to_owned()));
     let ev = state
         .append_event(
             &project_id,
@@ -268,7 +273,7 @@ async fn handle_uds_append(
                 event_type,
                 actor,
                 payload,
-                source: Some("power_cli".to_owned()),
+                source: caller_source,
                 idempotency_key,
             },
             trace_id,

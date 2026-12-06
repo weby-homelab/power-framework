@@ -1524,9 +1524,13 @@ def main() -> None:
     )
     p_install.set_defaults(func=_cmd_integrations)
 
-    from power_framework.mcpfs.cli import register_mcpfs_subparser
+    try:
+        from importlib import import_module
 
-    register_mcpfs_subparser(integration_sub)
+        plugin_cli = import_module("power_plugin_mcpfs.cli")
+        plugin_cli.register_mcpfs_subparser(integration_sub)
+    except ImportError:
+        pass
 
     p_connect = subparsers.add_parser(
         "connect", help="Plan or apply a conflict-safe local MCP client connection"

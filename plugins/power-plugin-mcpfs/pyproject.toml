@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "power-plugin-mcpfs"
+version = "0.1.0"
+description = "Optional detached FUSE3/mcpfs client bridge plugin delegating all state and policy to powerd"
+requires-python = ">=3.13,<3.15"
+license = "GPL-3.0-only"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/power_plugin_mcpfs"]

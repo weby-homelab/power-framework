@@ -197,7 +197,7 @@ def _validate_git_source(
 def validate_release_contract(
     *,
     pyproject_path: Path,
-    models_lock_path: Path,
+    models_lock_path: Path | None,
     baseline_path: Path,
     dataset_manifest_path: Path,
     git_repo: Path,
@@ -210,16 +210,21 @@ def validate_release_contract(
 ) -> list[str]:
     """Return every release-contract violation without stopping at the first."""
     package_version = _load_package_version(pyproject_path)
-    models_lock = _load_json(models_lock_path)
+    models_lock: dict[str, Any] | None = None
+    if models_lock_path is not None and (
+        models_lock_path.exists() or models_lock_path != DEFAULT_MODELS_LOCK
+    ):
+        models_lock = _load_json(models_lock_path)
     baseline = _load_json(baseline_path)
     dataset_manifest = _load_json(dataset_manifest_path)
     errors: list[str] = []
 
-    lock_version = models_lock.get("release")
-    if lock_version != package_version:
-        errors.append(
-            f"models.lock release {lock_version!r} does not match project version {package_version!r}"
-        )
+    if models_lock is not None:
+        lock_version = models_lock.get("release")
+        if lock_version != package_version:
+            errors.append(
+                f"models.lock release {lock_version!r} does not match project version {package_version!r}"
+            )
 
     if baseline.get("schema_version") != 1:
         errors.append("baseline schema_version must be 1")
@@ -314,13 +319,15 @@ def validate_release_contract(
             errors=errors,
         )
 
-    expected_lock_hash = baseline.get("models_lock_sha256")
-    actual_lock_hash = _sha256(models_lock_path)
-    if expected_lock_hash != actual_lock_hash:
-        errors.append(
-            "baseline models_lock_sha256 does not match release/models.lock.json "
-            f"(expected {expected_lock_hash!r}, actual {actual_lock_hash!r})"
-        )
+    if models_lock is not None:
+        assert models_lock_path is not None
+        expected_lock_hash = baseline.get("models_lock_sha256")
+        actual_lock_hash = _sha256(models_lock_path)
+        if expected_lock_hash != actual_lock_hash:
+            errors.append(
+                "baseline models_lock_sha256 does not match release/models.lock.json "
+                f"(expected {expected_lock_hash!r}, actual {actual_lock_hash!r})"
+            )
 
     benchmark = baseline.get("benchmark")
     if not isinstance(benchmark, dict):

@@ -103,8 +103,10 @@ jobs:
       - name: Check Python architecture boundaries and sidecar types
         run: |
           uv run tach check
-          uv run mypy --strict python/power-knowledge/src
-          uv run pytest tests/test_contracts_parity.py -q --no-cov --override-ini=addopts=
+          uv run tach check --exact
+          uv run ruff check python/power-knowledge/ plugins/power-plugin-mcpfs/
+          uv run mypy --strict python/power-knowledge/src plugins/power-plugin-mcpfs/src
+          uv run pytest tests/test_contracts_parity.py python/power-knowledge/tests plugins/power-plugin-mcpfs/tests -q --no-cov --override-ini=addopts=
 
       - name: Check Rust workspace formatting, clippy, and tests
         env:
