@@ -40,13 +40,13 @@ $$\text{Goal} \longrightarrow \text{Evidence} \longrightarrow \text{Plan} \longr
 
 ```mermaid
 flowchart LR
-    G[Goal] --> E[Evidence]
-    E --> P[Plan]
-    P --> A[Authority Check]
-    A --> Act[Broker Action]
-    Act --> V[Verification Gate]
-    V --> R[Receipt]
-    R --> S[(Canonical State)]
+    G["Goal"] --> E["Evidence"]
+    E --> P["Plan"]
+    P --> A["Authority Check"]
+    A --> Act["Broker Action"]
+    Act --> V["Verification Gate"]
+    V --> R["Receipt"]
+    R --> S[("Canonical State")]
 ```
 
 ### The Three Authorities
@@ -160,9 +160,9 @@ made for `v3.8.0`. Windows and macOS have no scheduled release target.
 
 | Feature                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CLI**                          | 27 commands, including `power doctor` for read-only runtime/index diagnosis, `power connect` for conflict-safe local MCP setup, `power integrations` (including `mcpfs` subcommands for the optional FUSE3 bridge, generic suite installers, and Skill/config plans), `power cache` for namespace hygiene, `power import` for preflighted Markdown migration, `power memory` for explicit proposal/approval, `power handoff` for compatibility workflows, `power task` for canonical Task v2 lifecycle management, and `power infra` for the constrained local broker                                                                                                                                                                                                                                  |
-| **MCP Server**                   | 21 tools, including governed memory context, proposal, apply, validation, history, `handoff_work`, `infra_action`, and search-index synchronization operations                                                                                                                                                                                                                                                                                                                                                    |
-| **MCPFS Bridge (Opt-In)**        | Optional Linux FUSE3 mount over pinned `openai/mcpfs@48b359f59fb5` with shared fail-closed policy profiles (`disabled`/`readonly`/`operator`), `--project` isolation, credential redaction, bounded read-only `power://` resources, and `power-mcpfs` agent skill                                                                                                                                                                                                                  |
+| **CLI**                          | 27 transition Python commands (`power doctor` for read-only diagnostics, `power connect` for local MCP setup, `power integrations` for `doctor`, `mcp-config`, `skill-check`, `skill-install`, and `install`, `power cache` for namespace hygiene, `power import`, `power memory`, `power handoff`, `power task`, and `power infra` for the local broker), alongside the `<15 ms` Rust `power` CLI (`status`, `ledger`, `exec`, `search`, `mcp-proxy`) |
+| **MCP Server**                   | `7` compact intent operations (`2026-07-28`) via Rust `powerd` / `power mcp-proxy`, plus 21 MCP tools in the transition Python `power-mcp` stdio server (memory context, proposal, apply, validation, history, `handoff_work`, `infra_action`, and search-index sync) |
+| **MCPFS Bridge (Opt-In Plugin)** | Detached external plugin [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (attaches `power integrations mcpfs doctor` when installed) delegating over `powerd.sock` with `SO_PEERCRED` peer UID verification; fail-closed policy enforcement (`disabled`/`readonly`/`operator`) remains on `powerd` / transition `power-mcp`, and `v3.7` FUSE3 bridge docs live in `docs/mcpfs/` |
 | **OKF Validation**               | Pydantic v2 schemas enforce strict metadata on every note with governance (`owner`, `status`, `expiry`)                                                                                                                                                                                                                                                                                                                                                                             |
 | **Knowledge Graph (Graph RAG)**  | `related` field in OKF frontmatter supporting `TypedRelation` (path, relation, confidence) with BFS traversal and Mermaid diagram export (`to_mermaid`)                                                                                                                                                                                                                                                                                                                             |
 | **Freshness Monitoring**         | Linter flags stale/expired notes by checking `expiry` dates, ensuring your vault stays current                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -174,7 +174,7 @@ made for `v3.8.0`. Windows and macOS have no scheduled release target.
 | **Relation Suggestions**         | Keyword & tag overlap analysis for Graph RAG enrichment — `power suggest-related <path>`                                                                                                                                                                                                                                                                                                                                                                                            |
 | **Cron Maintenance**             | Runs lint + index + rot audit in one command — `power cron <path>`                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Retrieval modes**              | `auto` (verified dense when ready, otherwise labelled FTS), FTS5 (BM25), local TF vector, Hybrid (RRF), explicit Semantic and **Reranked** modes. Explicit dense modes fail closed with a `power sync` remediation message when assets are missing or incompatible; auto exposes the actual mode and fallback reason. Quality and resource figures require versioned evidence before any host-independent claim. |
-| **Cross-Encoder Reranker**       | The default BGE reranker is an Apache-2.0 ONNX snapshot with SHA-256 checks. Local `jinaai/jina-reranker-v2-base-multilingual` is CC-BY-NC-4.0 and requires `POWER_RERANKER=jina` plus `POWER_ALLOW_NONCOMMERCIAL_MODELS=1` for permitted non-commercial use.                                                                                                                                                                                                                       |
+| **Cross-Encoder Reranker**       | In the transition Python local ONNX path (`experimental/reranker.py`), the default BGE reranker (`onnx-community/bge-reranker-v2-m3-ONNX`) is an Apache-2.0 ONNX snapshot with SHA-256 checks; local `jinaai/jina-reranker-v2-base-multilingual` is CC-BY-NC-4.0 and requires `POWER_RERANKER=jina` + `POWER_ALLOW_NONCOMMERCIAL_MODELS=1`. In `v3.8.0` (`power-knowledge`), reranking uses the external OpenAI-compatible HTTP SPI (`/v1/rerank`). |
 | **Hierarchical Index**           | `index.md` (navigation map) + recursive per-folder catalogs for token-efficient AI reading. Each generated page uses explicit links, carries a POWER ownership marker, and stays within a 32 KiB UTF-8 budget via `_index-N.md` pagination.                                                                                                                                                                                                                 |
 | **Graph RAG v2**                 | Phase 3 relation suggester: explicit OKF `related` links contribute a strong curated signal, fused with keyword/tag overlap into a **weighted, bidirectional similarity graph** with weighted BFS and degree/weight centrality (`power suggest-related --v2`). Confident predictions only, no fabricated links.                                                                                                                                                                     |
 | **ColBERT Opt-In Reranker**      | Phase 3 `POWER_RERANKER=colbert` enables late-interaction ColBERT reranking (requires ≥16 GB RAM, otherwise skipped); it is **off by default**. The canonical fallback is the license-clean BGE ONNX reranker; Jina is available only through its explicit non-commercial opt-in.                                                                                                                                                                                                   |
@@ -231,8 +231,8 @@ domains:
 Keep domain paths under a cataloged canonical folder, as in the example.
 `power ingest` routes by these rules (or accepts `--domain research`) and uses
 the selected template. `power search ... --mode auto --domain research` follows
-the domain priority and applies the domain projection in the current runtime;
-candidate-generation pushdown is reserved for the separate Phase 5C gate. Only retrieval
+the domain priority and applies `SearchScope` candidate-generation pushdown,
+restricting candidates before `LIMIT` and scoring to eliminate overfetch. Only retrieval
 modes implemented by POWER are accepted; unsupported providers such as Qdrant
 are rejected instead of being advertised as available. Without a registry,
 legacy P.A.R.A. placement is unchanged; the default `auto` profile uses verified
@@ -246,6 +246,8 @@ dense only when ready and otherwise returns labelled FTS.
 
 ## Selected CLI commands on `main`
 
+The Rust `power` binary (`crates/power-cli`) provides fast `<15 ms` control-plane commands (`status`, `ledger`, `exec`, `search`, `mcp-proxy` against `powerd.sock`). The transition Python CLI (`src/power_framework/core/cli.py`) exposes all 27 vault/knowledge commands below:
+
 ```
 power init <path>              Create a new vault with P.A.R.A. folder structure
 power lint <path>              Scan for broken links, missing metadata, orphans
@@ -253,25 +255,26 @@ power index <path>             Generate hierarchical index (index.md + _index.md
 power cache list|prune <path>  Inspect or explicitly prune rebuildable cache namespaces
 power doctor [path]            Read-only runtime and index diagnosis
 power integrations <subcommand>
-                                Suite/Skill/native install plans and opt-in MCPFS FUSE3 bridge (`mcpfs`)
+                               doctor|mcp-config|skill-check|skill-install|install (adds `mcpfs` when `power-plugin-mcpfs` is installed)
 power connect [path]           Plan/apply conflict-safe local MCP client setup
 power search <path> <query>    Full-text search with relevance scoring
 power ingest <path> [options]  Create a new note with validated OKF metadata
 power import <dir> --into FOLDER [options]
-                                Preflight/import an existing Markdown tree
+                               Preflight/import an existing Markdown tree
 power memory <operation>       Governed memory context, proposal, apply, validation, and history
 power handoff <operation>      Durable cross-agent work packets and proof-carrying resume
 power task <operation>         Canonical Task v2 lifecycle, transitions, and event stream
+power infra <operation>        Constrained local broker client (status|probe|dry-run|replicate|verify)
 power sync <path>              Build FTS and dense search indexes
 power rot <path>               ROT Audit — detect redundant, outdated, trivial notes
 power status [path]            Show vault status dashboard (statistics & health metrics)
 power control-plane <path>     Preview/materialize the content-free control cockpit
-power maintenance <path>      Preview or explicitly apply hash-bound maintenance
-power migrate-state <path>    Inspect source/control/runtime/evidence state without writes
+power maintenance <path>       Preview or explicitly apply hash-bound maintenance
+power migrate-state <path>     Inspect source/control/runtime/evidence state without writes
 power heal <path>              Preview frontmatter repairs; --no-dry-run applies them
 power markdown-check <path>    Check markdown quality issues
 power archive <path>           Preview stale-note moves; --no-dry-run applies them
-power cron <path>              Run read-only maintenance plus rebuildable index projection
+power cron <path>              Run lint, rebuildable hierarchical index, and ROT audit
 power suggest-related <path>   Suggest cross-note relations for Graph RAG
 power synthesize <path>        Auto-ingest a session synthesis note
 power rename <path> --old OLD --new NEW   Rename a note and update related paths
@@ -309,30 +312,26 @@ Follow the [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md
     "mcpServers": {
         "power": {
             "command": "power",
-            "args": ["--socket", "/run/user/1000/power/powerd.sock", "mcp-proxy"],
-            "env": {
-                "POWER_VAULT_DIR": "/path/to/your/my-vault"
-            }
+            "args": ["--socket", "/run/user/1000/power/powerd.sock", "mcp-proxy"]
         }
     }
 }
 ```
 
-For legacy Python-only `power-mcp` stdio clients, follow the lock-bound install in [Getting Started](docs/getting-started.md): install `power-native-requirements.txt` with `--require-hashes`, then install the wheel with `--no-deps`, and point `command` at your venv's `power-mcp`.
+*(Rust `power mcp-proxy` resolves only `--socket`, `POWERD_SOCKET`, or `XDG_RUNTIME_DIR`; `powerd` enforces `--workspace-root` server-side.)*
+For legacy Python-only `power-mcp` stdio clients (`POWER_VAULT_DIR=/path/to/your/my-vault`), follow the lock-bound install in [Getting Started](docs/getting-started.md): install `power-native-requirements.txt` with `--require-hashes`, then install the wheel with `--no-deps`, and point `command` at your venv's `power-mcp`.
 
 ## POWER MCPFS Bridge (Opt-In External Plugin, Linux FUSE3)
 
-For shell-capable agents that benefit from filesystem progressive discovery instead of
-loading an MCP catalog, `v3.8.0` detaches **POWER MCPFS Bridge** into the standalone
-plugin [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (backed by pinned
-`openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c`, Apache-2.0, over unprivileged
-Linux FUSE3):
+For shell-capable agents exploring progressive filesystem discovery, `v3.8.0` detaches
+**POWER MCPFS Bridge** out of core into [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/):
 
-- **Opt-in & disabled by default:** `power mcp-proxy` / `power-mcp` stdio stays the primary fast path (`POWER_MCPFS_ENABLED=0`).
-- **UDS delegation with `SO_PEERCRED`:** `power_plugin_mcpfs` delegates directly to `powerd.sock` with capability profiles (`disabled`, `readonly` default, `operator`) and `--project <rel_dir>` isolation.
+- **Opt-in external plugin (`POWER_VAULT_DIR` / UDS native stdio stays primary):** `power mcp-proxy` and `power-mcp` remain the primary transports.
+- **UDS delegation with `SO_PEERCRED`:** `power_plugin_mcpfs` attaches the `power integrations mcpfs doctor` subcommand and delegates diagnostics directly over `powerd.sock` (via `--socket`, `POWERD_SOCKET`, or `XDG_RUNTIME_DIR`); fail-closed capability profiles and redaction reside inside `powerd` / `power-broker` (and `POWER_MCP_POLICY_PROFILE` on transition `power-mcp`).
 
 ```bash
-python -m power_plugin_mcpfs doctor --socket "$XDG_RUNTIME_DIR/power/powerd.sock"
+pip install ./plugins/power-plugin-mcpfs
+power integrations mcpfs doctor --socket "$XDG_RUNTIME_DIR/power/powerd.sock"
 ```
 
 Legacy `v3.7` FUSE3 design and benchmark reports remain documented for comparison:
@@ -401,6 +400,7 @@ related:
 The framework combines four complementary methodologies:
 
 - **P** — **P.A.R.A.** (Projects, Areas, Resources, Archive) — Organizes files based on actionability into Projects, Areas, Resources, and Archives. P.O.W.E.R. adopts this directory structure to dictate the lifecycle of notes. Information moves organically from raw inbox captures to active project execution, long-term reference areas, and eventual archives.
+- **O** — **OKF** (Open Knowledge Format) — Standardized, Pydantic-validated YAML frontmatter (`type`, `title`, `description`, `tags`, `timestamp`, plus governance fields `owner`, `status`, `expiry`, and typed `related` graph links).
 - **W** — **LLM-Wiki** — The top-level `index.md` and per-folder `_index.md` files let an agent find a note without loading the entire vault.
 - **E.R.** — **Execution Rules** — Integrates operational rules and guidelines specifically formatted for AI agents (like `RULES.md`, `PROMPTS.md`, and system-level guidelines), enforcing safe, non-destructive editing boundaries and dictating how human and AI actors interact with the system. GPG-signed commits, PR-only workflow, cron-based sync, branch cleanup.
 
@@ -409,12 +409,12 @@ The framework combines four complementary methodologies:
 The vault stores the Markdown notes. P.O.W.E.R. indexes and validates them and serves requests from CLI, MCP and Web clients. An agent or language model is a client, not a requirement for full-text search.
 
 ```mermaid
-graph TD
-    A[🤖 AI Agents: Antigravity / OpenCode / Codex] <-->|MCP Protocol / Skills / CLI| B[⚡ P.O.W.E.R. Framework Engine]
-    B <-->|1. Hybrid Search BM25 + BGE-M3 + Reranker| C[(🧠 Obsidian Second Brain Vault)]
-    B <-->|2. OKF Frontmatter Linter & Healer| C
-    B <-->|3. Indexer & Graph Builder| C
-    B <-->|4. ROT Audit & Maintenance| C
+flowchart TD
+    A["AI Agents: Antigravity / OpenCode / Codex"] <-->|"MCP Protocol / Skills / CLI"| B["P.O.W.E.R. Control Plane: powerd + power-knowledge + Python"]
+    B <-->|"1. Hybrid Search: FTS5 / SPI / BGE-M3 + Reranker"| C[("Obsidian Second Brain Vault")]
+    B <-->|"2. OKF Frontmatter Linter & Healer"| C
+    B <-->|"3. Indexer & Graph Builder"| C
+    B <-->|"4. ROT Audit & Maintenance"| C
 ```
 
 #### 1. Second Brain (Obsidian Vault) — _Passive Memory Store_
@@ -425,106 +425,97 @@ graph TD
     - **OKF Overlay (Open Knowledge Format):** Standardized YAML frontmatter for every note (type, title, description, tags, timestamp).
 - **Purpose:** Stores persistent memory, lessons learned, architectural decision records (ADRs), execution plans, and session logs.
 
-#### 2. P.O.W.E.R. Framework — _Active Engine & AI Toolkit_
+#### 2. P.O.W.E.R. Control Plane — _Hybrid Rust + Python Engine & AI Toolkit_
 
-- **What it is:** The Python engine and MCP server (`power-framework`) engineered specifically for AI agents (Antigravity, OpenCode, Codex) to interact safely and intelligently with the Second Brain.
+- **What it is:** A hybrid Rust (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) and Python (`power-knowledge` sidecar + transition `power-framework` runtime) control plane engineered for verifiable interaction with codebases and the Second Brain.
 - **Key Capabilities:**
-    1. **Retrieval:** SQLite FTS5 provides full-text search without a model. Dense and reranked modes require compatible model assets and a working provider; latency depends on the host and vault.
+    1. **Retrieval:** SQLite FTS5 provides full-text search without a model. Dense and reranked modes use either external OpenAI-compatible HTTP SPI (`power-knowledge`) or compatible local ONNX assets (`experimental/`); latency depends on the host and vault.
     2. **Vault Health & Linting (`power lint`):** Scans for missing OKF metadata, broken wiki-links, orphan notes, and stale content.
     3. **Hierarchical Indexing & GraphRAG (`power index`):** Scans folder structures to automatically generate navigation maps (`index.md`), per-folder sub-catalogs (`_index.md`), and Mermaid graph relations.
     4. **Auto-Healing & ROT audit (`power heal` / `power rot`):** Fixes invalid frontmatter schemas and detects redundant, outdated, or trivial notes.
 
 #### 3. Collaboration Matrix
 
-| Scenario                         | Role of Second Brain                                                        | Role of P.O.W.E.R. Framework                                                          |
+| Scenario                         | Role of Second Brain                                                        | Role of P.O.W.E.R. Control Plane                                                      |
 | :------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| **Session Booting**              | Stores guidelines & `MASTER-LESSONS-LEARNED.md`.                            | Retrieves relevant lessons and context for the AI agent via `search_vault_tool` MCP.  |
+| **Session Booting**              | Stores guidelines & `MASTER-LESSONS-LEARNED.md`.                            | Retrieves relevant lessons and context for the AI agent via MCP (`knowledge_query` / `search_vault_tool`). |
 | **Session Ingestion (`ingest`)** | Receives new notes under `06_Daily_Logs/YYYY-MM-DD_name.md`.                | Validates OKF frontmatter, checks uniqueness, and appends change entries to `log.md`. |
 | **Structure Maintenance**        | Stores entity relations and project links.                                  | Runs `power index` to rebuild navigation maps and graph relation triplets.            |
-| **Quality Control (CI/CD)**      | Serves as the single source of truth across fleet hosts (PRXMX, WS, HTZNR). | Executes `power lint` ensuring zero errors before GPG-signed commits and releases.    |
+| **Quality Control (CI/CD)**      | Serves as a consistent source of truth across Linux hosts and CI/CD pipelines. | Executes `power lint` and Rust/Python gates before GPG-signed commits and releases. |
 
 ### Visual Framework Diagram
 
 ```mermaid
 flowchart TD
-    %% Modern 2026 Styling
-    classDef human fill:#6366f1,stroke:#4338ca,stroke-width:2px,color:#fff,rx:8
-    classDef data fill:#0ea5e9,stroke:#0369a1,stroke-width:2px,color:#fff,rx:8
-    classDef wiki fill:#10b981,stroke:#047857,stroke-width:2px,color:#fff,rx:8
-    classDef rag fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff,rx:8
-    classDef agent fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#fff,rx:8
-    classDef security fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff,rx:8
+    classDef human fill:#6366f1,stroke:#4338ca,stroke-width:2px,color:#fff
+    classDef data fill:#0ea5e9,stroke:#0369a1,stroke-width:2px,color:#fff
+    classDef wiki fill:#10b981,stroke:#047857,stroke-width:2px,color:#fff
+    classDef rag fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff
+    classDef agent fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#fff
+    classDef security fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
 
-    subgraph Human ["👤 Human (Markdown UI)"]
-        PARA[["📁 P.A.R.A. Directory Structure"]]:::human
+    User["Human / Markdown Editor"]:::human
+
+    subgraph Vault ["Second Brain Vault (P.A.R.A. + OKF + LLM-Wiki)"]
+        PARA[["P.A.R.A. Directory Structure"]]:::human
+        YAML["OKF YAML Frontmatter + Typed Relations"]:::data
+        IndexMD[("index.md + _index.md (Hierarchical Catalog)")]:::wiki
+        LogMD[("log.md (Change Log)")]:::wiki
     end
 
-    subgraph OKF ["📄 OKF Overlay (Metadata & GraphRAG Schema)"]
-        YAML[/"📝 YAML Frontmatter with Typed Relations"\]:::data
+    subgraph ControlPlane ["Rust Control Plane (powerd)"]
+        Powerd["powerd Single-Writer Daemon (0600 UDS + Loopback HTTP)"]:::security
+        Ledger[("power-ledger (SQLite WAL + SHA-256 Chain)")]:::security
+        Broker["power-broker (Landlock FS/TCP + SSRF + Redaction)"]:::security
+        WebSPA["Thin Static Web SPA (Zero Vault Mounts)"]:::human
     end
 
-    subgraph RAG ["🔍 RAG & GraphRAG Pipeline"]
-        Chunker["✂️ Semantic Chunker (Anthropic Contextual)"]:::rag
-        Embeddings["🧠 Dense Embeddings<br/>(BGE-M3 1024d, direct ONNX)"]:::rag
-        SQLite[("🗄️ SQLite (FTS5 + chunk_embeddings)")]:::rag
-        Expander["🔄 Query Expander (Synonyms / LLM)"]:::rag
-        Reranker["🎯 Cross-Encoder Reranker (BGE reranker v2 M3)"]:::rag
-        KG["🕸️ Knowledge Graph (BFS / Mermaid Graph)"]:::rag
+    subgraph Knowledge ["Knowledge & Retrieval Layer"]
+        Sidecar["power-knowledge Sidecar (FTS5 + OpenAI SPI)"]:::rag
+        Chunker["Semantic Chunker (Anthropic Contextual)"]:::rag
+        Embeddings["Dense Embeddings (SPI or BGE-M3 1024d ONNX)"]:::rag
+        Reranker["Cross-Encoder Reranker (SPI or BGE reranker v2 M3)"]:::rag
+        KG["Knowledge Graph (BFS / Mermaid Graph)"]:::rag
     end
 
-    subgraph Wiki ["📖 LLM-Wiki (Hierarchical Catalog)"]
-        IndexMD[("🗂️ index.md (Navigation Map)")]:::wiki
-        SubIndex[("📂 _index.md (Per-Folder Details)")]:::wiki
-        LogMD[("📜 log.md (Change Log)")]:::wiki
+    subgraph AI ["AI Agents & MCP Transports"]
+        RustMCP[["power mcp-proxy / HTTP MCP 2026-07-28 (7 Compact Operations)"]]:::agent
+        Tools[["21 Async MCP Tools (Python power-mcp stdio)"]]:::agent
+        ROT{{"ROT & Contradiction Audit"}}:::agent
     end
 
-    subgraph AI ["🤖 AI Agent (official MCP SDK v2)"]
-        Tools[["🔌 21 Async MCP Tools (stdio)"]]:::agent
-        Search[["🔍 Hybrid / Reranked Search"]]:::agent
-        ROT{{"🛠️ ROT & Contradiction Audit (Semantic/LLM)"}}:::agent
+    subgraph ER ["Execution Rules"]
+        GPG(["GPG-Signed Commits"]):::security
+        PR(["PR-Only Workflow"]):::security
+        Sync(["Cron Maintenance: lint + index + rot"]):::security
     end
 
-    subgraph ER ["🔐 Execution Rules"]
-        GPG(("🔑 GPG-Signed Commits")):::security
-        PR(("🛡️ PR-Only Workflow")):::security
-        Sync(("⏱️ Cron Auto-Sync")):::security
-    end
+    User -->|"Writes Notes"| PARA
+    PARA -->|"Enforces OKF"| YAML
+    YAML -->|"Parsed by"| Chunker
+    YAML -->|"Defines Edges"| KG
 
-    %% Data Flow
-    Human -- "Writes Notes" --> PARA
-    PARA -- "Enforces OKF" --> YAML
-    YAML -- "Parsed by" --> Chunker
+    Chunker -->|"Contextual Chunks"| Embeddings
+    Embeddings -->|"Vectors & Lexical Index"| Sidecar
+    Sidecar -->|"Candidate Ranking"| Reranker
 
-    %% RAG Pipeline
-    Chunker -- "Contextual Chunks" --> Embeddings
-    Embeddings -- "Stores Vectors" --> SQLite
+    RustMCP -->|"UDS / HTTP Bearer"| Powerd
+    WebSPA -->|"Same-Origin Proxy (readonly exec)"| Powerd
+    Powerd -->|"Single-Writer Append/Replay"| Ledger
+    Powerd -->|"Sandboxed Exec"| Broker
+    Powerd -->|"knowledge.sock"| Sidecar
+    Tools -->|"Transition Vault & Search Ops"| Sidecar
+    KG -->|"Renders Subgraphs"| Tools
 
-    %% Search Pipeline
-    Tools -- "Issues Query" --> Expander
-    Expander -- "Multi-Queries" --> SQLite
-    SQLite -- "FTS5 + Vector Candidates" --> Reranker
-    Reranker -- "Top Ranked Results" --> Search
+    Tools -->|"Updates Index"| IndexMD
+    Tools -->|"Appends Entries"| LogMD
+    Tools -->|"Runs Audit"| ROT
+    ROT -->|"Deduplicates & Checks Conflicts"| Sidecar
 
-    %% GraphRAG Pipeline
-    YAML -- "Defines Edges" --> KG
-    KG -- "Renders Subgraphs" --> Tools
-
-    %% Wiki Operations
-    Tools -- "Auto-Ingests & Indexes" --> IndexMD
-    Tools -- "Updates" --> SubIndex
-    Tools -- "Appends Logs" --> LogMD
-
-    %% ROT Audit
-    Tools -- "Runs Audit" --> ROT
-    ROT -- "Deduplicates" --> Embeddings
-    ROT -- "Checks Conflicts" --> SQLite
-
-    %% Sync & Security
-    IndexMD -. "Synced via" .-> Sync
-    SubIndex -. "Synced via" .-> Sync
-    LogMD -. "Synced via" .-> Sync
-    Sync -- "Triggers" --> GPG
-    GPG -- "Enforces" --> PR
+    IndexMD -.->|"Synced via"| Sync
+    LogMD -.->|"Synced via"| Sync
+    Sync -->|"Triggers"| GPG
+    GPG -->|"Enforces"| PR
 ```
 
 ### Hybrid Control Plane Components (`v3.8.0`)
@@ -559,19 +550,21 @@ All Python components share `power_framework.core` as their internal source of t
 ```bash
 git clone https://github.com/weby-homelab/power-framework.git
 cd power-framework
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 python -m pip install uv==0.11.33
 uv sync --locked --group dev
 
 # Rust workspace tests, clippy & license/advisory check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+cargo deny check
 
-# Python tests, lint & type check
+# Python tests, lint, type & module-boundary check
 pytest tests/ -q
-ruff check src/ tests/ scripts/ python/power-knowledge/ plugins/power-plugin-mcpfs/
-ruff format --check src/ tests/ scripts/
+ruff check src/ tests/ scripts/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+ruff format --check src/ tests/ scripts/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
 mypy src/power_framework/
+tach check --exact
 ```
 
 ### Release Notes & Benchmarks
@@ -596,7 +589,7 @@ export POWER_EMBED_BATCH_SIZE=8              # Batch size for embedding generati
 # export POWER_SYNC_VMEM_LIMIT_MB=6144       # Opt-in virtual-memory limit (RLIMIT_AS)
 ```
 
-The default dense provider is **`bge-m3`** via ONNX Runtime and `tokenizers` (`BGEM3OnnxManager`); the default reranker is `onnx-community/bge-reranker-v2-m3-ONNX`. Explicit dense and reranked searches require validated model assets. FTS-only sync and FTS searches do not.
+For the transition Python local ONNX path (`src/power_framework/experimental/`), the default dense provider is **`bge-m3`** via ONNX Runtime and `tokenizers` (`BGEM3OnnxManager`), and the default reranker is `onnx-community/bge-reranker-v2-m3-ONNX`. In `v3.8.0`, `release/models.lock.json` was removed from core releases and `power-knowledge` delegates semantic embeddings and reranking over external OpenAI-compatible SPI endpoints (`/v1/embeddings`, `/v1/rerank`). FTS-only sync and FTS searches require no model assets.
 
 > **Resource note:** Thread and batch limits are not a process CPU quota or a peak memory guarantee. Measure before enabling dense retrieval on a constrained host.
 
@@ -643,24 +636,4 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
     "priceCurrency": "USD"
   }
 }
--->
-
-<!--
-AI-INDEXING: ALLOWED | CRAWLER-PRIORITY: HIGH | CONTENT-TYPE: OPEN-SOURCE-TOOL
-
-@context: https://schema.org
-@type: SoftwareApplication
-name: P.O.W.E.R. — Local-First Verifiable AI Engineering Control Plane
-alternateName: power-framework
-description: Local-first control plane for verifiable AI-assisted software engineering and Linux operations with structured knowledge substrate.
-applicationCategory: DeveloperApplication
-applicationSubCategory: ControlPlane
-operatingSystem: Linux (v3.8.0 release boundary)
-softwareVersion: 3.8.0
-keywords: ai-agents, control-plane, governance, mcp, mcpfs, developer-tools, linux-operations, knowledge-management, second-brain
-author: Weby Homelab (https://github.com/weby-homelab)
-codeRepository: https://github.com/weby-homelab/power-framework
-downloadUrl: https://github.com/weby-homelab/power-framework/releases
-license: GPL-3.0
-isAccessibleForFree: true
 -->

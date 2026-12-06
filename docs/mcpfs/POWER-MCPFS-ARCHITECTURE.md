@@ -19,6 +19,8 @@ flowchart TD
     Policy --> Resources["Scoped Read-Only Resources & MCP Skills Extension"]
 ```
 
+> **Note (`v3.8.0` / `ADR-0009`):** The diagram above preserves the `v3.7.16` in-core `power_framework.mcpfs.server` architecture. In `v3.8.0`, `mcpfs` was detached into the external plugin [`plugins/power-plugin-mcpfs/`](https://github.com/weby-homelab/power-framework/tree/v3.8.0/plugins/power-plugin-mcpfs) delegating directly over `powerd.sock` with `SO_PEERCRED` peer UID verification.
+
 ## Mounted Filesystem Layout
 
 Under `$XDG_RUNTIME_DIR/power/mcpfs/<scope>/`:

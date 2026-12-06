@@ -33,10 +33,10 @@ workflow — локальний `power sync`; intermittent GPU host можна �
 
 ```mermaid
 flowchart TD
-    S[Markdown source of truth] --> F[Local FTS generation]
-    F --> C[P.O.W.E.R. 3.5.0 canonical search]
-    G[Optional GPU dense generation] --> Q[Quarantine only]
-    Q -.->|не активується у 3.5.0| C
+    S["Markdown як джерело істини"] --> F["Локальна FTS-генерація"]
+    F --> C["Канонічний пошук P.O.W.E.R. 3.5.0"]
+    G["Опційна GPU dense-генерація"] --> Q["Лише в карантині"]
+    Q -.->|"не активується у 3.5.0"| C
 ```
 
 ---
