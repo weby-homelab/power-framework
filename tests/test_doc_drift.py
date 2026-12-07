@@ -393,6 +393,8 @@ def test_skill_drift_gate_accepts_the_shipped_skills() -> None:
     [
         "Run `power imaginary-command`.",
         "Run power imaginary-command.",
+        "Run `power --socket /tmp/powerd.sock doctor /vault`.",
+        "Run `power --json imaginary-command`.",
         "Start `power-mcp`.",
         "Call MCP tool `imaginary_tool`.",
     ],
@@ -405,6 +407,16 @@ def test_skill_drift_rejects_unknown_or_legacy_interfaces(tmp_path: Path, conten
     (skill / "SKILL.md").write_text(content, encoding="utf-8")
     gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
     assert gate["check_skill_drift"]({}, facts)
+
+
+def test_skill_drift_does_not_treat_plain_power_prose_as_a_command(tmp_path: Path) -> None:
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skill = tmp_path / "skills" / "fixture"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("Manage power and tokens.", encoding="utf-8")
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+    assert gate["check_skill_drift"]({}, facts) == []
 
 
 def test_skill_drift_gate_rejects_shadowed_power_subcommand(tmp_path: Path) -> None:

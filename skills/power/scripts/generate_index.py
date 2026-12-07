@@ -19,6 +19,7 @@ from power_framework.core import (
     run_generate_hierarchical_index,
     scan_folder_notes,
 )
+from power_framework.core.mutation import execute_vault_mutation
 
 
 def resolve_vault_dir() -> Path:
@@ -37,12 +38,15 @@ def main() -> None:
     """Generate hierarchical index (index.md + _index.md files) and optionally initialize log.md."""
     vault_dir = resolve_vault_dir()
 
-    result = run_generate_hierarchical_index(vault_dir)
-    sys.stdout.write(f"{result}\n")
+    def generate() -> None:
+        result = run_generate_hierarchical_index(vault_dir)
+        sys.stdout.write(f"{result}\n")
 
-    folder_notes = scan_folder_notes(vault_dir)
-    total = sum(len(notes) for notes in folder_notes.values())
-    generate_log_initial(vault_dir, total)
+        folder_notes = scan_folder_notes(vault_dir)
+        total = sum(len(notes) for notes in folder_notes.values())
+        generate_log_initial(vault_dir, total)
+
+    execute_vault_mutation(vault_dir, generate)
 
 
 if __name__ == "__main__":

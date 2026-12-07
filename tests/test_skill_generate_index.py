@@ -54,3 +54,25 @@ def test_explicit_vault_is_indexed(
     monkeypatch.setattr(sys, "argv", [str(script), str(vault)])
     runpy.run_path(str(script), run_name="__main__")
     assert (vault / "index.md").is_file()
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_index_generation_uses_vault_mutation_lock(
+    tmp_path: Path, script: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from power_framework.core import mutation
+
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    calls: list[Path] = []
+    original = mutation.execute_vault_mutation
+
+    def record_lock(path, operation):
+        calls.append(path)
+        return original(path, operation)
+
+    monkeypatch.setattr(mutation, "execute_vault_mutation", record_lock)
+    monkeypatch.setattr(sys, "argv", [str(script), str(vault)])
+    runpy.run_path(str(script), run_name="__main__")
+    assert calls == [vault]
+    assert (vault / ".power" / "mutation.lock").is_file()

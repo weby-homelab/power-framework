@@ -633,7 +633,14 @@ def check_skill_drift(_documents: dict[str, str], facts: dict[str, Any]) -> list
             )
         errors.extend(
             f"{label} invokes unknown Rust CLI subcommand `{command}`."
-            for command in re.findall(r"(?<![\w/.-])power[ \t]+([a-z][a-z0-9-]*)\b", text)
+            for command in re.findall(
+                r"(?:`|(?i:\brun[ \t]+)|^[ \t]*)power[ \t]+"
+                r"(?:(?:--(?:socket|trace-id)(?:=|[ \t]+)"
+                r"(?:\"[^\"]*\"|'[^']*'|[^ \t`\n]+)|--json)[ \t]+)*"
+                r"([a-z][a-z0-9-]*)\b",
+                text,
+                re.MULTILINE,
+            )
             if command not in rust["cli_commands"]
         )
         errors.extend(

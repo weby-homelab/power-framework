@@ -77,7 +77,8 @@ MCP також надає `resources/list` / `resources/read` для `power://sk
   обов'язковий: до нього `lexical`-пошук повертає 0 збігів.
 - На великому vault виклик може повернути `degraded: true` із `reason`, що містить
   `timed out`; sidecar продовжує індексацію. Не повторюй виклик сліпо: перевір
-  `system_health` і `power search --vault <vault> <query>` (очікується непорожній `hits`).
+  `system_health` і `power search --vault <vault> <query>` з унікальним маркером
+  поточної зміни; старі збіги не доводять завершення синхронізації.
 - Якщо sidecar зупинений, `powerd` повертає `knowledge_sidecar.degraded = true`;
   ledger і broker працюють без змін.
 - Без `POWER_EMBED_BASE_URL` / `POWER_RERANK_BASE_URL` працює лише `lexical`; `hybrid` і
@@ -112,10 +113,10 @@ MCP також надає `resources/list` / `resources/read` для `power://sk
 
 ## POWER MCPFS Bridge (опційний плагін, Linux FUSE3)
 
-- Окремий плагін `power-plugin-mcpfs`: тонкий UDS-клієнт, який делегує усі виклики
-  інструментів/ресурсів у `powerd` і не містить власної policy чи redaction логіки.
+- Окремий плагін `power-plugin-mcpfs` містить UDS-клієнт для діагностики `powerd`;
+  він не постачає FUSE-адаптер для виклику інструментів/ресурсів.
 - Статус upstream `openai/mcpfs`: `developer-demo-not-production-ready`; фіксований
   timeout інструмента 5 с, catalog budget 64 MiB.
 - Діагностика: `python3 -c 'from power_plugin_mcpfs.cli import main; raise SystemExit(main(["doctor"]))'`
   (JSON із `powerd_reachable`); додатково `--socket <path>`.
-- Інструкція роботи з монтуванням — у skill `power-mcpfs`.
+- Обмеження та безпечний транспорт описані у skill `power-mcpfs`.
