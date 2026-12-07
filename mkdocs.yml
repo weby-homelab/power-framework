@@ -41,6 +41,8 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting Started:
+      - User Manual (EN): guides/user-manual.md
+      - Посібник користувача (UA): guides/user-manual.ua.md
       - Agent Deployment Guide (EN): guides/agent-deployment.md
       - Інструкція розгортання для агентів (UA): guides/agent-deployment.ua.md
       - Quick Start (Linux): quick-start-linux.md
