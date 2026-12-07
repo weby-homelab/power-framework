@@ -218,6 +218,12 @@ mod tests {
             )
             .await;
         assert_eq!(elicit.error.expect("unsupported").code, -32601);
+    }
+
+    #[tokio::test]
+    async fn dispatcher_negotiates_stdio_and_pins_http_protocol_version() {
+        let dispatcher = McpDispatcher::new(MockBackend);
+        let trace = "0123456789abcdef0123456789abcdef";
 
         let negotiated_init = dispatcher
             .dispatch(
