@@ -6,6 +6,8 @@ P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software en
 
 ## Start here
 
+- [User Manual (English)](guides/user-manual.md)
+- [Посібник користувача (українською)](guides/user-manual.ua.md)
 - [Universal AI Agent Deployment Guide (English)](guides/agent-deployment.md)
 - [Універсальний посібник розгортання для AI-агентів (українською)](guides/agent-deployment.ua.md)
 - [Clean installation (English)](getting-started.md)

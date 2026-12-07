@@ -22,7 +22,7 @@ The Obsidian Second Brain is a first-class supported data substrate and memory t
 
 ---
 
-**Start here:** [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) · [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles) · [POWER 3.8.0 Release Notes](docs/release-3.8.0.md) · [Hybrid Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
+**Start here:** [User Manual](docs/guides/user-manual.md) ([UA](docs/guides/user-manual.ua.md)) · [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) · [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles) · [POWER 3.8.0 Release Notes](docs/release-3.8.0.md) · [Hybrid Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
 
 For downloads, use the [latest published release](https://github.com/weby-homelab/power-framework/releases/latest). For what changed between versions, read the [changelog](CHANGELOG.md).
 
@@ -85,6 +85,7 @@ P.O.W.E.R. is designed to be operated by human workflows and AI agents alike.
 Agents (Antigravity, OpenCode, Claude Code, Gemini, Codex, Devin, DeepSeek) should read
 the universal deployment guide and role-specific docs before touching a vault:
 
+- **[User Manual](docs/guides/user-manual.md)** ([Українська версія](docs/guides/user-manual.ua.md)) — clear day-to-day manual for the `power` CLI, compact intent operations via AI agents, vault workflows, and quick troubleshooting
 - **[Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md)** ([Українська версія](docs/guides/agent-deployment.ua.md)) — end-to-end service deployment (`powerd`, `power mcp-proxy`, MCP `2026-07-28`, `power-knowledge`, SPA Web UI), self-check script, and fail-closed rollback
 - **[Clean installation](docs/getting-started.md)** — isolated runtime, new vault,
   executable acceptance gate, FTS, and MCP preflight

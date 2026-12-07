@@ -22,7 +22,7 @@ Obsidian Second Brain є першокласним підтримуваним с�
 
 ---
 
-**Почніть тут:** [Універсальний посібник розгортання для AI-агентів](docs/guides/agent-deployment.ua.md) · [Встановлення на Linux](docs/quick-start-linux.md) · [Підключення MCP-клієнта](#налаштування-mcp-server) · [Запуск Web UI у Docker](#підтримувані-профілі-розгортання) · [Нотатки релізу P.O.W.E.R. 3.8.0](docs/release-3.8.0.ua.md) · [Гібридна Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
+**Почніть тут:** [Посібник користувача](docs/guides/user-manual.ua.md) ([EN](docs/guides/user-manual.md)) · [Універсальний посібник розгортання для AI-агентів](docs/guides/agent-deployment.ua.md) · [Встановлення на Linux](docs/quick-start-linux.md) · [Підключення MCP-клієнта](#налаштування-mcp-server) · [Запуск Web UI у Docker](#підтримувані-профілі-розгортання) · [Нотатки релізу P.O.W.E.R. 3.8.0](docs/release-3.8.0.ua.md) · [Гібридна Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
 
 Для завантажень використовуйте [останній опублікований реліз](https://github.com/weby-homelab/power-framework/releases/latest). Що змінилося між версіями — читайте в [changelog](CHANGELOG.md).
 
@@ -85,6 +85,7 @@ P.O.W.E.R. створений для роботи як людьми, так і A
 (Antigravity, OpenCode, Claude Code, Gemini, Codex, Devin, DeepSeek) варто прочитати
 універсальний посібник розгортання та рольові ґайди перед роботою з vault:
 
+- **[Посібник користувача](docs/guides/user-manual.ua.md)** ([English version](docs/guides/user-manual.md)) — зрозуміла щоденна інструкція з роботи в CLI `power`, компактних інтент-операцій через AI-агентів, сценаріїв для vault і швидкої діагностики
 - **[Універсальний посібник розгортання для AI-агентів](docs/guides/agent-deployment.ua.md)** ([English version](docs/guides/agent-deployment.md)) — повне розгортання сервісу (`powerd`, `power mcp-proxy`, MCP `2026-07-28`, `power-knowledge`, SPA Web UI), скрипт самоперевірки та fail-closed rollback
 - **[Чисте встановлення](docs/getting-started.ua.md)** — ізольований runtime, новий
   vault, виконуваний acceptance gate, FTS та MCP preflight
