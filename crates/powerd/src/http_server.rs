@@ -122,7 +122,7 @@ async fn handle_mcp_post(
     }
     let trace_id = extract_trace(&headers);
     let is_notification = rpc_req.id.is_none() && rpc_req.method.starts_with("notifications/");
-    let resp = st.mcp.dispatch(rpc_req, &trace_id).await;
+    let resp = st.mcp.dispatch_pinned_protocol(rpc_req, &trace_id).await;
     if is_notification {
         let mut accepted = StatusCode::ACCEPTED.into_response();
         if let Ok(val) = HeaderValue::from_str(&trace_id) {

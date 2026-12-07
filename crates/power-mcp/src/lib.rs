@@ -234,5 +234,21 @@ mod tests {
             negotiated_init.result.expect("negotiated init")["protocolVersion"],
             "2025-11-25"
         );
+
+        let pinned_init = dispatcher
+            .dispatch_pinned_protocol(
+                JsonRpcRequest {
+                    jsonrpc: "2.0".to_owned(),
+                    id: Some(json!(7)),
+                    method: "initialize".to_owned(),
+                    params: Some(json!({"protocolVersion": "2025-11-25"})),
+                },
+                trace,
+            )
+            .await;
+        assert_eq!(
+            pinned_init.result.expect("pinned init")["protocolVersion"],
+            MCP_PROTOCOL_VERSION
+        );
     }
 }

@@ -139,15 +139,37 @@ impl<B: McpBackend> McpDispatcher<B> {
         }
     }
 
-    /// Dispatch a JSON-RPC request and produce a typed response.
+    /// Dispatch a JSON-RPC request with protocol negotiation (UDS / stdio transport).
     pub async fn dispatch(&self, req: JsonRpcRequest, trace_id: &str) -> JsonRpcResponse {
+        self.dispatch_inner(req, trace_id, true).await
+    }
+
+    /// Dispatch a JSON-RPC request pinning `initialize.protocolVersion` to [`MCP_PROTOCOL_VERSION`]
+    /// so Streamable HTTP responses match `validate_protocol_headers`.
+    pub async fn dispatch_pinned_protocol(
+        &self,
+        req: JsonRpcRequest,
+        trace_id: &str,
+    ) -> JsonRpcResponse {
+        self.dispatch_inner(req, trace_id, false).await
+    }
+
+    async fn dispatch_inner(
+        &self,
+        req: JsonRpcRequest,
+        trace_id: &str,
+        negotiate_protocol: bool,
+    ) -> JsonRpcResponse {
         tracing::debug!(method = %req.method, trace_id = %trace_id, "mcp dispatch");
         let id = req.id.clone().unwrap_or(Value::Null);
         if req.jsonrpc != "2.0" {
             return err_resp(id, -32600, "jsonrpc must equal '2.0'");
         }
         match req.method.as_str() {
-            "initialize" => ok_resp(id, initialize_result(req.params.as_ref())),
+            "initialize" => {
+                let params = negotiate_protocol.then_some(req.params.as_ref()).flatten();
+                ok_resp(id, initialize_result(params))
+            }
             "notifications/initialized" | "notifications/cancelled" | "ping" => {
                 ok_resp(id, json!({}))
             }
