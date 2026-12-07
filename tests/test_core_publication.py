@@ -28,6 +28,10 @@ def test_core_release_route() -> None:
         "scripts/smoke_package.py",
         "gh attestation verify",
         "scripts/build_release_manifest.py",
+        "scripts/verify_static_elf.py",
+        "x86_64-unknown-linux-musl",
+        "aarch64-unknown-linux-musl",
+        "--rust-archive-aarch64",
         "sha256sum --check",
         "--verify-tag",
     ):

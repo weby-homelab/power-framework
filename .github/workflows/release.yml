@@ -245,6 +245,11 @@ jobs:
           uv run python scripts/complexity_dashboard.py --baseline-revision v3.4.5 --require-budget
           uv run mkdocs build --strict --site-dir "$RUNNER_TEMP/power-release-site"
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: false
+
       - name: Run Rust workspace and sidecar/plugin gates
         env:
           CARGO_BUILD_JOBS: "4"
@@ -1541,6 +1546,10 @@ jobs:
           "$p/pip" install --require-hashes --only-binary=:all: --no-deps -r dist/power-native-requirements.txt
           "$p/pip" install --no-deps dist/*.whl
           uv run python scripts/core_profile_acceptance.py "$p" "$RUNNER_TEMP/core-vault" "$RELEASE_TAG"
+      - name: Cache Rust dependencies for release binaries
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: false
       - name: Build, verify, and package hybrid Rust binaries and power-knowledge
         env:
           CARGO_BUILD_JOBS: "4"
@@ -1552,23 +1561,39 @@ jobs:
             rustup toolchain install stable --profile minimal
             rustup default stable
           fi
-          cargo build --release --locked -p powerd -p power-cli
-          pkg_stage="$RUNNER_TEMP/power-rust-stage/power-v${version}-linux-x86_64"
-          mkdir -p "$pkg_stage"
-          cp target/release/powerd target/release/power packaging/systemd/powerd.service "$pkg_stage/"
-          tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
-            -C "$RUNNER_TEMP/power-rust-stage" -czf "dist/power-v${version}-linux-x86_64.tar.gz" \
-            "power-v${version}-linux-x86_64"
-          unpack_dir="$RUNNER_TEMP/power-rust-unpack"
-          mkdir -p "$unpack_dir"
-          tar -xzf "dist/power-v${version}-linux-x86_64.tar.gz" -C "$unpack_dir"
-          unpacked="$unpack_dir/power-v${version}-linux-x86_64"
-          test -x "$unpacked/powerd"
-          test -x "$unpacked/power"
-          test -f "$unpacked/powerd.service"
-          "$unpacked/powerd" --version | grep -Fq "$version"
-          "$unpacked/power" --version | grep -Fq "$version"
-          "$unpacked/power" --help >/dev/null
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          zig_venv="$RUNNER_TEMP/zigbuild-venv"
+          python -m venv "$zig_venv"
+          "$zig_venv/bin/pip" install --no-cache-dir cargo-zigbuild==0.24.1 ziglang==0.17.1
+          zig_bin="$("$zig_venv/bin/python" -c 'import ziglang, pathlib; print(pathlib.Path(ziglang.__file__).parent / "zig")')"
+          ln -sf "$zig_bin" "$zig_venv/bin/zig"
+          export PATH="$zig_venv/bin:$PATH"
+          for target_spec in "x86_64-unknown-linux-musl:x86_64" "aarch64-unknown-linux-musl:aarch64"; do
+            rust_target="${target_spec%%:*}"
+            arch_name="${target_spec##*:}"
+            RUSTFLAGS="-C target-feature=+crt-static" cargo zigbuild --release --locked --target "$rust_target" -p powerd -p power-cli
+            uv run python scripts/verify_static_elf.py --arch "$arch_name" \
+              "target/${rust_target}/release/powerd" "target/${rust_target}/release/power"
+            pkg_name="power-v${version}-linux-${arch_name}"
+            pkg_stage="$RUNNER_TEMP/power-rust-stage/${pkg_name}"
+            mkdir -p "$pkg_stage"
+            cp "target/${rust_target}/release/powerd" "target/${rust_target}/release/power" packaging/systemd/powerd.service "$pkg_stage/"
+            tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
+              -C "$RUNNER_TEMP/power-rust-stage" -czf "dist/${pkg_name}.tar.gz" "${pkg_name}"
+            unpack_dir="$RUNNER_TEMP/power-rust-unpack-${arch_name}"
+            mkdir -p "$unpack_dir"
+            tar -xzf "dist/${pkg_name}.tar.gz" -C "$unpack_dir"
+            unpacked="${unpack_dir}/${pkg_name}"
+            test -x "$unpacked/powerd"
+            test -x "$unpacked/power"
+            test -f "$unpacked/powerd.service"
+            uv run python scripts/verify_static_elf.py --arch "$arch_name" "$unpacked/powerd" "$unpacked/power"
+            if [[ "$arch_name" == "x86_64" ]]; then
+              "$unpacked/powerd" --version | grep -Fq "$version"
+              "$unpacked/power" --version | grep -Fq "$version"
+              "$unpacked/power" --help >/dev/null
+            fi
+          done
           uv run python -m build --no-isolation python/power-knowledge --outdir dist
           knowledge_lock="$RUNNER_TEMP/power-knowledge-requirements.txt"
           uv export --locked --no-dev --package power-knowledge --no-emit-project --no-annotate \
@@ -1590,6 +1615,7 @@ jobs:
           uv run python scripts/build_release_manifest.py --version "$version" --commit "$REMOTE_TAG_TARGET" \
             --wheel "dist/power_framework-${version}-py3-none-any.whl" --sdist "dist/power_framework-${version}.tar.gz" \
             --rust-archive "dist/power-v${version}-linux-x86_64.tar.gz" \
+            --rust-archive-aarch64 "dist/power-v${version}-linux-aarch64.tar.gz" \
             --knowledge-wheel "dist/power_knowledge-${version}-py3-none-any.whl" \
             --knowledge-sdist "dist/power_knowledge-${version}.tar.gz" \
             --package-sbom "dist/power-framework-${version}.spdx.json" --native-dependency-lock dist/power-native-requirements.txt \

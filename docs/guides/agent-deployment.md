@@ -65,7 +65,7 @@ gh release download "$TAG" --repo weby-homelab/power-framework \
 gh attestation verify "${STAGE}/power-${TAG}-linux-x86_64.tar.gz" --repo weby-homelab/power-framework
 ```
 
-*(If building from source instead of release assets: `cargo build --release --locked -p powerd -p power-cli` using Rust >= 1.90, keeping `CARGO_BUILD_JOBS=4` on 8-thread hosts.)*
+*(Linux archives ship statically linked `musl` binaries with no system `glibc` dependency; on ARM64 hosts substitute `linux-aarch64` for `linux-x86_64`. If building from source instead of release assets: `cargo build --release --locked -p powerd -p power-cli` using Rust >= 1.90, keeping `CARGO_BUILD_JOBS=4` on 8-thread hosts.)*
 
 ---
 
@@ -203,6 +203,8 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Required ONLY for local loopba
 Pass `--web-dir /path/to/repo/web` to `powerd`, then open `http://127.0.0.1:7420/`.
 
 ### Via Docker Compose (`deploy/web/compose.yaml`, zero vault/SQLite mounts)
+
+The `core-cli-mcp-v1` release profile does **not** publish a prebuilt `ghcr.io` container image; Docker Compose builds the `power-web` image locally from `web/` and the staged release wheel (`--build`).
 
 1. Determine the Docker bridge gateway IP (`docker0`, usually `172.17.0.1`) and start `powerd` bound to it:
    ```bash

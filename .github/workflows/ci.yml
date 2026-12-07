@@ -108,6 +108,11 @@ jobs:
           uv run mypy --strict python/power-knowledge/src plugins/power-plugin-mcpfs/src
           uv run pytest tests/test_contracts_parity.py python/power-knowledge/tests plugins/power-plugin-mcpfs/tests -q --no-cov --override-ini=addopts=
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: false
+
       - name: Check Rust workspace formatting, clippy, and tests
         env:
           CARGO_BUILD_JOBS: "4"
@@ -122,6 +127,26 @@ jobs:
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets -- -D warnings
           cargo test --workspace
+
+      - name: Smoke-test static musl builds (x86_64 and aarch64)
+        env:
+          CARGO_BUILD_JOBS: "4"
+        run: |
+          set -euo pipefail
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          zig_venv="$RUNNER_TEMP/zigbuild-venv"
+          python -m venv "$zig_venv"
+          "$zig_venv/bin/pip" install --no-cache-dir cargo-zigbuild==0.24.1 ziglang==0.17.1
+          zig_bin="$("$zig_venv/bin/python" -c 'import ziglang, pathlib; print(pathlib.Path(ziglang.__file__).parent / "zig")')"
+          ln -sf "$zig_bin" "$zig_venv/bin/zig"
+          export PATH="$zig_venv/bin:$PATH"
+          RUSTFLAGS="-C target-feature=+crt-static" cargo zigbuild --release --locked --target x86_64-unknown-linux-musl -p powerd -p power-cli
+          RUSTFLAGS="-C target-feature=+crt-static" cargo zigbuild --release --locked --target aarch64-unknown-linux-musl -p powerd -p power-cli
+          uv run python scripts/verify_static_elf.py --arch x86_64 target/x86_64-unknown-linux-musl/release/powerd target/x86_64-unknown-linux-musl/release/power
+          uv run python scripts/verify_static_elf.py --arch aarch64 target/aarch64-unknown-linux-musl/release/powerd target/aarch64-unknown-linux-musl/release/power
+          target/x86_64-unknown-linux-musl/release/powerd --version
+          target/x86_64-unknown-linux-musl/release/power --version
+          target/x86_64-unknown-linux-musl/release/power --help >/dev/null
 
   test:
     runs-on: ubuntu-latest

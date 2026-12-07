@@ -94,6 +94,7 @@ nav:
       - Rollback Guide: mcpfs/POWER-MCPFS-ROLLBACK.md
       - Implementation Report: mcpfs/POWER-MCPFS-IMPLEMENTATION-REPORT.md
   - Release Notes:
+      - POWER 3.8.1 Release Notes (EN): release-3.8.1.md
       - POWER 3.8.0 Release Notes (EN): release-3.8.0.md
       - POWER 3.8.0 Release Notes (UA): release-3.8.0.ua.md
       - POWER 3.7.17 Release Notes: release-3.7.17.md

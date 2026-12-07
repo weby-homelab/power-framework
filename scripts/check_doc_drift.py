@@ -592,6 +592,57 @@ def _legacy_subcommand_pattern(facts: dict[str, Any]) -> re.Pattern[str]:
     return re.compile(rf"(?<![\w/.-])power\s+(?:{alternatives})\b")
 
 
+def _split_shell_tokens_linear(tail: str) -> list[str]:
+    """Split a command tail on spaces/tabs while respecting single/double quotes linearly."""
+    tokens: list[str] = []
+    current: list[str] = []
+    quote: str | None = None
+    for ch in tail:
+        if quote is not None:
+            if ch == quote:
+                quote = None
+            else:
+                current.append(ch)
+            continue
+        if ch in {"'", '"'}:
+            quote = ch
+        elif ch in {" ", "\t"}:
+            if current:
+                tokens.append("".join(current))
+                current = []
+        else:
+            current.append(ch)
+    if current:
+        tokens.append("".join(current))
+    return tokens
+
+
+def _extract_rust_cli_subcommands(text: str) -> list[str]:
+    """Extract candidate `power` subcommands in linear time without nested regex quantifiers."""
+    subcommands: list[str] = []
+    for match in re.finditer(
+        r"(?:`|(?i:\brun[ \t]+)|^[ \t]*)power[ \t]+([^\n`]+)", text, re.MULTILINE
+    ):
+        tokens = _split_shell_tokens_linear(match.group(1))
+        idx = 0
+        while idx < len(tokens):
+            tok = tokens[idx]
+            if tok == "--json":
+                idx += 1
+                continue
+            if tok in {"--socket", "--trace-id"}:
+                idx += 2
+                continue
+            if tok.startswith(("--socket=", "--trace-id=")):
+                idx += 1
+                continue
+            cmd_match = re.match(r"^([a-z][a-z0-9-]*)(?:[.,;:!?)]*)$", tok)
+            if cmd_match:
+                subcommands.append(cmd_match.group(1))
+            break
+    return subcommands
+
+
 def check_skill_drift(_documents: dict[str, str], facts: dict[str, Any]) -> list[str]:
     """Fail closed when any shipped skill disagrees with the Rust control plane.
 
@@ -633,14 +684,7 @@ def check_skill_drift(_documents: dict[str, str], facts: dict[str, Any]) -> list
             )
         errors.extend(
             f"{label} invokes unknown Rust CLI subcommand `{command}`."
-            for command in re.findall(
-                r"(?:`|(?i:\brun[ \t]+)|^[ \t]*)power[ \t]+"
-                r"(?:(?:--(?:socket|trace-id)(?:=|[ \t]+)"
-                r"(?:\"[^\"]*\"|'[^']*'|[^ \t`\n]+)|--json)[ \t]+)*"
-                r"([a-z][a-z0-9-]*)\b",
-                text,
-                re.MULTILINE,
-            )
+            for command in _extract_rust_cli_subcommands(text)
             if command not in rust["cli_commands"]
         )
         errors.extend(

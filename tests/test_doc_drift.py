@@ -564,3 +564,29 @@ def test_global_skill_discovery_accepts_explicit_skill_file(monkeypatch, tmp_pat
     roots = gate["_discover_global_skill_roots"]()
 
     assert [Path(r) for r in roots] == [skill_file.parent]
+
+
+def test_skill_drift_handles_quoted_flags_and_adversarial_redos_input(tmp_path: Path) -> None:
+    import time
+
+    gate = _load_gate()
+    facts = gate["_load_code_facts"]()
+    skills = tmp_path / "skills" / "power"
+    skills.mkdir(parents=True)
+    quoted_doc = (
+        'Run `power --socket "/tmp/my socket/powerd.sock" doctor /vault`.\n'
+        'Run `power --trace-id="abcd" imaginary-cmd`.\n'
+    )
+    (skills / "SKILL.md").write_text(quoted_doc, encoding="utf-8")
+    gate["SKILL_SCAN_ROOTS"] = (tmp_path / "skills",)
+
+    errors = gate["check_skill_drift"]({}, facts)
+    assert any("unknown Rust CLI subcommand `doctor`" in error for error in errors)
+    assert any("unknown Rust CLI subcommand `imaginary-cmd`" in error for error in errors)
+
+    adversarial = "power\t--socket=" + '""\t--socket\t' * 2000 + "!\n"
+    start = time.monotonic()
+    extracted = gate["_extract_rust_cli_subcommands"](adversarial)
+    elapsed = time.monotonic() - start
+    assert extracted == []
+    assert elapsed < 0.2
