@@ -12,7 +12,7 @@ workspace = true
 jiff.workspace = true
 landlock.workspace = true
 libc.workspace = true
-power-ledger = { version = "3.8.0", path = "../power-ledger" }
+power-ledger = { version = "3.8.1", path = "../power-ledger" }
 regex.workspace = true
 schemars.workspace = true
 serde.workspace = true

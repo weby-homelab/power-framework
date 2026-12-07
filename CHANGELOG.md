@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.1](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.1)
+
+### Fixed
+
+- Align the bundled agent skills with the native seven-tool MCP and five-command Rust CLI.
+- Require an explicit existing vault for the bundled index generator instead of silently
+  indexing a different directory.
+- Add skill contract drift checks and clarify service persistence, first indexing, and
+  safe MCP configuration updates in the deployment guides.
+
+### Security boundary
+
+- HTTP `/api/v1/exec` enforces `readonly` and returns HTTP 403 for write profiles.
+  Local UDS MCP relies on the local-user trust boundary (`0600`, `SO_PEERCRED`):
+  it does not independently authenticate human approval for `broker_exec`,
+  `vault_audit`, or `task_transition`. Authenticated Streamable HTTP MCP is a
+  separate surface and must not be assumed to inherit the REST exec restriction.
+  Independent out-of-band human approval is planned for
+  [v3.9.0](https://github.com/weby-homelab/power-framework/issues/550).
+
 ## [3.8.0](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.0) - 2026-12-06
 
 ### Added

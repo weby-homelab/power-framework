@@ -22,9 +22,15 @@ Checks:
       agent skills are validated progressively: the concise SKILL.md body must
       carry the workflow markers and relative links, while the referenced
       files (references/agent-workflow.md, references/runtime-contract.md) carry
-      the versioned facts checked against the capability manifest. Every
+      the versioned facts checked against the Rust control-plane sources. Every
       existing global agent skill copy under ~/.agents, ~/.opencode and
       ~/.config/opencode is audited unless POWER_GLOBAL_SKILL_PATH is set.
+    skills     — every shipped skill file must agree with the Rust `v3.8.x`
+      control plane: no Python-only `power <sub>` invocation without disclosing
+      the `power` name collision, no repeated transition interface counts, and
+      no reference to a transition Python MCP tool. The Rust catalog and the
+      subcommand list are read from crates/power-mcp and crates/power-cli, so a
+      crate change without a skill update fails CI.
     onboarding — install/migration guides must use the current safe contract
     clients    — all documented MCP client shapes must use the same stdio/vault contract
     links      — local Markdown targets in canonical docs must exist
@@ -101,6 +107,29 @@ CURRENT_DOCUMENTS = {
     "Agent skill runtime reference": AGENT_SKILL_RUNTIME,
 }
 
+# ---------------------------------------------------------------------------
+# Rust control-plane contract (`v3.8.x` canonical agent surface)
+# ---------------------------------------------------------------------------
+# Agent skills describe the Rust `powerd` control plane, not the transition
+# Python runtime. The inventory is read from the crate sources so that a crate
+# change without a matching skill update fails the gate instead of shipping a
+# wrong contract to every agent host.
+RUST_MCP_TOOLS_SOURCE = REPO_ROOT / "crates" / "power-mcp" / "src" / "tools.rs"
+RUST_CLI_SOURCE = REPO_ROOT / "crates" / "power-cli" / "src" / "main.rs"
+SKILL_SCAN_ROOTS = (REPO_ROOT / "skills", REPO_ROOT / ".agents" / "skills")
+POWER_SKILL_DIRNAME = "power"
+
+# A skill must explain the binary-name collision without advertising legacy commands.
+_COLLISION_MARKERS = ("wheel `power-framework`",)
+
+# Legacy interface counts belong to the Python manifest and the public docs. A
+# skill that repeats them re-creates exactly the drift this gate exists to stop.
+_FORBIDDEN_SKILL_COUNTS = (
+    r"\b(?:19|20|21)\s+(?:Async\s+)?MCP[- ]?tools?\b",
+    r"\b(?:19|20|21)\s+MCP[- ]?інструмент",
+    r"\ball\s+(?:19|20|21)\s+tools\b",
+)
+
 # Canonical provider -> the human-readable token(s) the README MUST contain to
 # be considered "in sync". Whichever provider the code declares as default, the
 # README must advertise it (and must NOT still advertise a superseded default).
@@ -121,12 +150,68 @@ _STALE_DEFAULT_MARKERS = {
 }
 
 
+def _source_without_tests(path: Path) -> str:
+    """Return Rust source with inline test modules removed."""
+    return path.read_text(encoding="utf-8").split("#[cfg(test)]", 1)[0]
+
+
+def _pascal_to_delimited(name: str, delimiter: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", delimiter, name).lower()
+
+
+def _rust_mcp_tools() -> list[str]:
+    """Read the canonical MCP tool names from `intent_tool_catalog`."""
+    source = _source_without_tests(RUST_MCP_TOOLS_SOURCE)
+    variants = re.findall(r"name:\s*McpToolName::([A-Za-z0-9_]+)", source)
+    return [_pascal_to_delimited(variant, "_") for variant in variants]
+
+
+def _rust_cli_commands() -> list[str]:
+    """Read the canonical `power` subcommands from the clap `Commands` enum."""
+    source = _source_without_tests(RUST_CLI_SOURCE)
+    body = re.search(r"enum Commands \{(.*?)^\}", source, re.DOTALL | re.MULTILINE)
+    if body is None:
+        return []
+    variants = re.findall(r"^\s{4}([A-Z][A-Za-z0-9]*)\s*[,{]", body.group(1), re.MULTILINE)
+    return [_pascal_to_delimited(variant, "-") for variant in variants]
+
+
+def _load_rust_contract() -> dict[str, Any]:
+    """Load the executable Rust control-plane contract, failing closed."""
+    tools = _rust_mcp_tools()
+    commands = _rust_cli_commands()
+    if not tools or not commands:
+        raise SystemExit(
+            "cannot read the Rust control-plane contract from "
+            f"{RUST_MCP_TOOLS_SOURCE} and {RUST_CLI_SOURCE}"
+        )
+    if len(tools) != len(set(tools)):
+        raise SystemExit("Rust MCP catalog declares duplicate tool names")
+    if len(commands) != len(set(commands)):
+        raise SystemExit("Rust CLI declares duplicate subcommands")
+    expected_tools = {
+        "system_health",
+        "knowledge_query",
+        "ledger_append",
+        "ledger_verify",
+        "task_transition",
+        "broker_exec",
+        "vault_audit",
+    }
+    expected_commands = {"status", "ledger", "exec", "search", "mcp-proxy"}
+    if set(tools) != expected_tools or set(commands) != expected_commands:
+        raise SystemExit("Rust control-plane inventory differs from the v3.8.x contract")
+    return {"mcp_tools": tools, "cli_commands": commands}
+
+
 def _load_code_facts() -> dict[str, Any]:
     """Load the canonical runtime manifest; this gate only consumes facts."""
     sys.path.insert(0, str(REPO_ROOT / "src"))
     from power_framework.core.capabilities import manifest
 
-    return manifest()
+    facts = manifest()
+    facts["rust_contract"] = _load_rust_contract()
+    return facts
 
 
 def _read_current_documents() -> dict[str, str]:
@@ -361,10 +446,19 @@ def check_interfaces(documents: dict[str, str], facts: dict[str, Any]) -> list[s
     if expected_inventory_history not in inventory:
         errors.append("Documentation inventory UA contains a stale historical interface count.")
     holistic = documents["Holistic skill"]
-    if f"all {len(mcp_tools)} MCP tools" not in holistic:
-        errors.append(f"Holistic skill does not declare all {len(mcp_tools)} MCP tools.")
-    if re.search(r"all 12 MCP tools", holistic):
-        errors.append("Holistic skill contains a stale MCP tools count.")
+    rust_mcp_tools = facts["rust_contract"]["mcp_tools"]
+    if f"exactly the {len(rust_mcp_tools)} canonical tools" not in holistic:
+        errors.append(
+            f"Holistic skill does not declare all {len(rust_mcp_tools)} canonical Rust MCP tools."
+        )
+    errors.extend(
+        f"Holistic skill contains a stale MCP tools count `{claim}`; expected "
+        f"`{len(rust_mcp_tools)}`."
+        for claim in re.findall(
+            r"(?:all|exactly the) (\d+) (?:canonical )?(?:MCP )?tools", holistic
+        )
+        if int(claim) != len(rust_mcp_tools)
+    )
     if f"{len(mcp_tools)} tools" not in documents["Agent instructions"]:
         errors.append(f"Agent instructions do not declare `{len(mcp_tools)} tools`.")
 
@@ -405,25 +499,20 @@ def check_interfaces(documents: dict[str, str], facts: dict[str, Any]) -> list[s
 
 
 # Workflow markers the concise progressive skill body and its referenced
-# workflow file must carry. The body is NOT required to enumerate every
-# CLI/MCP entry inline; that inventory lives in the referenced contract.
+# workflow file must carry. These are the Rust `v3.8.x` control-plane markers;
+# the transition Python CLI is deliberately not part of the canonical contract.
 _WORKFLOW_MARKERS: tuple[tuple[str, str, str], ...] = (
     (
         r"discover\s*→\s*inspect\s*→\s*retrieve\s*→\s*propose\s*→\s*apply\s*→\s*verify\s*→\s*handoff",
         "complete agent workflow",
         "discover → inspect → retrieve → propose → apply → verify → handoff",
     ),
-    (r"power index\b", "index command", "power index"),
-    (r"power lint\b", "lint command", "power lint"),
-    (
-        r"power sync\b[^\n]*--accept-dense-loss",
-        "explicit dense-loss policy",
-        "--accept-dense-loss",
-    ),
-    (r"power doctor\b", "doctor discovery", "power doctor"),
-    (r"power ingest\b", "ingest mutation", "power ingest"),
-    (r"power memory\b", "memory mutation", "power memory"),
-    (r"power markdown-check\b", "markdown validation", "power markdown-check"),
+    (r"power status\b", "status discovery", "power status"),
+    (r"power\b[^\n]*\bmcp-proxy\b", "stdio MCP proxy transport", "power mcp-proxy"),
+    (r"`system_health`", "system_health tool", "system_health"),
+    (r"`knowledge_query`", "knowledge_query tool", "knowledge_query"),
+    (r"`vault_audit`", "vault_audit tool", "vault_audit"),
+    (r"`ledger_verify`", "ledger_verify tool", "ledger_verify"),
     (r"untrusted\s+content", "untrusted-content warning", "untrusted content"),
 )
 
@@ -434,23 +523,22 @@ _SKILL_REFERENCE_LINKS = (
 )
 
 # Referenced fact files that carry the executable contract, validated against
-# the capability manifest instead of being repeated inline in the skill body.
+# the Rust control-plane sources instead of being repeated inline.
 _RUNTIME_CONTRACT_MARKERS = (
-    "power index",
-    "power lint",
-    "power sync",
-    "power doctor",
-    "--accept-dense-loss",
-    "--fts-only",
-    "--strict",
-    "--allow-partial",
-    "--force",
+    "power mcp-proxy",
+    "power ledger",
+    "power exec",
+    "power search",
+    "--socket",
+    "POWERD_SOCKET",
+    "XDG_RUNTIME_DIR",
 )
 
 # Forbidden patterns that would leak a foreign environment into a portable skill.
 _FORBIDDEN_SKILL_PATTERNS: dict[str, str] = {
     r"/root/": "absolute path from a foreign machine",
     r"POWER_VAULT_PATH": "legacy MCP vault variable",
+    r"(?<![\w-])power-mcp(?![\w-])": "legacy MCP executable",
 }
 
 
@@ -481,6 +569,156 @@ def _discover_global_skill_roots() -> list[Path]:
         )
         if root.is_dir()
     ]
+
+
+def _iter_skill_files() -> list[Path]:
+    """Every Markdown skill file shipped in this repository."""
+    files: list[Path] = []
+    for root in SKILL_SCAN_ROOTS:
+        if root.is_dir():
+            files.extend(sorted(root.rglob("*.md")))
+    return files
+
+
+def _legacy_subcommand_pattern(facts: dict[str, Any]) -> re.Pattern[str]:
+    """Match `power <sub>` for Python-only subcommands shadowed by the Rust binary."""
+    rust = set(facts["rust_contract"]["cli_commands"])
+    legacy = sorted(
+        command for command in facts["interfaces"]["cli_commands"] if command not in rust
+    )
+    if not legacy:
+        return re.compile(r"(?!x)x")
+    alternatives = "|".join(re.escape(command) for command in legacy)
+    return re.compile(rf"(?<![\w/.-])power\s+(?:{alternatives})\b")
+
+
+def _split_shell_tokens_linear(tail: str) -> list[str]:
+    """Split a command tail on spaces/tabs while respecting single/double quotes linearly."""
+    tokens: list[str] = []
+    current: list[str] = []
+    quote: str | None = None
+    for ch in tail:
+        if quote is not None:
+            if ch == quote:
+                quote = None
+            else:
+                current.append(ch)
+            continue
+        if ch in {"'", '"'}:
+            quote = ch
+        elif ch in {" ", "\t"}:
+            if current:
+                tokens.append("".join(current))
+                current = []
+        else:
+            current.append(ch)
+    if current:
+        tokens.append("".join(current))
+    return tokens
+
+
+def _extract_rust_cli_subcommands(text: str) -> list[str]:
+    """Extract candidate `power` subcommands in linear time without nested regex quantifiers."""
+    subcommands: list[str] = []
+    for match in re.finditer(
+        r"(?:`|(?i:\brun[ \t]+)|^[ \t]*)power[ \t]+([^\n`]+)", text, re.MULTILINE
+    ):
+        tokens = _split_shell_tokens_linear(match.group(1))
+        idx = 0
+        while idx < len(tokens):
+            tok = tokens[idx]
+            if tok == "--json":
+                idx += 1
+                continue
+            if tok in {"--socket", "--trace-id"}:
+                idx += 2
+                continue
+            if tok.startswith(("--socket=", "--trace-id=")):
+                idx += 1
+                continue
+            cmd_match = re.match(r"^([a-z][a-z0-9-]*)(?:[.,;:!?)]*)$", tok)
+            if cmd_match:
+                subcommands.append(cmd_match.group(1))
+            break
+    return subcommands
+
+
+def check_skill_drift(_documents: dict[str, str], facts: dict[str, Any]) -> list[str]:
+    """Fail closed when any shipped skill disagrees with the Rust control plane.
+
+    This is the gate that was missing in `v3.8.0`: the skills still described the
+    transition Python runtime, so agents issued `power doctor` against a Rust
+    binary that shadows the name and got `unrecognized subcommand`.
+    """
+    errors: list[str] = []
+    if not SKILL_SCAN_ROOTS:
+        errors.append("No skill scan roots are configured.")
+    errors.extend(
+        f"Skill scan root is missing or not a directory: {root}"
+        for root in SKILL_SCAN_ROOTS
+        if not root.is_dir()
+    )
+    rust = facts["rust_contract"]
+    legacy_pattern = _legacy_subcommand_pattern(facts)
+    rust_tools = set(rust["mcp_tools"])
+    legacy_tools = [tool for tool in facts["interfaces"]["mcp_tools"] if tool not in rust_tools]
+    for path in _iter_skill_files():
+        label = path.relative_to(REPO_ROOT, walk_up=True).as_posix()
+        text = path.read_text(encoding="utf-8")
+        errors.extend(
+            f"{label} contains a forbidden {description}."
+            for pattern, description in _FORBIDDEN_SKILL_PATTERNS.items()
+            if re.search(pattern, text)
+        )
+        errors.extend(
+            f"{label} repeats the transition Python interface count `{match.group(0)}`; "
+            f"the canonical Rust contract declares {len(rust['mcp_tools'])} MCP tools."
+            for pattern in _FORBIDDEN_SKILL_COUNTS
+            for match in [re.search(pattern, text, re.IGNORECASE)]
+            if match is not None
+        )
+        if legacy_pattern.search(text):
+            errors.append(
+                f"{label} invokes a Python-only `power` subcommand; "
+                "skills must describe only the Rust control-plane CLI."
+            )
+        errors.extend(
+            f"{label} invokes unknown Rust CLI subcommand `{command}`."
+            for command in _extract_rust_cli_subcommands(text)
+            if command not in rust["cli_commands"]
+        )
+        errors.extend(
+            f"{label} references unknown MCP tool `{tool}`."
+            for tool in re.findall(r"\bMCP\s+tool\s+`([a-z][a-z0-9_]*)`", text, re.I)
+            if tool not in rust_tools
+        )
+        errors.extend(
+            f"{label} references the transition Python MCP tool `{tool}`; the canonical "
+            "surface is the Rust catalog."
+            for tool in legacy_tools
+            if re.search(rf"`{re.escape(tool)}`", text)
+        )
+    for root in SKILL_SCAN_ROOTS:
+        candidate = root / POWER_SKILL_DIRNAME
+        if not candidate.is_dir():
+            continue
+        runtime = candidate / "references" / "runtime-contract.md"
+        if not runtime.is_file():
+            errors.append(f"{candidate} is missing `references/runtime-contract.md`.")
+            continue
+        text = runtime.read_text(encoding="utf-8")
+        label = runtime.relative_to(REPO_ROOT, walk_up=True).as_posix()
+        errors.extend(
+            f"{label} is missing canonical Rust MCP tool `{tool}`."
+            for tool in rust["mcp_tools"]
+            if f"`{tool}`" not in text
+        )
+        errors.extend(
+            f"{label} is missing canonical Rust subcommand `power {command}`."
+            for command in rust["cli_commands"]
+            if f"`power {command}" not in text
+        )
+    return errors
 
 
 def _check_skill_body(label: str, body: str, facts: dict[str, Any]) -> list[str]:
@@ -520,8 +758,9 @@ def _check_reference_file(label: str, reference: Path, facts: dict[str, Any]) ->
             errors.append(f"{prefix} contains a forbidden {description}.")
     if reference.name == "runtime-contract.md":
         version = facts["version"]
-        cli_commands = facts["interfaces"]["cli_commands"]
-        mcp_tools = facts["interfaces"]["mcp_tools"]
+        rust = facts["rust_contract"]
+        cli_commands = rust["cli_commands"]
+        mcp_tools = rust["mcp_tools"]
         if version not in text:
             errors.append(f"{prefix} does not declare runtime version {version}.")
         errors.extend(
@@ -539,10 +778,15 @@ def _check_reference_file(label: str, reference: Path, facts: dict[str, Any]) ->
         if not re.search(rf"{len(mcp_tools)}(?:[- ]+)?(?:MCP )?tools?", text, re.I):
             errors.append(f"{prefix} does not declare all {len(mcp_tools)} MCP tools.")
         errors.extend(
-            f"{prefix} is missing the executable sync/doctor contract marker `{marker}`."
+            f"{prefix} is missing the executable control-plane contract marker `{marker}`."
             for marker in _RUNTIME_CONTRACT_MARKERS
             if marker not in text
         )
+        if not any(marker in text for marker in _COLLISION_MARKERS):
+            errors.append(
+                f"{prefix} does not disclose the `power` name collision between the "
+                f"Rust archive and the wheel (expected one of {list(_COLLISION_MARKERS)})."
+            )
     elif reference.name == "agent-workflow.md":
         for pattern, description, marker in _WORKFLOW_MARKERS:
             if not re.search(pattern, text, re.DOTALL):
@@ -780,6 +1024,7 @@ CHECKS = {
     "version": lambda r, f: check_version(r, f["models"]["embedder"]),
     "retrieval": check_retrieval_registry,
     "interfaces": check_interfaces,
+    "skills": check_skill_drift,
     "onboarding": check_onboarding,
     "clients": check_client_onboarding,
     "links": check_links,
@@ -790,11 +1035,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="POWER doc-drift gate")
     parser.add_argument(
         "--check",
-        default="embedder,reranker,mode,version,retrieval,interfaces,onboarding,clients,links",
+        default=(
+            "embedder,reranker,mode,version,retrieval,interfaces,skills,onboarding,clients,links"
+        ),
         help="comma-separated checks to run (default: all)",
     )
     args = parser.parse_args()
     requested = [c.strip() for c in args.check.split(",") if c.strip()]
+    invalid = sorted(set(requested) - CHECKS.keys())
+    if not requested:
+        parser.error("at least one check must be selected")
+    if invalid:
+        parser.error(f"unknown checks: {', '.join(invalid)}")
 
     facts = _load_code_facts()
     documents = _read_current_documents()
@@ -802,11 +1054,8 @@ def main() -> int:
 
     all_errors: list[str] = []
     for name in requested:
-        fn = CHECKS.get(name)
-        if fn is None:
-            print(f"::warning:: unknown check '{name}' skipped", file=sys.stderr)
-            continue
-        if name in {"retrieval", "interfaces", "onboarding", "clients", "links"}:
+        fn = CHECKS[name]
+        if name in {"retrieval", "interfaces", "skills", "onboarding", "clients", "links"}:
             all_errors.extend(fn(documents, facts))
         else:
             all_errors.extend(fn(readme, facts))

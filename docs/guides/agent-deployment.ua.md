@@ -1,12 +1,14 @@
-# Універсальна інструкція розгортання P.O.W.E.R. `v3.8.0` для AI-агентів
+# Універсальна інструкція розгортання P.O.W.E.R. `v3.8.1` для AI-агентів
 
-Цей самодостатній посібник дозволяє будь-якому автономному AI-агенту (Antigravity, OpenCode, Claude Code, Codex, Gemini CLI, Cursor, Windsurf) або інженеру коректно розгорнути, підключити й верифікувати **гібридну контрольну площину P.O.W.E.R. `v3.8.0` (Rust + Python)** на Linux (Python 3.13–3.14).
+Цей самодостатній посібник дозволяє будь-якому автономному AI-агенту (Antigravity, OpenCode, Claude Code, Codex, Gemini CLI, Cursor, Windsurf) або інженеру коректно розгорнути, підключити й верифікувати **гібридну контрольну площину P.O.W.E.R. `v3.8.1` (Rust + Python)** на Linux (Python 3.13–3.14).
+
+Приклади завантаження `v3.8.1` застосовні лише після публікації релізу.
 
 > **Правило нульової довіри:** Ніколи не друкуйте, не логуйте й не записуйте capability-токен (`~/.config/power/capability.token`) чи змінні з `.env` у нотатки vault, транскрипти MCP або Git-коміти.
 
 ---
 
-## 1. Архітектура `v3.8.0` за один погляд
+## 1. Архітектура `v3.8.1` за один погляд
 
 ```text
   [AI-агенти: Antigravity / OpenCode / Claude Code / Codex / Gemini / Cursor]
@@ -39,11 +41,11 @@
 
 ---
 
-## 2. Крок 1 — Завантаження та криптографічна перевірка артефактів `v3.8.0`
+## 2. Крок 1 — Завантаження та криптографічна перевірка артефактів `v3.8.1`
 
 ```bash
 set -euo pipefail
-VERSION="3.8.0"
+VERSION="3.8.1"
 TAG="v${VERSION}"
 STAGE="${HOME}/.cache/power-release-${VERSION}"
 mkdir -p "$STAGE"
@@ -76,9 +78,9 @@ set -euo pipefail
 mkdir -p "${HOME}/.local/bin" "${HOME}/.local/state/power" "${HOME}/.config/power" "${XDG_RUNTIME_DIR:-/tmp}/power"
 chmod 0700 "${HOME}/.config/power" "${XDG_RUNTIME_DIR:-/tmp}/power"
 
-tar -xzf "${HOME}/.cache/power-release-3.8.0/power-v3.8.0-linux-x86_64.tar.gz" -C "${HOME}/.cache/power-release-3.8.0"
-install -m 0755 "${HOME}/.cache/power-release-3.8.0/power-v3.8.0-linux-x86_64/powerd" "${HOME}/.local/bin/powerd"
-install -m 0755 "${HOME}/.cache/power-release-3.8.0/power-v3.8.0-linux-x86_64/power" "${HOME}/.local/bin/power"
+tar -xzf "${HOME}/.cache/power-release-3.8.1/power-v3.8.1-linux-x86_64.tar.gz" -C "${HOME}/.cache/power-release-3.8.1"
+install -m 0755 "${HOME}/.cache/power-release-3.8.1/power-v3.8.1-linux-x86_64/powerd" "${HOME}/.local/bin/powerd"
+install -m 0755 "${HOME}/.cache/power-release-3.8.1/power-v3.8.1-linux-x86_64/power" "${HOME}/.local/bin/power"
 
 # Генерація 256-бітного токена у файл 0600 без виведення в stdout
 if [[ ! -f "${HOME}/.config/power/capability.token" ]]; then
@@ -89,23 +91,28 @@ chmod 0600 "${HOME}/.config/power/capability.token"
 
 ### 3.2 Запуск `powerd` напряму або через `systemd --user`
 
+Перед запуском вимкніть shell tracing. Токен передається в оточенні демона,
+а не в аргументах; обмежте доступ до облікового запису сервісу.
+
 ```bash
 export VAULT_ROOT="${HOME}/brain"   # Шлях до вашого канонічного сховища / робочої директорії
 export POWERD_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
 export LEDGER_DB="${HOME}/.local/state/power/ledger.db"
 export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 
+POWERD_CAPABILITY_TOKEN="$(<"${HOME}/.config/power/capability.token")" \
 "${HOME}/.local/bin/powerd" \
   --ledger-db "$LEDGER_DB" \
   --socket "$POWERD_SOCK" \
   --http-bind "127.0.0.1:7420" \
-  --capability-token "$(cat "${HOME}/.config/power/capability.token")" \
   --workspace-root "$VAULT_ROOT" \
   --knowledge-socket "$KNOWLEDGE_SOCK"
 ```
 
 > **Примітка:** `--knowledge-socket` є опційним. Якщо sidecar не запущено, `powerd` усе одно стартує й повертає `knowledge_sidecar.degraded = true`.
-> Для `systemd --user` скопіюйте `powerd.service` із релізного архіву (або [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.0/packaging/systemd/powerd.service)) у `~/.config/systemd/user/powerd.service` і запустіть `systemctl --user enable --now powerd`.
+> Для `systemd --user` скопіюйте `powerd.service` із релізного архіву (або [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.1/packaging/systemd/powerd.service)) у `~/.config/systemd/user/powerd.service` і запустіть `systemctl --user enable --now powerd`.
+> Щоб сервіси `powerd.service` і `power-knowledge.service` працювали після виходу
+> із сесії, попросіть адміністратора ввімкнути lingering: `loginctl enable-linger "$USER"`.
 
 ---
 
@@ -114,6 +121,11 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 ### Варіант A — Універсальний stdio MCP через `power mcp-proxy` (Рекомендовано)
 
 Підходить для **Antigravity, OpenCode, Claude Code, Codex, Gemini CLI, Cursor, Windsurf**:
+
+Перед редагуванням створіть резервну копію `~/.gemini/config/mcp_config.json`
+або `opencode.jsonc`; точково додайте сервер до наявного JSON/JSONC, не
+перезаписуючи інші записи. Дотримуйтеся схеми клієнта: приклад нижче не
+замінює конфігурацію OpenCode.
 
 ```json
 {
@@ -145,12 +157,6 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 **7 компактних інтент-операцій:**
 `system_health`, `knowledge_query`, `ledger_append`, `ledger_verify`, `task_transition`, `broker_exec`, `vault_audit`.
 
-### Варіант C — Перехідний Python stdio (`power-mcp`)
-
-На час перехідного періоду `v3.7 -> v3.8` збережено класичний `power-mcp` із `--require-hashes` та `POWER_VAULT_DIR=/path/to/vault`. Див. [Підключення MCP-клієнтів](../mcp-client-onboarding.ua.md).
-
----
-
 ## 5. Крок 4 — Опційний sidecar `power-knowledge` і зовнішній SPI
 
 Встановіть `power-knowledge` у власне ізольоване віртуальне середовище (з розв'язанням `pydantic`, `pyyaml`, `pathspec` та `httpx`, оскільки `power-native-requirements.txt` не містить `httpx`):
@@ -158,7 +164,7 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 ```bash
 python3 -m venv "${HOME}/.local/share/power/knowledge-venv"
 "${HOME}/.local/share/power/knowledge-venv/bin/pip" install \
-  "${HOME}/.cache/power-release-3.8.0/power_knowledge-3.8.0-py3-none-any.whl"
+  "${HOME}/.cache/power-release-3.8.1/power_knowledge-3.8.1-py3-none-any.whl"
 # Або з локального дерева репозиторію:
 # "${HOME}/.local/share/power/knowledge-venv/bin/pip" install ./python/power-knowledge
 ```
@@ -181,6 +187,12 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Потрібно ЛИШЕ дл
 
 - **Лексичний режим без GPU/моделей:** не задавайте `POWER_EMBED_BASE_URL` / `POWER_RERANK_BASE_URL` — пошук FTS5 (`mode="lexical"`), OKF/ROT-аудит, `heal_plan` і генерація `0o400` проєкцій (`POWER_STATUS.md`, `POWER Control.base`) працюватимуть автономно.
 - **Захист від SSRF:** зовнішні `https://` SPI-URL проходять валідацію DNS/IP; локальні loopback-ендпоінти SPI відхиляються fail-closed, якщо явно не задано `POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1`.
+- **Перша індексація:** коли обидва сервіси працюють, викличте MCP `knowledge_query`
+  з `{"action":"sync","vault_root":"/absolute/path/to/vault"}` — це запускає
+  `knowledge.sync`. Знайдіть відомий термін з наявної нотатки командою
+  `power --socket "$POWERD_SOCK" search --vault "$VAULT_ROOT" --mode lexical <known-term>`
+  і переконайтеся, що результат не порожній. Порожній vault не матиме збігів,
+  доки не з'являться нотатки; порожній пошук не доводить успішну індексацію.
 
 ---
 
@@ -192,18 +204,20 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Потрібно ЛИШЕ дл
 
 ### Через Docker Compose (`deploy/web/compose.yaml`, без монтування vault/SQLite)
 
+Релізний профіль `core-cli-mcp-v1` **не** публікує готовий контейнерний образ у `ghcr.io`; Docker Compose збирає образ `power-web` локально з каталогу `web/` і підготовленого релізного wheel (`--build`).
+
 1. Визначте шлюз Docker-мосту (`docker0`, зазвичай `172.17.0.1`) і запустіть `powerd` на ньому:
    ```bash
    DOCKER_GW="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+   POWERD_CAPABILITY_TOKEN="$(<"${HOME}/.config/power/capability.token")" \
    powerd --ledger-db "$LEDGER_DB" --socket "$POWERD_SOCK" \
      --http-bind "${DOCKER_GW}:7420" --allow-non-loopback \
-     --capability-token "$(cat "${HOME}/.config/power/capability.token")" \
      --workspace-root "$VAULT_ROOT"
    ```
 2. Скопіюйте релізний wheel у `release/`, зберіть і підніміть контейнер на `127.0.0.1:8080`:
    ```bash
-   cp "${HOME}/.cache/power-release-3.8.0/power_framework-3.8.0-py3-none-any.whl" release/
-   POWER_WHEEL_FILE="power_framework-3.8.0-py3-none-any.whl" \
+   cp "${HOME}/.cache/power-release-3.8.1/power_framework-3.8.1-py3-none-any.whl" release/
+   POWER_WHEEL_FILE="power_framework-3.8.1-py3-none-any.whl" \
    POWERD_API_URL="http://host.docker.internal:7420" \
    POWER_WEB_UID="$(id -u)" POWER_WEB_GID="$(id -g)" \
    docker compose -f deploy/web/compose.yaml up -d --build
@@ -215,33 +229,50 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Потрібно ЛИШЕ дл
 
 ```bash
 set -euo pipefail
-VAULT_ROOT="${VAULT_ROOT:-${HOME}/brain}"
+export VAULT_ROOT="${VAULT_ROOT:-${HOME}/brain}"
 SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
-TOKEN="$(cat "${HOME}/.config/power/capability.token")"
 
 # 1. Права сокета 0600 і статус powerd
 test "$(stat -c '%a' "$SOCK")" = "600"
 "${HOME}/.local/bin/power" --socket "$SOCK" --json status | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'
 
-# 2. HTTP /api/v1/health повертає W3C trace_id
-curl -fsS -H "Authorization: Bearer ${TOKEN}" http://127.0.0.1:7420/api/v1/health | grep -Fq '"trace_id"'
+# 2–4. Токен читається в пам'ять процесу, не передається через аргументи.
+python3 - <<'PY'
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
 
-# 3. MCP 2026-07-28 tools/list повертає всі 7 компактних операцій
-curl -fsS -X POST http://127.0.0.1:7420/mcp \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Origin: http://127.0.0.1" \
-  -H "MCP-Protocol-Version: 2026-07-28" \
-  -H "Mcp-Method: tools/list" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | grep -Fq '"broker_exec"'
-
-# 4. Негативний тест: HTTP /api/v1/exec має відхилити workspace_write з кодом 403
-HTTP_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:7420/api/v1/exec \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d "{\"capability_profile\":\"workspace_write\",\"command\":\"/usr/bin/env\",\"args\":[],\"working_dir\":\"${VAULT_ROOT}\",\"actor\":\"agent:verify\"}")"
-test "$HTTP_CODE" = "403"
-echo "POWER v3.8.0 DEPLOYMENT VERIFIED"
+token = (Path.home() / ".config/power/capability.token").read_text().strip()
+headers = {"Authorization": "Bearer " + token}
+base = "http://127.0.0.1:7420"
+with urllib.request.urlopen(urllib.request.Request(base + "/api/v1/health", headers=headers)) as response:
+    if "trace_id" not in json.load(response):
+        raise SystemExit("health response lacks trace_id")
+mcp_headers = headers | {"Origin": "http://127.0.0.1", "MCP-Protocol-Version": "2026-07-28",
+                         "Mcp-Method": "tools/list", "Content-Type": "application/json"}
+request = urllib.request.Request(base + "/mcp", headers=mcp_headers, method="POST",
+    data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}).encode())
+with urllib.request.urlopen(request) as response:
+    tools = {item["name"] for item in json.load(response)["result"]["tools"]}
+if tools != {"system_health", "knowledge_query", "ledger_append", "ledger_verify",
+             "task_transition", "broker_exec", "vault_audit"}:
+    raise SystemExit("unexpected MCP tool inventory")
+request = urllib.request.Request(base + "/api/v1/exec", method="POST",
+    headers=headers | {"Content-Type": "application/json"},
+    data=json.dumps({"capability_profile": "workspace_write", "command": "/usr/bin/env",
+                     "args": [], "working_dir": os.environ["VAULT_ROOT"],
+                     "actor": "agent:verify"}).encode())
+try:
+    urllib.request.urlopen(request).close()
+except urllib.error.HTTPError as error:
+    if error.code != 403:
+        raise
+else:
+    raise SystemExit("workspace_write was not rejected with HTTP 403")
+PY
+echo "POWER v3.8.1 DEPLOYMENT VERIFIED"
 ```
 
 ---

@@ -1,12 +1,14 @@
-# Universal AI Agent Deployment Guide (POWER `v3.8.0`)
+# Universal AI Agent Deployment Guide (POWER `v3.8.1`)
 
-This self-contained runbook lets any autonomous AI agent or human operator deploy, connect, and verify the **POWER `v3.8.0` Hybrid Rust + Python Control Plane** on Linux (Python 3.13–3.14, systemd user/system or standalone).
+This self-contained runbook lets any autonomous AI agent or human operator deploy, connect, and verify the **POWER `v3.8.1` Hybrid Rust + Python Control Plane** on Linux (Python 3.13–3.14, systemd user/system or standalone).
+
+The `v3.8.1` download examples apply only after that release is published.
 
 > **Zero-trust reminder:** Never print, log, or embed capability tokens (`~/.config/power/capability.token`) or `/home/*/.env` secrets into vault notes, MCP transcripts, or Git commits.
 
 ---
 
-## 1. Architecture Overview (`v3.8.0`)
+## 1. Architecture Overview (`v3.8.1`)
 
 ```text
   [AI Agents: Antigravity / OpenCode / Claude Code / Codex / Gemini / Cursor]
@@ -39,11 +41,11 @@ This self-contained runbook lets any autonomous AI agent or human operator deplo
 
 ---
 
-## 2. Step 1 — Download & Cryptographically Verify `v3.8.0` Assets
+## 2. Step 1 — Download & Cryptographically Verify `v3.8.1` Assets
 
 ```bash
 set -euo pipefail
-VERSION="3.8.0"
+VERSION="3.8.1"
 TAG="v${VERSION}"
 STAGE="${HOME}/.cache/power-release-${VERSION}"
 mkdir -p "$STAGE"
@@ -76,9 +78,9 @@ set -euo pipefail
 mkdir -p "${HOME}/.local/bin" "${HOME}/.local/state/power" "${HOME}/.config/power" "${XDG_RUNTIME_DIR:-/tmp}/power"
 chmod 0700 "${HOME}/.config/power" "${XDG_RUNTIME_DIR:-/tmp}/power"
 
-tar -xzf "${HOME}/.cache/power-release-3.8.0/power-v3.8.0-linux-x86_64.tar.gz" -C "${HOME}/.cache/power-release-3.8.0"
-install -m 0755 "${HOME}/.cache/power-release-3.8.0/power-v3.8.0-linux-x86_64/powerd" "${HOME}/.local/bin/powerd"
-install -m 0755 "${HOME}/.cache/power-release-3.8.0/power-v3.8.0-linux-x86_64/power" "${HOME}/.local/bin/power"
+tar -xzf "${HOME}/.cache/power-release-3.8.1/power-v3.8.1-linux-x86_64.tar.gz" -C "${HOME}/.cache/power-release-3.8.1"
+install -m 0755 "${HOME}/.cache/power-release-3.8.1/power-v3.8.1-linux-x86_64/powerd" "${HOME}/.local/bin/powerd"
+install -m 0755 "${HOME}/.cache/power-release-3.8.1/power-v3.8.1-linux-x86_64/power" "${HOME}/.local/bin/power"
 
 # Create a non-echoed 256-bit capability token file with mode 0600
 if [[ ! -f "${HOME}/.config/power/capability.token" ]]; then
@@ -89,23 +91,28 @@ chmod 0600 "${HOME}/.config/power/capability.token"
 
 ### 3.2 Run `powerd` directly (or via `systemd --user`)
 
+Disable shell tracing before using this example. The token is passed in the
+daemon environment, not its argument list; restrict access to the service account.
+
 ```bash
 export VAULT_ROOT="${HOME}/brain"   # Set to your canonical workspace/vault root
 export POWERD_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
 export LEDGER_DB="${HOME}/.local/state/power/ledger.db"
 export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 
+POWERD_CAPABILITY_TOKEN="$(<"${HOME}/.config/power/capability.token")" \
 "${HOME}/.local/bin/powerd" \
   --ledger-db "$LEDGER_DB" \
   --socket "$POWERD_SOCK" \
   --http-bind "127.0.0.1:7420" \
-  --capability-token "$(cat "${HOME}/.config/power/capability.token")" \
   --workspace-root "$VAULT_ROOT" \
   --knowledge-socket "$KNOWLEDGE_SOCK"
 ```
 
 > **Note:** `--knowledge-socket` is optional. Omit it (or start without the sidecar running) if you only need ledger, broker, and MCP control-plane operations; `powerd` will report `knowledge_sidecar.degraded = true` gracefully.
-> For `systemd`, copy `power-v3.8.0-linux-x86_64/powerd.service` (or [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.0/packaging/systemd/powerd.service)) to `~/.config/systemd/user/powerd.service`, adjust paths/token `EnvironmentFile`, and run `systemctl --user enable --now powerd`.
+> For `systemd`, copy `power-v3.8.1-linux-x86_64/powerd.service` (or [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.1/packaging/systemd/powerd.service)) to `~/.config/systemd/user/powerd.service`, adjust paths/token `EnvironmentFile`, and run `systemctl --user enable --now powerd`.
+> To keep `powerd.service` and `power-knowledge.service` running after logout,
+> ask the host administrator to enable lingering: `loginctl enable-linger "$USER"`.
 
 ---
 
@@ -114,6 +121,11 @@ export KNOWLEDGE_SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/knowledge.sock"
 ### Option A — Universal Stdio MCP via Fast Rust `power mcp-proxy` (Recommended)
 
 Works with **Antigravity, OpenCode, Claude Code, Codex, Gemini CLI, Cursor, Windsurf**:
+
+Back up the existing `~/.gemini/config/mcp_config.json` or `opencode.jsonc`
+before editing; merge only the new server entry into its existing JSON/JSONC.
+Do not overwrite unrelated entries. Use the actual client schema: this generic
+example is not a replacement for the OpenCode configuration.
 
 ```json
 {
@@ -145,12 +157,6 @@ For HTTP-capable agents connecting directly to `powerd`:
 **Available 7 compact operations:**
 `system_health`, `knowledge_query`, `ledger_append`, `ledger_verify`, `task_transition`, `broker_exec`, `vault_audit`.
 
-### Option C — Legacy Python Stdio Compatibility (`power-mcp`)
-
-During the `v3.7 -> v3.8` transition window, standalone Python MCP remains available via hash-pinned venv install (`POWER_VAULT_DIR=/path/to/vault` + `power-mcp`). See [MCP Client Onboarding](../mcp-client-onboarding.md).
-
----
-
 ## 5. Step 4 — Deploy Optional `power-knowledge` Sidecar & External SPI
 
 Install `power-knowledge` into an isolated virtual environment (letting `pip` resolve `pydantic`, `pyyaml`, `pathspec`, and `httpx`, since `power-native-requirements.txt` does not ship `httpx`):
@@ -158,7 +164,7 @@ Install `power-knowledge` into an isolated virtual environment (letting `pip` re
 ```bash
 python3 -m venv "${HOME}/.local/share/power/knowledge-venv"
 "${HOME}/.local/share/power/knowledge-venv/bin/pip" install \
-  "${HOME}/.cache/power-release-3.8.0/power_knowledge-3.8.0-py3-none-any.whl"
+  "${HOME}/.cache/power-release-3.8.1/power_knowledge-3.8.1-py3-none-any.whl"
 # Or from a local source checkout:
 # "${HOME}/.local/share/power/knowledge-venv/bin/pip" install ./python/power-knowledge
 ```
@@ -181,6 +187,12 @@ export POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1     # Required ONLY for local loopba
 
 - **Lexical-only mode:** omit `POWER_EMBED_BASE_URL` / `POWER_RERANK_BASE_URL` — FTS5 search (`mode="lexical"`), OKF/ROT audits, `heal_plan`, and `0o400` read-only projections (`POWER_STATUS.md`, `POWER Control.base`) still work without any model server.
 - **SSRF protection:** non-loopback `https://` SPI URLs are validated; loopback SPI endpoints are rejected fail-closed unless `POWER_KNOWLEDGE_ALLOW_LOOPBACK_SPI=1` is explicitly set.
+- **First indexing:** with both services running, call MCP `knowledge_query` with
+  `{"action":"sync","vault_root":"/absolute/path/to/vault"}`. This invokes
+  `knowledge.sync`. Search for a known term in an existing note using
+  `power --socket "$POWERD_SOCK" search --vault "$VAULT_ROOT" --mode lexical <known-term>`
+  and verify a nonzero result. An empty vault has no hits until it contains
+  indexable notes; do not claim indexing success from an empty search.
 
 ---
 
@@ -192,18 +204,20 @@ Pass `--web-dir /path/to/repo/web` to `powerd`, then open `http://127.0.0.1:7420
 
 ### Via Docker Compose (`deploy/web/compose.yaml`, zero vault/SQLite mounts)
 
+The `core-cli-mcp-v1` release profile does **not** publish a prebuilt `ghcr.io` container image; Docker Compose builds the `power-web` image locally from `web/` and the staged release wheel (`--build`).
+
 1. Determine the Docker bridge gateway IP (`docker0`, usually `172.17.0.1`) and start `powerd` bound to it:
    ```bash
    DOCKER_GW="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+   POWERD_CAPABILITY_TOKEN="$(<"${HOME}/.config/power/capability.token")" \
    powerd --ledger-db "$LEDGER_DB" --socket "$POWERD_SOCK" \
      --http-bind "${DOCKER_GW}:7420" --allow-non-loopback \
-     --capability-token "$(cat "${HOME}/.config/power/capability.token")" \
      --workspace-root "$VAULT_ROOT"
    ```
 2. Stage the release wheel under `release/`, then build and launch `power-web` bound strictly to `127.0.0.1:8080`:
    ```bash
-   cp "${HOME}/.cache/power-release-3.8.0/power_framework-3.8.0-py3-none-any.whl" release/
-   POWER_WHEEL_FILE="power_framework-3.8.0-py3-none-any.whl" \
+   cp "${HOME}/.cache/power-release-3.8.1/power_framework-3.8.1-py3-none-any.whl" release/
+   POWER_WHEEL_FILE="power_framework-3.8.1-py3-none-any.whl" \
    POWERD_API_URL="http://host.docker.internal:7420" \
    POWER_WEB_UID="$(id -u)" POWER_WEB_GID="$(id -g)" \
    docker compose -f deploy/web/compose.yaml up -d --build
@@ -217,33 +231,50 @@ Agents should run this verification gate immediately after deployment (without p
 
 ```bash
 set -euo pipefail
-VAULT_ROOT="${VAULT_ROOT:-${HOME}/brain}"
+export VAULT_ROOT="${VAULT_ROOT:-${HOME}/brain}"
 SOCK="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
-TOKEN="$(cat "${HOME}/.config/power/capability.token")"
 
 # 1. Verify UDS socket is strictly 0600 and CLI status succeeds
 test "$(stat -c '%a' "$SOCK")" = "600"
 "${HOME}/.local/bin/power" --socket "$SOCK" --json status | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'
 
-# 2. Verify HTTP /api/v1/health returns unified W3C trace_id
-curl -fsS -H "Authorization: Bearer ${TOKEN}" http://127.0.0.1:7420/api/v1/health | grep -Fq '"trace_id"'
+# 2–4. Read the token in process memory, never in a command-line argument.
+python3 - <<'PY'
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
 
-# 3. Verify MCP 2026-07-28 tools/list returns all 7 compact operations
-curl -fsS -X POST http://127.0.0.1:7420/mcp \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Origin: http://127.0.0.1" \
-  -H "MCP-Protocol-Version: 2026-07-28" \
-  -H "Mcp-Method: tools/list" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | grep -Fq '"broker_exec"'
-
-# 4. Negative security check: HTTP /api/v1/exec MUST reject workspace_write with 403
-HTTP_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:7420/api/v1/exec \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d "{\"capability_profile\":\"workspace_write\",\"command\":\"/usr/bin/env\",\"args\":[],\"working_dir\":\"${VAULT_ROOT}\",\"actor\":\"agent:verify\"}")"
-test "$HTTP_CODE" = "403"
-echo "POWER v3.8.0 DEPLOYMENT VERIFIED"
+token = (Path.home() / ".config/power/capability.token").read_text().strip()
+headers = {"Authorization": "Bearer " + token}
+base = "http://127.0.0.1:7420"
+with urllib.request.urlopen(urllib.request.Request(base + "/api/v1/health", headers=headers)) as response:
+    if "trace_id" not in json.load(response):
+        raise SystemExit("health response lacks trace_id")
+mcp_headers = headers | {"Origin": "http://127.0.0.1", "MCP-Protocol-Version": "2026-07-28",
+                         "Mcp-Method": "tools/list", "Content-Type": "application/json"}
+request = urllib.request.Request(base + "/mcp", headers=mcp_headers, method="POST",
+    data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}).encode())
+with urllib.request.urlopen(request) as response:
+    tools = {item["name"] for item in json.load(response)["result"]["tools"]}
+if tools != {"system_health", "knowledge_query", "ledger_append", "ledger_verify",
+             "task_transition", "broker_exec", "vault_audit"}:
+    raise SystemExit("unexpected MCP tool inventory")
+request = urllib.request.Request(base + "/api/v1/exec", method="POST",
+    headers=headers | {"Content-Type": "application/json"},
+    data=json.dumps({"capability_profile": "workspace_write", "command": "/usr/bin/env",
+                     "args": [], "working_dir": os.environ["VAULT_ROOT"],
+                     "actor": "agent:verify"}).encode())
+try:
+    urllib.request.urlopen(request).close()
+except urllib.error.HTTPError as error:
+    if error.code != 403:
+        raise
+else:
+    raise SystemExit("workspace_write was not rejected with HTTP 403")
+PY
+echo "POWER v3.8.1 DEPLOYMENT VERIFIED"
 ```
 
 ---
