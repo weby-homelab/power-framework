@@ -195,6 +195,7 @@ fn run_mcp_proxy(sock: &Path, trace_id: Option<&str>) -> Result<(), String> {
         }
         let rpc_val: Value =
             serde_json::from_str(trimmed).map_err(|e| format!("invalid MCP stdin JSON: {e}"))?;
+        let is_notification = rpc_val.get("id").is_none();
         let req = UdsReq {
             id: next_id,
             method: "mcp",
@@ -218,6 +219,9 @@ fn run_mcp_proxy(sock: &Path, trace_id: Option<&str>) -> Result<(), String> {
         let resp: UdsResp = serde_json::from_str(resp_line.trim()).map_err(|e| e.to_string())?;
         if !resp.ok {
             return Err(resp.error.unwrap_or_else(|| "powerd mcp error".to_owned()));
+        }
+        if is_notification {
+            continue;
         }
         let mcp_json = serde_json::to_string(&resp.result.unwrap_or(Value::Null))
             .map_err(|e| e.to_string())?;

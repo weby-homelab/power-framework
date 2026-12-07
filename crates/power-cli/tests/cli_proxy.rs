@@ -36,6 +36,16 @@ fn power_cli_mcp_proxy_roundtrip_and_fast_startup() {
                     },
                     "trace_id": "0123456789abcdef0123456789abcdef"
                 }),
+                "notifications/initialized" => json!({
+                    "id": req["id"],
+                    "ok": true,
+                    "result": {
+                        "jsonrpc": "2.0",
+                        "id": null,
+                        "result": {}
+                    },
+                    "trace_id": "0123456789abcdef0123456789abcdef"
+                }),
                 "tools/list" => json!({
                     "id": req["id"],
                     "ok": true,
@@ -80,6 +90,12 @@ fn power_cli_mcp_proxy_roundtrip_and_fast_startup() {
         json!({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     )
     .expect("write init");
+    writeln!(
+        stdin,
+        "{}",
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
+    )
+    .expect("write initialized notification");
     writeln!(
         stdin,
         "{}",

@@ -218,5 +218,21 @@ mod tests {
             )
             .await;
         assert_eq!(elicit.error.expect("unsupported").code, -32601);
+
+        let negotiated_init = dispatcher
+            .dispatch(
+                JsonRpcRequest {
+                    jsonrpc: "2.0".to_owned(),
+                    id: Some(json!(6)),
+                    method: "initialize".to_owned(),
+                    params: Some(json!({"protocolVersion": "2025-11-25"})),
+                },
+                trace,
+            )
+            .await;
+        assert_eq!(
+            negotiated_init.result.expect("negotiated init")["protocolVersion"],
+            "2025-11-25"
+        );
     }
 }
