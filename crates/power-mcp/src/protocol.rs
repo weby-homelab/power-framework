@@ -139,15 +139,37 @@ impl<B: McpBackend> McpDispatcher<B> {
         }
     }
 
-    /// Dispatch a JSON-RPC request and produce a typed response.
+    /// Dispatch a JSON-RPC request with protocol negotiation (UDS / stdio transport).
     pub async fn dispatch(&self, req: JsonRpcRequest, trace_id: &str) -> JsonRpcResponse {
+        self.dispatch_inner(req, trace_id, true).await
+    }
+
+    /// Dispatch a JSON-RPC request pinning `initialize.protocolVersion` to [`MCP_PROTOCOL_VERSION`]
+    /// so Streamable HTTP responses match `validate_protocol_headers`.
+    pub async fn dispatch_pinned_protocol(
+        &self,
+        req: JsonRpcRequest,
+        trace_id: &str,
+    ) -> JsonRpcResponse {
+        self.dispatch_inner(req, trace_id, false).await
+    }
+
+    async fn dispatch_inner(
+        &self,
+        req: JsonRpcRequest,
+        trace_id: &str,
+        negotiate_protocol: bool,
+    ) -> JsonRpcResponse {
         tracing::debug!(method = %req.method, trace_id = %trace_id, "mcp dispatch");
         let id = req.id.clone().unwrap_or(Value::Null);
         if req.jsonrpc != "2.0" {
             return err_resp(id, -32600, "jsonrpc must equal '2.0'");
         }
         match req.method.as_str() {
-            "initialize" => ok_resp(id, initialize_result()),
+            "initialize" => {
+                let params = negotiate_protocol.then_some(req.params.as_ref()).flatten();
+                ok_resp(id, initialize_result(params))
+            }
             "notifications/initialized" | "notifications/cancelled" | "ping" => {
                 ok_resp(id, json!({}))
             }
@@ -256,9 +278,33 @@ impl<B: McpBackend> McpDispatcher<B> {
     }
 }
 
-fn initialize_result() -> Value {
+const SUPPORTED_PROTOCOL_VERSIONS: &[&str] = &[
+    MCP_PROTOCOL_VERSION,
+    "2025-11-25",
+    "2025-06-18",
+    "2025-03-26",
+    "2024-11-05",
+];
+
+fn negotiate_protocol_version(params: Option<&Value>) -> &'static str {
+    let requested = params
+        .and_then(Value::as_object)
+        .and_then(|o| o.get("protocolVersion"))
+        .and_then(Value::as_str)
+        .map(str::trim);
+    requested
+        .and_then(|v| {
+            SUPPORTED_PROTOCOL_VERSIONS
+                .iter()
+                .copied()
+                .find(|&s| s == v)
+        })
+        .unwrap_or(MCP_PROTOCOL_VERSION)
+}
+
+fn initialize_result(params: Option<&Value>) -> Value {
     json!({
-        "protocolVersion": MCP_PROTOCOL_VERSION,
+        "protocolVersion": negotiate_protocol_version(params),
         "capabilities": {
             "tools": { "listChanged": false },
             "resources": { "subscribe": false, "listChanged": false },

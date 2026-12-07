@@ -219,4 +219,42 @@ mod tests {
             .await;
         assert_eq!(elicit.error.expect("unsupported").code, -32601);
     }
+
+    #[tokio::test]
+    async fn dispatcher_negotiates_stdio_and_pins_http_protocol_version() {
+        let dispatcher = McpDispatcher::new(MockBackend);
+        let trace = "0123456789abcdef0123456789abcdef";
+
+        let negotiated_init = dispatcher
+            .dispatch(
+                JsonRpcRequest {
+                    jsonrpc: "2.0".to_owned(),
+                    id: Some(json!(6)),
+                    method: "initialize".to_owned(),
+                    params: Some(json!({"protocolVersion": "2025-11-25"})),
+                },
+                trace,
+            )
+            .await;
+        assert_eq!(
+            negotiated_init.result.expect("negotiated init")["protocolVersion"],
+            "2025-11-25"
+        );
+
+        let pinned_init = dispatcher
+            .dispatch_pinned_protocol(
+                JsonRpcRequest {
+                    jsonrpc: "2.0".to_owned(),
+                    id: Some(json!(7)),
+                    method: "initialize".to_owned(),
+                    params: Some(json!({"protocolVersion": "2025-11-25"})),
+                },
+                trace,
+            )
+            .await;
+        assert_eq!(
+            pinned_init.result.expect("pinned init")["protocolVersion"],
+            MCP_PROTOCOL_VERSION
+        );
+    }
 }
