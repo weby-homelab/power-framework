@@ -148,7 +148,6 @@ def build_manifest(
     native_dependency_lock: Path | None,
     attestations: list[str],
     rust_archive: Path | None = None,
-    rust_archive_aarch64: Path | None = None,
     knowledge_wheel: Path | None = None,
     knowledge_sdist: Path | None = None,
 ) -> dict[str, Any]:
@@ -209,7 +208,6 @@ def build_manifest(
     validate_hash_pinned_requirements(native_dependency_lock)
     for label, artifact_path in (
         ("Rust control-plane archive", rust_archive),
-        ("Rust control-plane aarch64 archive", rust_archive_aarch64),
         ("power-knowledge wheel", knowledge_wheel),
         ("power-knowledge sdist", knowledge_sdist),
     ):
@@ -276,7 +274,6 @@ def build_manifest(
         }
     for key, artifact_path in (
         ("rust_control_plane_archive", rust_archive),
-        ("rust_control_plane_archive_aarch64", rust_archive_aarch64),
         ("knowledge_wheel", knowledge_wheel),
         ("knowledge_sdist", knowledge_sdist),
     ):
@@ -330,7 +327,6 @@ def main() -> int:
     parser.add_argument("--profile-evidence", type=Path)
     parser.add_argument("--native-dependency-lock", type=Path, required=True)
     parser.add_argument("--rust-archive", type=Path)
-    parser.add_argument("--rust-archive-aarch64", type=Path)
     parser.add_argument("--knowledge-wheel", type=Path)
     parser.add_argument("--knowledge-sdist", type=Path)
     parser.add_argument("--attestation", action="append", default=[])
@@ -349,9 +345,6 @@ def main() -> int:
         native_dependency_lock=args.native_dependency_lock.expanduser(),
         attestations=args.attestation,
         rust_archive=args.rust_archive.expanduser() if args.rust_archive else None,
-        rust_archive_aarch64=(
-            args.rust_archive_aarch64.expanduser() if args.rust_archive_aarch64 else None
-        ),
         knowledge_wheel=args.knowledge_wheel.expanduser() if args.knowledge_wheel else None,
         knowledge_sdist=args.knowledge_sdist.expanduser() if args.knowledge_sdist else None,
     )

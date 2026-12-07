@@ -65,7 +65,7 @@ gh release download "$TAG" --repo weby-homelab/power-framework \
 gh attestation verify "${STAGE}/power-${TAG}-linux-x86_64.tar.gz" --repo weby-homelab/power-framework
 ```
 
-*(Linux archives ship statically linked `musl` binaries with no system `glibc` dependency; on ARM64 hosts substitute `linux-aarch64` for `linux-x86_64`. If building from source instead of release assets: `cargo build --release --locked -p powerd -p power-cli` using Rust >= 1.90, keeping `CARGO_BUILD_JOBS=4` on 8-thread hosts.)*
+*(If building from source instead of release assets: `cargo build --release --locked -p powerd -p power-cli` using Rust >= 1.90, keeping `CARGO_BUILD_JOBS=4` on 8-thread hosts.)*
 
 ---
 

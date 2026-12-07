@@ -16,9 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   indexing a different directory.
 - Add skill contract drift checks and clarify service persistence, first indexing, and
   safe MCP configuration updates in the deployment guides.
-- Build and verify statically linked `musl` Linux binaries for `x86_64` and `aarch64`
-  (`power-v3.8.1-linux-x86_64.tar.gz` and `power-v3.8.1-linux-aarch64.tar.gz`) with PR CI
-  cross-compilation smoke checks and static ELF validation (`scripts/verify_static_elf.py`).
 
 ### Security boundary
 

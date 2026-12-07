@@ -9,8 +9,6 @@ This patch aligns the bundled agent skills with the native `v3.8.x` control plan
   falling back to another directory.
 - Check bundled skill documentation for interface drift and clarify first-time
   indexing, persistent user services, and safe MCP configuration updates.
-- Publish statically linked `musl` Linux binaries for both `x86_64` and `aarch64`
-  with zero `glibc` dynamic dependencies (`verify_static_elf.py` + PR CI smoke gate).
 
 ## Security and human approval
 
@@ -26,12 +24,9 @@ approval process. Out-of-band human approval is planned for
 
 ## Installation and compatibility
 
-The `core-cli-mcp-v1` profile publishes statically linked `musl` Linux Rust
-archives for both `x86_64` (`power-v3.8.1-linux-x86_64.tar.gz`) and `aarch64`
-(`power-v3.8.1-linux-aarch64.tar.gz`), alongside the Python wheel, knowledge
-sidecar packages, unified `SHA256SUMS`, and SBOM. It does not publish a prebuilt
-Web container image. Both `powerd` and `power` binaries have zero `glibc`
-dynamic dependencies (verified with `scripts/verify_static_elf.py`). Verify
+The `core-cli-mcp-v1` profile retains the Linux x86_64 Rust archive, Python wheel,
+knowledge sidecar packages, checksums, and SBOM. It does not publish a prebuilt
+Web container. The Linux binary is not advertised as statically linked. Verify
 downloaded artifacts against the release `SHA256SUMS` before installing them.
 
 Existing deployments should back up their configuration and vault, update the
