@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "power-framework"
-version = "3.8.1"
+version = "3.8.2"
 description = "Local-first control plane for verifiable AI-assisted engineering and Linux operations with structured knowledge substrate"
 readme = "README.md"
 license = "GPL-3.0-only"

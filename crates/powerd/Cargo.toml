@@ -12,9 +12,9 @@ workspace = true
 axum.workspace = true
 clap.workspace = true
 jiff.workspace = true
-power-broker = { version = "3.8.1", path = "../power-broker" }
-power-ledger = { version = "3.8.1", path = "../power-ledger" }
-power-mcp = { version = "3.8.1", path = "../power-mcp" }
+power-broker = { version = "3.8.2", path = "../power-broker" }
+power-ledger = { version = "3.8.2", path = "../power-ledger" }
+power-mcp = { version = "3.8.2", path = "../power-mcp" }
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

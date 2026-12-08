@@ -1,7 +1,7 @@
 ---
 name: power
-version: 3.8.1
-description: P.O.W.E.R. 3.8.1 — Governed knowledge and context operations through the local-first Rust control plane `powerd` (7 MCP tools, 5 `power` CLI subcommands, optional MCPFS bridge).
+version: 3.8.2
+description: P.O.W.E.R. 3.8.2 — Governed knowledge and context operations through the local-first Rust control plane `powerd` (7 MCP tools, 5 `power` CLI subcommands, optional MCPFS bridge).
 ---
 
 # ⚡ P.O.W.E.R. Knowledge & Context Operations Skill

@@ -6,7 +6,7 @@
 
 **Шукайте у локальному Markdown-сховищі, відкривайте джерело за результатом, керуйте виконанням інструментів через Rust-демон з одним записувачем (`powerd`) та розділяйте єдиний канонічний стан між людьми й AI-агентами.**
 
-У версії `v3.8.1` (гібридна архітектура представлена у `v3.8.0` / `ADR-0009`) P.O.W.E.R. поєднує нативну Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) з опційним Python sidecar-сервісом знань (`power-knowledge` через OpenAI-сумісний SPI) та перехідним Python runtime (`power-framework` CLI/MCP). Агенти підключаються через синхронний stdio (`power mcp-proxy` / legacy `power-mcp`) або Streamable HTTP MCP `2026-07-28`; люди використовують CLI або тонкий статичний Web SPA-контейнер (`deploy/web/`, без жодних bind-монтів SQLite/vault).
+У версії `v3.8.2` (гібридна архітектура представлена у `v3.8.0` / `ADR-0009`) P.O.W.E.R. поєднує нативну Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) з опційним Python sidecar-сервісом знань (`power-knowledge` через OpenAI-сумісний SPI) та перехідним Python runtime (`power-framework` CLI/MCP). Агенти підключаються через синхронний stdio (`power mcp-proxy` / legacy `power-mcp`) або Streamable HTTP MCP `2026-07-28`; люди використовують CLI або тонкий статичний Web SPA-контейнер (`deploy/web/`, без жодних bind-монтів SQLite/vault).
 
 Obsidian Second Brain є першокласним підтримуваним субстратом даних та рівнем пам'яті в межах control plane, що забезпечує структуроване збереження знань, валідацію OKF frontmatter та гібридний Graph RAG пошук без узурпації канонічного авторитету.
 
@@ -22,7 +22,7 @@ Obsidian Second Brain є першокласним підтримуваним с�
 
 ---
 
-**Почніть тут:** [Посібник користувача](docs/guides/user-manual.ua.md) ([EN](docs/guides/user-manual.md)) · [Універсальний посібник розгортання для AI-агентів](docs/guides/agent-deployment.ua.md) ([EN](docs/guides/agent-deployment.md)) · [Встановлення на Linux](docs/quick-start-linux.md) · [Підключення MCP-клієнта](#налаштування-mcp-server) · [Запуск Web UI у Docker](#підтримувані-профілі-розгортання) · [Нотатки релізу P.O.W.E.R. 3.8.1](docs/release-3.8.1.md) ([3.8.0 UA](docs/release-3.8.0.ua.md)) · [Гібридна Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
+**Почніть тут:** [Посібник користувача](docs/guides/user-manual.ua.md) ([EN](docs/guides/user-manual.md)) · [Універсальний посібник розгортання для AI-агентів](docs/guides/agent-deployment.ua.md) ([EN](docs/guides/agent-deployment.md)) · [Встановлення на Linux](docs/quick-start-linux.md) · [Підключення MCP-клієнта](#налаштування-mcp-server) · [Запуск Web UI у Docker](#підтримувані-профілі-розгортання) · [Нотатки релізу P.O.W.E.R. 3.8.2](docs/release-3.8.2.md) ([3.8.1](docs/release-3.8.1.md) · [3.8.0 UA](docs/release-3.8.0.ua.md)) · [Гібридна Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
 
 Для завантажень використовуйте [останній опублікований реліз](https://github.com/weby-homelab/power-framework/releases/latest). Що змінилося між версіями — читайте в [changelog](CHANGELOG.md).
 
@@ -77,7 +77,7 @@ flowchart LR
 - **Windows-safe rename** — `power rename` використовує `os.replace()` для фізичного переміщення, тому перейменування на існуючу ціль працює у Windows замість помилки `FileExistsError`.
 - **Обмежений паралелізм і 50% CPU Throttling** — жорсткі ліміти паралелізму (`max_workers <= max(1, os.cpu_count() // 2)`) та автоматичне обмеження змінних оточення (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) гарантують, що P.O.W.E.R. не перевантажує процесорні ресурси (не є системною квотою CPU або пам'яті).
 - **Винесений POWER MCPFS Bridge (опційний UDS-плагін)** — винесено з ядра у `v3.8.0` в зовнішній плагін `plugins/power-plugin-mcpfs/`, що надає мінімальний `PowerdUdsBridgeClient` (`powerd.sock`, `SO_PEERCRED`) і діагностику `powerd` (без FUSE3-адаптера монтування).
-- **Поточний реліз P.O.W.E.R. 3.8.1** — публікується у профілі `core-cli-mcp-v1` для Linux (`power-framework` wheel/sdist, sidecar-пакет `power-knowledge` wheel/sdist, архів `powerd` + `power` для `linux-x86_64` + unit `powerd.service`, hash-pinned native lock, SPDX SBOM, Linux upgrade matrix та GitHub provenance attestations; Web-контейнер у `3.8.1` не публікується, код тонкої статичної SPA лишається у `web/` і `deploy/web/`). Межі підтримки визначає [матриця платформ](docs/support-matrix.ua.md).
+- **Поточний реліз P.O.W.E.R. 3.8.2** — публікується у профілі `core-cli-mcp-v1` для Linux (`power-framework` wheel/sdist, sidecar-пакет `power-knowledge` wheel/sdist, архів `powerd` + `power` для `linux-x86_64` + unit `powerd.service`, hash-pinned native lock, SPDX SBOM, Linux upgrade matrix та GitHub provenance attestations; Web-контейнер у `3.8.2` не публікується, код тонкої статичної SPA лишається у `web/` і `deploy/web/`). Межі підтримки визначає [матриця платформ](docs/support-matrix.ua.md).
 
 ## Для AI-агентів
 
@@ -102,14 +102,14 @@ P.O.W.E.R. створений для роботи як людьми, так і A
   [`Безпека MCPFS`](docs/mcpfs/POWER-MCPFS-SECURITY.md)
 - **[Посібник із міграції](docs/migration-guide.ua.md)** — 6-фазна міграція за маніфестом і хешами
   з будь-якої Markdown-методології у канонічний POWER vault
-- **[Нотатки релізу P.O.W.E.R. 3.8.1](docs/release-3.8.1.md)** ([3.8.0 UA](docs/release-3.8.0.ua.md) · [3.8.0 EN](docs/release-3.8.0.md)) — узгодження skills/CLI, уточнення меж безпеки й підтвердження людиною, гібридна Rust-архітектура та міграція `v3.7.x -> v3.8.x`
+- **[Нотатки релізу P.O.W.E.R. 3.8.2](docs/release-3.8.2.md)** ([3.8.1](docs/release-3.8.1.md) · [3.8.0 UA](docs/release-3.8.0.ua.md) · [3.8.0 EN](docs/release-3.8.0.md)) — виправлення MCP handshake, двомовні посібники користувача, вирівнювання README, гібридна Rust-архітектура та міграція `v3.7.x -> v3.8.x`
 - **[Інвентаризація документації](docs/documentation-inventory.ua.md)** — перевірені
   точки входу, пов'язані документи, виправлений дрейф і межі доказів
 - **[Матриця підтримки платформ](docs/support-matrix.ua.md)** — Linux-профілі (перевірено на Ubuntu CI; матриця тегована для `v3.8.0`) та умовна підтримка моделей. Для встановленого релізу використовуйте його теговану матрицю й докази, а не результати тестів іншої версії.
 
 ## Швидкий старт (Linux)
 
-[Скористайтеся швидким стартом для Linux](docs/quick-start-linux.md), щоб встановити POWER (`v3.8.1` release artifacts) і перевірити нове сховище, або [Універсальним посібником для агентів](docs/guides/agent-deployment.ua.md) для повного запуску сервісів `powerd` + `power-knowledge`.
+[Скористайтеся швидким стартом для Linux](docs/quick-start-linux.md), щоб встановити POWER (`v3.8.2` release artifacts) і перевірити нове сховище, або [Універсальним посібником для агентів](docs/guides/agent-deployment.ua.md) для повного запуску сервісів `powerd` + `power-knowledge`.
 
 ## Підтримувані профілі розгортання
 
@@ -121,7 +121,7 @@ Skill і одним canonical vault. Docker та Web UI не потрібні.
 
 **Profile B — full human + agent server** починається з Profile A і додає
 один окремо зібраний відповідний контейнер `power-web` із `deploy/web/` (релізи
-`v3.7.15`–`v3.8.1` у профілі `core-cli-mcp-v1` не публікують готовий Web-образ,
+`v3.7.15`–`v3.8.2` у профілі `core-cli-mcp-v1` не публікують готовий Web-образ,
 але код тонкої статичної SPA у `web/` та `deploy/web/` лишається в репозиторії).
 Контейнер віддає статичні асети + `/healthz` і проксіює `/api/*` та `/mcp` до
 хостового `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`), **не має
@@ -150,11 +150,11 @@ power --version
 ## Встановлення на Windows 11 25H2 (відкладено)
 
 Windows 11 25H2 залишається поза межами підтримуваної платформи release
-`v3.8.1`. Окремий [гід Windows 11 25H2](docs/windows-11-installation.ua.md)
+`v3.8.2`. Окремий [гід Windows 11 25H2](docs/windows-11-installation.ua.md)
 описує установку та host validation, але не є сертифікацією Stable release для
 цієї платформи.
 
-Для `v3.8.1` немає Windows CI, upgrade-matrix, compatibility, performance або
+Для `v3.8.2` немає Windows CI, upgrade-matrix, compatibility, performance або
 GPU claim. Windows і macOS не мають запланованого release target.
 
 ## Що всередині цього робочого дерева
@@ -519,7 +519,7 @@ flowchart TD
     GPG -->|"Вимагає"| PR
 ```
 
-### Компоненти гібридної Control Plane (`v3.8.1`)
+### Компоненти гібридної Control Plane (`v3.8.2`)
 
 | Шар / Шлях | Призначення |
 | --- | --- |
@@ -573,6 +573,7 @@ tach check --exact
 
 Для актуальної відтворюваної інформації про реліз і evidence:
 
+- [Нотатки релізу P.O.W.E.R. 3.8.2](docs/release-3.8.2.md) — виправлення MCP stdio/HTTP handshake, двомовні посібники користувача EN/UA та вирівнювання контрактів у `README`.
 - [Нотатки релізу P.O.W.E.R. 3.8.1](docs/release-3.8.1.md) — узгодження skills/CLI, уточнення меж безпеки й підтвердження людиною, а також сумісність артефактів `core-cli-mcp-v1`.
 - [Нотатки релізу P.O.W.E.R. 3.8.0](docs/release-3.8.0.ua.md) ([EN](docs/release-3.8.0.md)) — гібридний Rust-демон `powerd` з одним записувачем, execution broker (Landlock/SSRF/redaction), MCP `2026-07-28`, опційний `power-knowledge` sidecar, тонка статична SPA та `ADR-0009` (`core-cli-mcp-v1`).
 - [Нотатки релізу P.O.W.E.R. 3.7.17](docs/release-3.7.17.md) — крос-серверний автовибір прискорювачів ONNX, OpenVINO GPU `FP16` + кеш ядер та сортування батчів за довжиною (`core-cli-mcp-v1`).
@@ -619,10 +620,10 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux (v3.8.1 release boundary)",
+  "operatingSystem": "Linux (v3.8.2 release boundary)",
   "programmingLanguage": "Python, Rust",
   "runtimePlatform": "Python 3.13–3.14 / Rust 1.90+",
-  "softwareVersion": "3.8.1",
+  "softwareVersion": "3.8.2",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
   "keywords": ["ai-agents", "control-plane", "governance", "mcp", "developer-tools", "linux-operations", "knowledge-management", "second-brain"],
   "author": {
