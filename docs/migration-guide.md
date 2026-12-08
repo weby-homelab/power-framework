@@ -17,7 +17,7 @@ For a new empty vault, stop here and use [Getting Started](getting-started.md).
 For Windows 11 25H2 runtime setup, first use the
 [Windows installation guide](windows-11-installation.md).
 
-This guide targets the `v3.8.1` release candidate. Select the clean-install
+This guide targets the `v3.8.2` release candidate. Select the clean-install
 guide when the destination is empty. Select this guide when any existing note,
 attachment, or configuration must be preserved. Never run `power init` inside
 an existing knowledge base.
@@ -73,7 +73,7 @@ manifest instead of pretending that one command performs a lossless migration.
 
 ## Version-stamped executable facts
 
-CI checks this guide against the `v3.8.1` candidate contract. It is not a
+CI checks this guide against the `v3.8.2` candidate contract. It is not a
 claim that the release has already been published. CI checks these
 facts against the executable capability manifest so an agent does not inherit
 an older migration recipe:

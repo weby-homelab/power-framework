@@ -6,7 +6,7 @@ sync/degraded правила. Авторитетна правда — живий
 
 ## Runtime version
 
-`v3.8.1` — runtime contract: **5 `power` CLI subcommands** + **7 MCP tools** (MCP `2026-07-28`), які обслуговує Rust single-writer daemon `powerd` разом з опційним Python sidecar `power-knowledge` та опційним MCPFS-плагіном.
+`v3.8.2` — runtime contract: **5 `power` CLI subcommands** + **7 MCP tools** (MCP `2026-07-28`), які обслуговує Rust single-writer daemon `powerd` разом з опційним Python sidecar `power-knowledge` та опційним MCPFS-плагіном.
 
 ## CLI (5 підкоманд)
 

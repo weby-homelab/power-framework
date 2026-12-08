@@ -6,7 +6,7 @@
 
 **Search a local Markdown vault, open the source behind a result, govern autonomous tool execution via a single-writer Rust daemon (`powerd`), and share one canonical state between humans and AI agents.**
 
-In `v3.8.0` (`ADR-0009`), P.O.W.E.R. combines the native Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) with the optional Python knowledge sidecar (`power-knowledge` over OpenAI-compatible SPI) and the transition Python runtime (`power-framework` CLI/MCP). Agents connect via synchronous stdio (`power mcp-proxy` / legacy `power-mcp`) or Streamable HTTP MCP `2026-07-28`; humans use CLI or the thin static Web SPA container (`deploy/web/`, zero host SQLite/vault bind-mounts).
+In `v3.8.2` (hybrid architecture introduced in `v3.8.0` / `ADR-0009`), P.O.W.E.R. combines the native Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) with the optional Python knowledge sidecar (`power-knowledge` over OpenAI-compatible SPI) and the transition Python runtime (`power-framework` CLI/MCP). Agents connect via synchronous stdio (`power mcp-proxy` / legacy `power-mcp`) or Streamable HTTP MCP `2026-07-28`; humans use CLI or the thin static Web SPA container (`deploy/web/`, zero host SQLite/vault bind-mounts).
 
 The Obsidian Second Brain is a first-class supported data substrate and memory tier within the control plane, providing structured knowledge retention, OKF frontmatter validation, and hybrid Graph RAG retrieval without usurping canonical authority.
 
@@ -22,7 +22,7 @@ The Obsidian Second Brain is a first-class supported data substrate and memory t
 
 ---
 
-**Start here:** [User Manual](docs/guides/user-manual.md) ([UA](docs/guides/user-manual.ua.md)) · [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) · [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles) · [POWER 3.8.0 Release Notes](docs/release-3.8.0.md) · [Hybrid Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
+**Start here:** [User Manual](docs/guides/user-manual.md) ([UA](docs/guides/user-manual.ua.md)) · [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) ([UA](docs/guides/agent-deployment.ua.md)) · [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles) · [POWER 3.8.2 Release Notes](docs/release-3.8.2.md) ([3.8.1](docs/release-3.8.1.md) · [3.8.0](docs/release-3.8.0.md)) · [Hybrid Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
 
 For downloads, use the [latest published release](https://github.com/weby-homelab/power-framework/releases/latest). For what changed between versions, read the [changelog](CHANGELOG.md).
 
@@ -68,7 +68,7 @@ Unlike generic knowledge management tools or naive agent wrappers, P.O.W.E.R. pr
 - **Selective reading** — use `index.md` to choose a folder, then its `_index.md` to find the note. You don't need to load the whole vault into an agent's context.
 - **Knowledge Graph & Sub-Indexes** — `related` field connects notes across the vault; visualized in sub-indexes for Graph RAG workflows.
 - **Freshness Monitoring** — linter detects stale/expired notes based on `expiry` metadata field.
-- **Approved session notes** — `synthesize_session` takes caller-supplied content and requires explicit approval before writing. Connecting an agent does not automatically save conversations.
+- **Approved session notes** — `synthesize_session` (on the transition Python `power-mcp` server) takes caller-supplied content and requires explicit approval before writing. Connecting an agent does not automatically save conversations.
 - **Single-writer Rust daemon (`powerd`) & `power-ledger`** — Owns the canonical SQLite WAL ledger via a single actor thread (eliminating multi-process `SQLITE_BUSY`), serves `0600` UDS with Linux `SO_PEERCRED` peer UID verification, exposes bearer-token-guarded loopback HTTP/WebSocket APIs, and enforces SHA-256 hash-chain + Phase-4 temporal authority (`#![forbid(unsafe_code)]`).
 - **Constrained Linux execution broker (`power-broker`)** — Runs workspace commands under kernel Landlock filesystem/TCP boundaries (`CompatLevel::BestEffort`), `setrlimit`, `setsid()` process-group cleanup, DNS-pinned SSRF denial, `env_clear()`, and JSON-aware secret redaction. HTTP `/api/v1/exec` is locked to `readonly` (`403 Forbidden` for `workspace_write`).
 - **MCP-native runtime (`2026-07-28` + transition Python SDK v2)** — Connect AI agents via `power mcp-proxy` or Streamable HTTP `/mcp` with `7` compact intent operations (`SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), alongside the transition Python `power-mcp` server exposing 21 MCP tools over local stdio.
@@ -76,8 +76,8 @@ Unlike generic knowledge management tools or naive agent wrappers, P.O.W.E.R. pr
 - **Truthful agent discovery** — call `get_server_info` first (or `power doctor`) to verify the running package version, vault boundary, coverage, and explicit provider binding state; the default discovery call performs no model load or network access.
 - **Windows-safe rename** — `power rename` uses `os.replace()` for the physical move, so renaming onto an existing destination works on Windows instead of raising `FileExistsError`.
 - **Bounded concurrency & 50% CPU throttling** — hard worker bounds (`max_workers <= max(1, os.cpu_count() // 2)`) and native-library thread settings (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) ensure P.O.W.E.R. never starves host resources. These are not a system-wide CPU or memory quota.
-- **Detached POWER MCPFS Bridge (optional plugin, Linux FUSE3)** — moved from core into `plugins/power-plugin-mcpfs/`, delegating directly over `powerd.sock` (`SO_PEERCRED`) as a fail-closed read-only filesystem when explicitly enabled (`disabled` by default).
-- **Current `v3.8.0` release** — published under the `core-cli-mcp-v1` Linux release profile (`power-framework` wheel, source archive, `power-knowledge` sidecar package, `powerd` + `power` Rust binary archive + systemd unit, hash-pinned native lock, SBOM, Linux upgrade matrix, and GitHub provenance attestations; no prebuilt Web container image is published in `3.8.0`, while thin static SPA Web source remains in `web/` and `deploy/web/`). Platform support remains bounded by the [support matrix](docs/support-matrix.md).
+- **Detached POWER MCPFS Bridge (optional UDS plugin)** — extracted from core in `v3.8.0` into `plugins/power-plugin-mcpfs/`, providing a minimal `PowerdUdsBridgeClient` (`powerd.sock`, `SO_PEERCRED`) and `powerd` diagnostics (without shipping a FUSE3 mount adapter).
+- **Current `v3.8.2` release** — published under the `core-cli-mcp-v1` Linux release profile (`power-framework` wheel/sdist, `power-knowledge` sidecar wheel/sdist, `powerd` + `power` `linux-x86_64` archive + `powerd.service` unit, hash-pinned native lock, SPDX SBOM, Linux upgrade matrix, and GitHub provenance attestations; no prebuilt Web container image is published in `v3.8.2`, while thin static SPA Web source remains in `web/` and `deploy/web/`). Platform support remains bounded by the [support matrix](docs/support-matrix.md).
 
 ## For AI Agents
 
@@ -97,19 +97,19 @@ the universal deployment guide and role-specific docs before touching a vault:
 - **[MCP client onboarding](docs/mcp-client-onboarding.md)** — golden configs for
   Claude Desktop/Code, Gemini CLI, Codex, and OpenCode
 - **[MCPFS Bridge Agent Guide](docs/mcpfs/POWER-MCPFS-AGENT-GUIDE.md)** —
-  optional Linux FUSE3 progressive-disclosure workflow, `$MOUNT/search`,
+  archived `v3.7` Linux FUSE3 progressive-disclosure workflow, `$MOUNT/search`,
   [`MCPFS Installation`](docs/mcpfs/POWER-MCPFS-INSTALLATION.md), and
   [`MCPFS Security`](docs/mcpfs/POWER-MCPFS-SECURITY.md)
 - **[Migration guide](docs/migration-guide.md)** — 6-phase, manifest/hash-driven
   migration from any Markdown source methodology into a canonical POWER vault
-- **[POWER 3.8.0 release notes](docs/release-3.8.0.md)** ([UA](docs/release-3.8.0.ua.md)) — hybrid Rust architecture, breaking changes, and `v3.7.x -> v3.8.0` migration steps
+- **[POWER 3.8.2 release notes](docs/release-3.8.2.md)** ([3.8.1](docs/release-3.8.1.md) · [3.8.0 EN](docs/release-3.8.0.md) · [3.8.0 UA](docs/release-3.8.0.ua.md)) — MCP handshake fixes, bilingual user manuals, README alignment, hybrid Rust architecture, and `v3.7.x -> v3.8.x` migration steps
 - **[Documentation inventory](docs/documentation-inventory.ua.md)** — audited
   entry points, linked documents, corrected drift, and evidence boundaries
-- **[Platform support matrix](docs/support-matrix.md)** — Linux profiles (`v3.8.0` verified on Ubuntu CI) and conditional model support. For an installed release, use its tagged matrix and evidence, not test results from a different version.
+- **[Platform support matrix](docs/support-matrix.md)** — Linux profiles (verified on Ubuntu CI; matrix tagged for `v3.8.0`) and conditional model support. For an installed release, use its tagged matrix and evidence, not test results from a different version.
 
 ## Quick Start (Linux)
 
-[Follow the Linux quick start](docs/quick-start-linux.md) to install POWER (`v3.8.0` release artifacts) and check a new vault, or use the [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) for full `powerd` + `power-knowledge` service provisioning.
+[Follow the Linux quick start](docs/quick-start-linux.md) to install POWER (`v3.8.2` release artifacts) and check a new vault, or use the [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) for full `powerd` + `power-knowledge` service provisioning.
 
 ## Supported deployment profiles
 
@@ -121,7 +121,7 @@ POWER Skill and one canonical vault. Docker and Web UI are not required.
 
 **Profile B — full human + agent server** starts from Profile A and adds
 one separately built matching `power-web` container from `deploy/web/`
-(`v3.7.15`–`v3.8.0` releases under `core-cli-mcp-v1` do not publish a prebuilt
+(`v3.7.15`–`v3.8.2` releases under `core-cli-mcp-v1` do not publish a prebuilt
 Web container image, while the thin static SPA source in `web/` and `deploy/web/`
 remains in the repository). The container serves static assets + `/healthz` and
 same-origin proxies `/api/*` and `/mcp` to host `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`),
@@ -149,13 +149,13 @@ power --version
 
 ## Windows 11 25H2 installation (deferred)
 
-Windows 11 25H2 remains outside the `v3.8.0` supported-platform boundary. The
+Windows 11 25H2 remains outside the `v3.8.2` supported-platform boundary. The
 dedicated [Windows 11 25H2 guide](docs/windows-11-installation.md) describes a
 separate installation and host-validation path; it is not a Stable release
 platform certification.
 
 No Windows CI, upgrade-matrix, compatibility, performance, or GPU claim is
-made for `v3.8.0`. Windows and macOS have no scheduled release target.
+made for `v3.8.2`. Windows and macOS have no scheduled release target.
 
 ## What's inside this development checkout
 
@@ -163,11 +163,11 @@ made for `v3.8.0`. Windows and macOS have no scheduled release target.
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **CLI**                          | 27 transition Python commands (`power doctor` for read-only diagnostics, `power connect` for local MCP setup, `power integrations` for `doctor`, `mcp-config`, `skill-check`, `skill-install`, and `install`, `power cache` for namespace hygiene, `power import`, `power memory`, `power handoff`, `power task`, and `power infra` for the local broker), alongside the `<15 ms` Rust `power` CLI (`status`, `ledger`, `exec`, `search`, `mcp-proxy`) |
 | **MCP Server**                   | `7` compact intent operations (`2026-07-28`) via Rust `powerd` / `power mcp-proxy`, plus 21 MCP tools in the transition Python `power-mcp` stdio server (memory context, proposal, apply, validation, history, `handoff_work`, `infra_action`, and search-index sync) |
-| **MCPFS Bridge (Opt-In Plugin)** | Detached external plugin [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (attaches `power integrations mcpfs doctor` when installed) delegating over `powerd.sock` with `SO_PEERCRED` peer UID verification; fail-closed policy enforcement (`disabled`/`readonly`/`operator`) remains on `powerd` / transition `power-mcp`, and `v3.7` FUSE3 bridge docs live in `docs/mcpfs/` |
+| **MCPFS Bridge (Opt-In Plugin)** | Detached external UDS plugin [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (attaches `power integrations mcpfs doctor` on the transition Python CLI, or runs via `power_plugin_mcpfs.cli:main`) delegating over `powerd.sock` with `SO_PEERCRED` peer UID verification without shipping a FUSE3 adapter; archived `v3.7` FUSE3 bridge docs live in `docs/mcpfs/` |
 | **OKF Validation**               | Pydantic v2 schemas enforce strict metadata on every note with governance (`owner`, `status`, `expiry`)                                                                                                                                                                                                                                                                                                                                                                             |
 | **Knowledge Graph (Graph RAG)**  | `related` field in OKF frontmatter supporting `TypedRelation` (path, relation, confidence) with BFS traversal and Mermaid diagram export (`to_mermaid`)                                                                                                                                                                                                                                                                                                                             |
 | **Freshness Monitoring**         | Linter flags stale/expired notes by checking `expiry` dates, ensuring your vault stays current                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Approved session synthesis** | The caller supplies the note content. The MCP tool refuses to write without explicit approval. |
+| **Approved session synthesis** | The caller supplies the note content. The transition `power-mcp` tool refuses to write without explicit approval. |
 | **ROT Audit**                    | Detects redundant, outdated, and trivial notes using dense embedding semantic deduplication and LLM fact contradiction checks                                                                                                                                                                                                                                                                                                                                                       |
 | **Auto-Archive**                 | Automatically archives stale notes to `04_Archive/` — `power archive <path>` with dry-run preview                                                                                                                                                                                                                                                                                                                                                                                   |
 | **Healer**                       | Auto-fixes missing/invalid frontmatter fields with per-note failure isolation and foreign-field quarantine — `power heal <path>`                                                                                                                                                                                                                                                                                                                                                                           |
@@ -175,13 +175,13 @@ made for `v3.8.0`. Windows and macOS have no scheduled release target.
 | **Relation Suggestions**         | Keyword & tag overlap analysis for Graph RAG enrichment — `power suggest-related <path>`                                                                                                                                                                                                                                                                                                                                                                                            |
 | **Cron Maintenance**             | Runs lint + index + rot audit in one command — `power cron <path>`                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Retrieval modes**              | `auto` (verified dense when ready, otherwise labelled FTS), FTS5 (BM25), local TF vector, Hybrid (RRF), explicit Semantic and **Reranked** modes. Explicit dense modes fail closed with a `power sync` remediation message when assets are missing or incompatible; auto exposes the actual mode and fallback reason. Quality and resource figures require versioned evidence before any host-independent claim. |
-| **Cross-Encoder Reranker**       | In the transition Python local ONNX path (`experimental/reranker.py`), the default BGE reranker (`onnx-community/bge-reranker-v2-m3-ONNX`) is an Apache-2.0 ONNX snapshot with SHA-256 checks; local `jinaai/jina-reranker-v2-base-multilingual` is CC-BY-NC-4.0 and requires `POWER_RERANKER=jina` + `POWER_ALLOW_NONCOMMERCIAL_MODELS=1`. In `v3.8.0` (`power-knowledge`), reranking uses the external OpenAI-compatible HTTP SPI (`/v1/rerank`). |
+| **Cross-Encoder Reranker**       | In the transition Python local ONNX path (`experimental/reranker.py`), the default BGE reranker (`onnx-community/bge-reranker-v2-m3-ONNX`) is an Apache-2.0 ONNX snapshot with SHA-256 checks; local `jinaai/jina-reranker-v2-base-multilingual` is CC-BY-NC-4.0 and requires `POWER_RERANKER=jina` + `POWER_ALLOW_NONCOMMERCIAL_MODELS=1`. In `v3.8.x` (`power-knowledge`), reranking uses the external OpenAI-compatible HTTP SPI (`/v1/rerank`). |
 | **Hierarchical Index**           | `index.md` (navigation map) + recursive per-folder catalogs for token-efficient AI reading. Each generated page uses explicit links, carries a POWER ownership marker, and stays within a 32 KiB UTF-8 budget via `_index-N.md` pagination.                                                                                                                                                                                                                 |
 | **Graph RAG v2**                 | Phase 3 relation suggester: explicit OKF `related` links contribute a strong curated signal, fused with keyword/tag overlap into a **weighted, bidirectional similarity graph** with weighted BFS and degree/weight centrality (`power suggest-related --v2`). Confident predictions only, no fabricated links.                                                                                                                                                                     |
 | **ColBERT Opt-In Reranker**      | Phase 3 `POWER_RERANKER=colbert` enables late-interaction ColBERT reranking (requires ≥16 GB RAM, otherwise skipped); it is **off by default**. The canonical fallback is the license-clean BGE ONNX reranker; Jina is available only through its explicit non-commercial opt-in.                                                                                                                                                                                                   |
 | **Synthesize Auto-Ingest**       | `power synthesize <path>` mirrors MCP `synthesize_session`: the caller supplies classification and content; POWER validates metadata, writes through the vault mutation boundary, regenerates the hierarchical index, appends `log.md`, and runs lint.                                                                                                                                                                                                                           |
 | **Search-quality metric status** | The former `UDCG@5` value is a legacy normalized discounted lexical proxy, not EACL-2026 UDCG, and is diagnostic only. No release-quality claim is made until true UDCG has paper-backed reference vectors.                                                                                                                                                                                                                                                                         |
-| **CI/CD**                        | Hermetic Rust + Python tests, CodeQL SAST, cargo-deny, tach boundary enforcement, and provenance-attested GitHub Releases under the `core-cli-mcp-v1` release contract. |
+| **CI/CD**                        | Hermetic Rust (`fmt`, `clippy`, `test`) + Python tests, CodeQL SAST, `pip-audit`, `tach` boundary enforcement, doc-drift/MkDocs gates, and provenance-attested GitHub Releases under the `core-cli-mcp-v1` release contract. |
 | **Documentation**                | Full [mkdocs-material site](https://weby-homelab.github.io/power-framework/) with API reference and guides                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Migrate an existing vault
@@ -247,7 +247,7 @@ dense only when ready and otherwise returns labelled FTS.
 
 ## Selected CLI commands on `main`
 
-The Rust `power` binary (`crates/power-cli`) provides fast `<15 ms` control-plane commands (`status`, `ledger`, `exec`, `search`, `mcp-proxy` against `powerd.sock`). The transition Python CLI (`src/power_framework/core/cli.py`) exposes all 27 vault/knowledge commands below:
+The Rust `power` binary (`crates/power-cli`) provides fast `<15 ms` control-plane commands (`status`, `ledger`, `exec`, `search`, `mcp-proxy` against `powerd.sock`). The transition Python CLI (`src/power_framework/core/cli.py`) exposes all 27 vault/knowledge commands below — both binaries install as `power`, so if the Rust binary is first on `PATH`, invoke the Python commands through your venv executable (e.g. `.venv/bin/power`):
 
 ```
 power init <path>              Create a new vault with P.A.R.A. folder structure
@@ -301,8 +301,8 @@ power search ~/my-vault "experiment" --mode auto --domain research
 
 Connect P.O.W.E.R. to any MCP-compatible AI client via either:
 
-1. **Rust `powerd` + `power mcp-proxy` (`v3.8.0` hybrid control plane, recommended):**
-   Connects local stdio clients to `powerd.sock` (`<15 ms` CLI startup, `SO_PEERCRED` peer UID verification, MCP `2026-07-28`, `7` compact intent operations, `SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), or connects Streamable HTTP clients directly to `POST http://127.0.0.1:7420/mcp`.
+1. **Rust `powerd` + `power mcp-proxy` (`v3.8.x` hybrid control plane, recommended):**
+   Connects local stdio clients to `powerd.sock` (`<15 ms` CLI startup, `SO_PEERCRED` peer UID verification, MCP `2026-07-28`, `7` compact intent operations, `SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), or connects Streamable HTTP clients directly to `POST http://127.0.0.1:7420/mcp`. *(Local UDS trusts the OS user process and does not independently authenticate an out-of-band human approver; see [v3.8.1 Security and human approval](docs/release-3.8.1.md#security-and-human-approval).)*
 2. **Legacy Python `power-mcp` stdio launcher (`v3.7` transition path):**
    Exposes the full compatibility 21 MCP tools over stdio during transition (`ADR-0009`).
 
@@ -322,20 +322,21 @@ Follow the [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md
 *(Rust `power mcp-proxy` resolves only `--socket`, `POWERD_SOCKET`, or `XDG_RUNTIME_DIR`; `powerd` enforces `--workspace-root` server-side.)*
 For legacy Python-only `power-mcp` stdio clients (`POWER_VAULT_DIR=/path/to/your/my-vault`), follow the lock-bound install in [Getting Started](docs/getting-started.md): install `power-native-requirements.txt` with `--require-hashes`, then install the wheel with `--no-deps`, and point `command` at your venv's `power-mcp`.
 
-## POWER MCPFS Bridge (Opt-In External Plugin, Linux FUSE3)
+## POWER MCPFS Bridge (Opt-In External UDS Plugin)
 
-For shell-capable agents exploring progressive filesystem discovery, `v3.8.0` detaches
-**POWER MCPFS Bridge** out of core into [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/):
+The legacy `v3.7` FUSE3 wrapper was retired from core in `v3.8.0`; **POWER MCPFS Bridge** now lives as a detached optional UDS client & diagnostic plugin in [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (without a FUSE3 mount adapter):
 
-- **Opt-in external plugin (`POWER_VAULT_DIR` / UDS native stdio stays primary):** `power mcp-proxy` and `power-mcp` remain the primary transports.
-- **UDS delegation with `SO_PEERCRED`:** `power_plugin_mcpfs` attaches the `power integrations mcpfs doctor` subcommand and delegates diagnostics directly over `powerd.sock` (via `--socket`, `POWERD_SOCKET`, or `XDG_RUNTIME_DIR`); fail-closed capability profiles and redaction reside inside `powerd` / `power-broker` (and `POWER_MCP_POLICY_PROFILE` on transition `power-mcp`).
+- **Opt-in external plugin (`power mcp-proxy` / `power-mcp` stdio stay primary):** native stdio transports remain the primary agent path.
+- **UDS delegation with `SO_PEERCRED`:** `power_plugin_mcpfs` attaches `power integrations mcpfs doctor` to the transition Python CLI (or runs directly via `power_plugin_mcpfs.cli:main` when Rust `power` is first on `PATH`) and queries `powerd.sock` (`--socket`, `POWERD_SOCKET`, or `XDG_RUNTIME_DIR`).
 
 ```bash
 pip install ./plugins/power-plugin-mcpfs
-power integrations mcpfs doctor --socket "$XDG_RUNTIME_DIR/power/powerd.sock"
+python -c 'from power_plugin_mcpfs.cli import main; raise SystemExit(main(["doctor"]))'
+# Or via the transition Python CLI in your venv:
+# .venv/bin/power integrations mcpfs doctor --socket "$XDG_RUNTIME_DIR/power/powerd.sock"
 ```
 
-Legacy `v3.7` FUSE3 design and benchmark reports remain documented for comparison:
+Archived `v3.7` FUSE3 design and benchmark reports remain documented for comparison:
 [Benchmark](docs/mcpfs/POWER-MCPFS-BENCHMARK.md) ·
 [Agent Guide](docs/mcpfs/POWER-MCPFS-AGENT-GUIDE.md) ·
 [Installation](docs/mcpfs/POWER-MCPFS-INSTALLATION.md) ·
@@ -370,7 +371,7 @@ P.O.W.E.R. organizes your vault using the **P.A.R.A.** method with **OKF metadat
 AI agents read the vault efficiently by following this pattern:
 
 1. **Read `index.md`** — identify the relevant category by note counts
-2. **Call `read_sub_index` MCP tool** — get detailed entries for that category
+2. **Read the folder's `_index.md`** (or call `read_sub_index` on transition Python `power-mcp`) — get detailed entries for that category
 3. **Read specific notes** — only when the sub-index indicates relevance
 4. Use the sub-indexes as a map rather than loading every Markdown file.
 
@@ -519,7 +520,7 @@ flowchart TD
     GPG -->|"Enforces"| PR
 ```
 
-### Hybrid Control Plane Components (`v3.8.0`)
+### Hybrid Control Plane Components (`v3.8.2`)
 
 | Layer / Path | Purpose |
 | --- | --- |
@@ -529,7 +530,7 @@ flowchart TD
 | `crates/power-mcp`, `crates/power-cli` | MCP `2026-07-28` server (`7` compact intent operations, `SEP-2133`, `SEP-2663` + `Resolve`), Rust CLI `power`, and synchronous `power mcp-proxy` |
 | `python/power-knowledge` | Optional knowledge sidecar over private `knowledge.sock`: FTS5 lexical search, incremental indexing, OpenAI-compatible HTTP SPI (`/v1/embeddings`, `/v1/rerank`), `0o400` vault projections |
 | `web/`, `deploy/web/` | Thin static SPA Web Cockpit + `/healthz` + same-origin proxy to `powerd` (zero host SQLite/vault bind-mounts, HTTP `exec` locked to `readonly`) |
-| `plugins/power-plugin-mcpfs` | Detached optional Linux FUSE3 bridge plugin delegating via `powerd.sock` (`SO_PEERCRED`) |
+| `plugins/power-plugin-mcpfs` | Detached optional UDS diagnostic/client plugin delegating via `powerd.sock` (`SO_PEERCRED`) |
 
 ### Transition Python Library (`src/power_framework/`)
 
@@ -542,7 +543,7 @@ flowchart TD
 | `core/cli.py` | Python CLI exposing all 27 commands for transition compatibility (`ADR-0009`) |
 | `mcp/power_server.py`, `mcp/policy.py`, `mcp/redaction.py` | Official MCP Python SDK v2 stdio server with 21 async tools, fail-closed capability profiles, and secret/path redaction |
 
-All Python components share `power_framework.core` as their internal source of truth, while `powerd` + `power-ledger` own authoritative execution state in `v3.8.0`.
+All Python components share `power_framework.core` as their internal source of truth, while `powerd` + `power-ledger` own authoritative execution state in `v3.8.x`.
 
 </details>
 
@@ -553,17 +554,18 @@ git clone https://github.com/weby-homelab/power-framework.git
 cd power-framework
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install uv==0.11.33
-uv sync --locked --group dev
+uv sync --locked --all-packages --group dev --extra semantic --extra rerank --extra web
 
-# Rust workspace tests, clippy & license/advisory check
-cargo test --workspace
+# Rust workspace formatting, clippy, tests & optional local advisory check (deny.toml)
+cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo deny check
+cargo test --workspace
+# cargo deny check   # optional local check (requires cargo-deny)
 
-# Python tests, lint, type & module-boundary check
+# Python tests, lint, formatting, type & module-boundary check
 pytest tests/ -q
-ruff check src/ tests/ scripts/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
-ruff format --check src/ tests/ scripts/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+ruff check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+ruff format --check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
 mypy src/power_framework/
 tach check --exact
 ```
@@ -572,6 +574,8 @@ tach check --exact
 
 For current, reproducible release information and evidence:
 
+- [P.O.W.E.R. 3.8.2 release notes](docs/release-3.8.2.md) — MCP stdio/HTTP handshake fixes, bilingual EN/UA user manuals, and `README` contract alignment.
+- [P.O.W.E.R. 3.8.1 release notes](docs/release-3.8.1.md) — skill/CLI alignment, security & human-approval boundary clarification, and `core-cli-mcp-v1` artifact compatibility.
 - [P.O.W.E.R. 3.8.0 release notes](docs/release-3.8.0.md) ([UA](docs/release-3.8.0.ua.md)) — hybrid Rust `powerd` single-writer daemon, Landlock/SSRF execution broker, MCP `2026-07-28`, optional `power-knowledge` sidecar, thin static SPA, and `ADR-0009` (`core-cli-mcp-v1`).
 - [P.O.W.E.R. 3.7.17 release notes](docs/release-3.7.17.md) — cross-server ONNX accelerator `auto` selection, OpenVINO GPU `FP16` + kernel cache, and length-sorted bucketed batching (`core-cli-mcp-v1`).
 - [BGE-M3 Embedding Accelerator Benchmark (Iris Xe iGPU vs CPU)](docs/benchmarks/embedding-accelerators.md) — reproducible `scripts/benchmark_embed_accelerators.py` run on `i7-1165G7` + Intel Iris Xe (`6.34x` speedup vs `CPUExecutionProvider`, `mean cosine = 0.999931`, host-specific evidence).
@@ -617,10 +621,10 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux (v3.8.0 release boundary)",
+  "operatingSystem": "Linux (v3.8.2 release boundary)",
   "programmingLanguage": "Python, Rust",
   "runtimePlatform": "Python 3.13–3.14 / Rust 1.90+",
-  "softwareVersion": "3.8.0",
+  "softwareVersion": "3.8.2",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
   "keywords": ["ai-agents", "control-plane", "governance", "mcp", "developer-tools", "linux-operations", "knowledge-management", "second-brain"],
   "author": {

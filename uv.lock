@@ -1595,7 +1595,7 @@ wheels = [
 
 [[package]]
 name = "power-framework"
-version = "3.8.1"
+version = "3.8.2"
 source = { editable = "." }
 dependencies = [
     { name = "defusedxml" },
@@ -1733,7 +1733,7 @@ dev = [
 
 [[package]]
 name = "power-knowledge"
-version = "3.8.1"
+version = "3.8.2"
 source = { editable = "python/power-knowledge" }
 dependencies = [
     { name = "httpx" },

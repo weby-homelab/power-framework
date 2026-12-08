@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.2](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.2) - 2026-12-08
+
+### Added
+
+- Add bilingual EN/UA user manuals (`docs/guides/user-manual.md`, `docs/guides/user-manual.ua.md`) ([#551](https://github.com/weby-homelab/power-framework/pull/551)).
+
+### Fixed
+
+- Negotiate `protocolVersion` and suppress replies to notifications in stdio `power mcp-proxy`, and pin HTTP `initialize` `protocolVersion` to `2026-07-28` ([#552](https://github.com/weby-homelab/power-framework/pull/552)).
+- Fix version, MCPFS plugin capability, `power` CLI binary-collision, CI/development command, and hierarchical index protocol drift in `README.md` and `README.ua.md`.
+
 ## [3.8.1](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.1)
 
 ### Fixed

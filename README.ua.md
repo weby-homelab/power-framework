@@ -6,7 +6,7 @@
 
 **Шукайте у локальному Markdown-сховищі, відкривайте джерело за результатом, керуйте виконанням інструментів через Rust-демон з одним записувачем (`powerd`) та розділяйте єдиний канонічний стан між людьми й AI-агентами.**
 
-У версії `v3.8.0` (`ADR-0009`) P.O.W.E.R. поєднує нативну Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) з опційним Python sidecar-сервісом знань (`power-knowledge` через OpenAI-сумісний SPI) та перехідним Python runtime (`power-framework` CLI/MCP). Агенти підключаються через синхронний stdio (`power mcp-proxy` / legacy `power-mcp`) або Streamable HTTP MCP `2026-07-28`; люди використовують CLI або тонкий статичний Web SPA-контейнер (`deploy/web/`, без жодних bind-монтів SQLite/vault).
+У версії `v3.8.2` (гібридна архітектура представлена у `v3.8.0` / `ADR-0009`) P.O.W.E.R. поєднує нативну Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) з опційним Python sidecar-сервісом знань (`power-knowledge` через OpenAI-сумісний SPI) та перехідним Python runtime (`power-framework` CLI/MCP). Агенти підключаються через синхронний stdio (`power mcp-proxy` / legacy `power-mcp`) або Streamable HTTP MCP `2026-07-28`; люди використовують CLI або тонкий статичний Web SPA-контейнер (`deploy/web/`, без жодних bind-монтів SQLite/vault).
 
 Obsidian Second Brain є першокласним підтримуваним субстратом даних та рівнем пам'яті в межах control plane, що забезпечує структуроване збереження знань, валідацію OKF frontmatter та гібридний Graph RAG пошук без узурпації канонічного авторитету.
 
@@ -22,7 +22,7 @@ Obsidian Second Brain є першокласним підтримуваним с�
 
 ---
 
-**Почніть тут:** [Посібник користувача](docs/guides/user-manual.ua.md) ([EN](docs/guides/user-manual.md)) · [Універсальний посібник розгортання для AI-агентів](docs/guides/agent-deployment.ua.md) · [Встановлення на Linux](docs/quick-start-linux.md) · [Підключення MCP-клієнта](#налаштування-mcp-server) · [Запуск Web UI у Docker](#підтримувані-профілі-розгортання) · [Нотатки релізу P.O.W.E.R. 3.8.0](docs/release-3.8.0.ua.md) · [Гібридна Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
+**Почніть тут:** [Посібник користувача](docs/guides/user-manual.ua.md) ([EN](docs/guides/user-manual.md)) · [Універсальний посібник розгортання для AI-агентів](docs/guides/agent-deployment.ua.md) ([EN](docs/guides/agent-deployment.md)) · [Встановлення на Linux](docs/quick-start-linux.md) · [Підключення MCP-клієнта](#налаштування-mcp-server) · [Запуск Web UI у Docker](#підтримувані-профілі-розгортання) · [Нотатки релізу P.O.W.E.R. 3.8.2](docs/release-3.8.2.md) ([3.8.1](docs/release-3.8.1.md) · [3.8.0 UA](docs/release-3.8.0.ua.md)) · [Гібридна Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
 
 Для завантажень використовуйте [останній опублікований реліз](https://github.com/weby-homelab/power-framework/releases/latest). Що змінилося між версіями — читайте в [changelog](CHANGELOG.md).
 
@@ -68,7 +68,7 @@ flowchart LR
 - **Селективне читання** — використовуйте `index.md`, щоб обрати теку, а далі її `_index.md`, щоб знайти нотатку. Не потрібно завантажувати весь vault у контекст агента.
 - **Knowledge Graph та субіндекси** — поле `related` зв'язує нотатки по всьому vault; вони візуалізуються в субіндексах для Graph RAG-процесів.
 - **Моніторинг свіжості** — лінтер виявляє застарілі нотатки за полем `expiry`.
-- **Схвалені нотатки сесій** — `synthesize_session` приймає наданий викликачем контент і вимагає явного схвалення перед записом. Підключення агента не зберігає розмови автоматично.
+- **Схвалені нотатки сесій** — `synthesize_session` (у перехідному Python-сервері `power-mcp`) приймає наданий викликачем контент і вимагає явного схвалення перед записом. Підключення агента не зберігає розмови автоматично.
 - **Rust-демон з одним записувачем (`powerd`) і `power-ledger`** — Володіє канонічним журналом SQLite WAL через єдиний актор-потік (усуває багатопроцесний `SQLITE_BUSY`), обслуговує `0600` UDS з Linux `SO_PEERCRED` верифікацією peer UID, надає loopback HTTP/WebSocket API з capability bearer-токеном і забезпечує SHA-256 hash-chain + Phase-4 temporal authority (`#![forbid(unsafe_code)]`).
 - **Обмежений Linux execution broker (`power-broker`)** — Запускає робочі команди під межами Landlock FS/TCP ядра (`CompatLevel::BestEffort`), `setrlimit`, очищенням process-group `setsid()`, DNS-pinned SSRF-захистом, `env_clear()` та JSON-aware редагуванням секретів. HTTP `POST /api/v1/exec` заблоковано на `readonly` (`403 Forbidden` для `workspace_write`).
 - **MCP-нативний runtime (`2026-07-28` + перехідний Python SDK v2)** — Підключайте AI-агентів через `power mcp-proxy` або Streamable HTTP `/mcp` із `7` компактними інтент-операціями (`SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), а також через перехідний Python-сервер `power-mcp`, що надає 21 інструмент MCP локальним stdio.
@@ -76,8 +76,8 @@ flowchart LR
 - **Правдива discovery для агентів** — спочатку викликайте `get_server_info` (або `power doctor`), щоб перевірити версію запущеного пакета, межі vault, покриття і явний стан provider binding; стандартний виклик не завантажує модель і не звертається до мережі.
 - **Windows-safe rename** — `power rename` використовує `os.replace()` для фізичного переміщення, тому перейменування на існуючу ціль працює у Windows замість помилки `FileExistsError`.
 - **Обмежений паралелізм і 50% CPU Throttling** — жорсткі ліміти паралелізму (`max_workers <= max(1, os.cpu_count() // 2)`) та автоматичне обмеження змінних оточення (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) гарантують, що P.O.W.E.R. не перевантажує процесорні ресурси (не є системною квотою CPU або пам'яті).
-- **Винесений POWER MCPFS Bridge (опційний плагін, Linux FUSE3)** — перенесено з ядра в зовнішній плагін `plugins/power-plugin-mcpfs/`, що делегує напряму через `powerd.sock` (`SO_PEERCRED`) як fail-closed read-only ФС при явному ввімкненні (вимкнено за замовчуванням).
-- **Поточний реліз P.O.W.E.R. 3.8.0** — публікується у профілі `core-cli-mcp-v1` для Linux (`power-framework` wheel, source archive, sidecar-пакет `power-knowledge`, бінарний архів `powerd` + `power` + systemd unit, hash-pinned native lock, SBOM, Linux upgrade matrix та provenance attestations; Web-контейнер у `3.8.0` не публікується, код тонкої статичної SPA лишається у `web/` і `deploy/web/`). Межі підтримки визначає [матриця платформ](docs/support-matrix.ua.md).
+- **Винесений POWER MCPFS Bridge (опційний UDS-плагін)** — винесено з ядра у `v3.8.0` в зовнішній плагін `plugins/power-plugin-mcpfs/`, що надає мінімальний `PowerdUdsBridgeClient` (`powerd.sock`, `SO_PEERCRED`) і діагностику `powerd` (без FUSE3-адаптера монтування).
+- **Поточний реліз P.O.W.E.R. 3.8.2** — публікується у профілі `core-cli-mcp-v1` для Linux (`power-framework` wheel/sdist, sidecar-пакет `power-knowledge` wheel/sdist, архів `powerd` + `power` для `linux-x86_64` + unit `powerd.service`, hash-pinned native lock, SPDX SBOM, Linux upgrade matrix та GitHub provenance attestations; Web-контейнер у `3.8.2` не публікується, код тонкої статичної SPA лишається у `web/` і `deploy/web/`). Межі підтримки визначає [матриця платформ](docs/support-matrix.ua.md).
 
 ## Для AI-агентів
 
@@ -97,19 +97,19 @@ P.O.W.E.R. створений для роботи як людьми, так і A
 - **[Підключення MCP-клієнтів](docs/mcp-client-onboarding.ua.md)** — еталонні конфіги для
   Claude Desktop/Code, Gemini CLI, Codex і OpenCode
 - **[Посібник MCPFS Bridge для агентів](docs/mcpfs/POWER-MCPFS-AGENT-GUIDE.md)** —
-  архівний Linux FUSE3 workflow прогресивного виявлення, `$MOUNT/search`,
+  архівний `v3.7` Linux FUSE3 workflow прогресивного виявлення, `$MOUNT/search`,
   [`Встановлення MCPFS`](docs/mcpfs/POWER-MCPFS-INSTALLATION.md) та
   [`Безпека MCPFS`](docs/mcpfs/POWER-MCPFS-SECURITY.md)
 - **[Посібник із міграції](docs/migration-guide.ua.md)** — 6-фазна міграція за маніфестом і хешами
   з будь-якої Markdown-методології у канонічний POWER vault
-- **[Нотатки релізу P.O.W.E.R. 3.8.0](docs/release-3.8.0.ua.md)** ([EN](docs/release-3.8.0.md)) — гібридна Rust-архітектура, breaking changes та міграція `v3.7.x -> v3.8.0`
+- **[Нотатки релізу P.O.W.E.R. 3.8.2](docs/release-3.8.2.md)** ([3.8.1](docs/release-3.8.1.md) · [3.8.0 UA](docs/release-3.8.0.ua.md) · [3.8.0 EN](docs/release-3.8.0.md)) — виправлення MCP handshake, двомовні посібники користувача, вирівнювання README, гібридна Rust-архітектура та міграція `v3.7.x -> v3.8.x`
 - **[Інвентаризація документації](docs/documentation-inventory.ua.md)** — перевірені
   точки входу, пов'язані документи, виправлений дрейф і межі доказів
-- **[Матриця підтримки платформ](docs/support-matrix.ua.md)** — Linux-профілі (`v3.8.0` перевірено на Ubuntu CI) та умовна підтримка моделей. Для встановленого релізу використовуйте його теговану матрицю й докази, а не результати тестів іншої версії.
+- **[Матриця підтримки платформ](docs/support-matrix.ua.md)** — Linux-профілі (перевірено на Ubuntu CI; матриця тегована для `v3.8.0`) та умовна підтримка моделей. Для встановленого релізу використовуйте його теговану матрицю й докази, а не результати тестів іншої версії.
 
 ## Швидкий старт (Linux)
 
-[Скористайтеся швидким стартом для Linux](docs/quick-start-linux.md), щоб встановити POWER (`v3.8.0` release artifacts) і перевірити нове сховище, або [Універсальним посібником для агентів](docs/guides/agent-deployment.ua.md) для повного запуску сервісів `powerd` + `power-knowledge`.
+[Скористайтеся швидким стартом для Linux](docs/quick-start-linux.md), щоб встановити POWER (`v3.8.2` release artifacts) і перевірити нове сховище, або [Універсальним посібником для агентів](docs/guides/agent-deployment.ua.md) для повного запуску сервісів `powerd` + `power-knowledge`.
 
 ## Підтримувані профілі розгортання
 
@@ -121,7 +121,7 @@ Skill і одним canonical vault. Docker та Web UI не потрібні.
 
 **Profile B — full human + agent server** починається з Profile A і додає
 один окремо зібраний відповідний контейнер `power-web` із `deploy/web/` (релізи
-`v3.7.15`–`v3.8.0` у профілі `core-cli-mcp-v1` не публікують готовий Web-образ,
+`v3.7.15`–`v3.8.2` у профілі `core-cli-mcp-v1` не публікують готовий Web-образ,
 але код тонкої статичної SPA у `web/` та `deploy/web/` лишається в репозиторії).
 Контейнер віддає статичні асети + `/healthz` і проксіює `/api/*` та `/mcp` до
 хостового `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`), **не має
@@ -150,11 +150,11 @@ power --version
 ## Встановлення на Windows 11 25H2 (відкладено)
 
 Windows 11 25H2 залишається поза межами підтримуваної платформи release
-`v3.8.0`. Окремий [гід Windows 11 25H2](docs/windows-11-installation.ua.md)
+`v3.8.2`. Окремий [гід Windows 11 25H2](docs/windows-11-installation.ua.md)
 описує установку та host validation, але не є сертифікацією Stable release для
 цієї платформи.
 
-Для `v3.8.0` немає Windows CI, upgrade-matrix, compatibility, performance або
+Для `v3.8.2` немає Windows CI, upgrade-matrix, compatibility, performance або
 GPU claim. Windows і macOS не мають запланованого release target.
 
 ## Що всередині цього робочого дерева
@@ -163,11 +163,11 @@ GPU claim. Windows і macOS не мають запланованого release t
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **CLI**                          | 27 команд перехідного Python CLI (`power doctor` для read-only діагностики runtime/index, `power connect` для безпечного налаштування локального MCP, `power integrations` із підкомандами `doctor`, `mcp-config`, `skill-check`, `skill-install`, `install`, `power cache` для гігієни кеш-просторів, `power import` для міграції, `power memory` для транзакційних змін пам'яті, `power handoff`, `power task` для життєвого циклу Task v2 та `power infra` для локального брокера), поряд зі швидким `<15 ms` Rust CLI `power` (`status`, `ledger`, `exec`, `search`, `mcp-proxy`) |
 | **MCP Server**                   | `7` компактних інтент-операцій (`2026-07-28`) через Rust `powerd` / `power mcp-proxy`, а також 21 інструмент у перехідному Python-сервері `power-mcp` (керований контекст пам'яті, пропозиції, застосування, валідація, історія, `handoff_work`, `infra_action` та синхронізація індексу пошуку) |
-| **MCPFS Bridge (опційний плагін)** | Винесений зовнішній плагін [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (після встановлення додає `power integrations mcpfs doctor`), який делегує виклики через `powerd.sock` із верифікацією `SO_PEERCRED` peer UID; політики доступу (`disabled`/`readonly`/`operator`) і редагування секретів виконуються на боці `powerd` / перехідного `power-mcp`, а документація FUSE3 `v3.7` збережена в `docs/mcpfs/` |
+| **MCPFS Bridge (опційний плагін)** | Винесений зовнішній UDS-плагін [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (додає `power integrations mcpfs doctor` у перехідному Python CLI або запускається через `power_plugin_mcpfs.cli:main`), який делегує виклики через `powerd.sock` із верифікацією `SO_PEERCRED` peer UID без FUSE3-адаптера монтування; архівна документація FUSE3 `v3.7` збережена в `docs/mcpfs/` |
 | **OKF Validation**               | Pydantic v2 схеми забезпечують строгі OKF-метадані на кожній нотатці з governance-полями (`owner`, `status`, `expiry`)                                                                                                                                                                                                                                                                                                                                                               |
 | **Knowledge Graph (Graph RAG)**  | Поле `related` в OKF frontmatter з підтримкою `TypedRelation` (path, relation, confidence), BFS обходом та експортом підграфів у Mermaid-діаграми (`to_mermaid`)                                                                                                                                                                                                                                                                                                                     |
-| **Freshness Monitoring**         | Лінтер виявляє застарілі або прострочені нотатки, перевіряючи дати `expiry`, щоб ваш vault залишався актуальним                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Схвалений синтез сесії**       | Викликач надає контент нотатки. MCP-інструмент відмовляється писати без явного схвалення. |
+| **Freshness Monitoring**         | Лінтер виявляє застарілі або прострочені нотатки, перевіряючи дати `expiry`, щоб ваш vault залишався актуальним |
+| **Схвалений синтез сесії**       | Викликач надає контент нотатки. Перехідний інструмент `power-mcp` відмовляється писати без явного схвалення. |
 | **ROT Audit**                    | Виявляє redundant, outdated і trivial нотатки за допомогою семантичної дедублікації dense embeddings та LLM-перевірки суперечностей фактів                                                                                                                                                                                                                                                                                                                                           |
 | **Auto-Archive**                 | Автоматично архівує застарілі нотатки до `04_Archive/` — `power archive <path>` з dry-run переглядом                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Healer**                       | Автоматично виправляє frontmatter з ізоляцією помилок по нотатках і quarantine чужих полів — `power heal <path>`                                                                                                                                                                                                                                                                                                                                                        |
@@ -175,13 +175,13 @@ GPU claim. Windows і macOS не мають запланованого release t
 | **Relation Suggestions**         | Аналіз перетину ключових слів та тегів для Graph RAG — `power suggest-related <path>`                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Cron Maintenance**             | Запускає lint + index + rot audit однією командою — `power cron <path>`                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **Режими retrieval**             | Доступні `auto` (verified dense, якщо готовий, інакше labelled FTS), FTS5 (BM25), local TF vector, Hybrid (RRF), explicit Semantic та **Reranked** режими. Explicit dense modes завершуються fail-closed з remediation `power sync`, якщо assets відсутні або несумісні; auto повертає actual mode і fallback reason. Якісні та ресурсні показники потребують versioned evidence перед будь-якими host-independent claims. |
-| **Cross-Encoder реранкер**       | У перехідному локальному ONNX-контурі Python (`experimental/reranker.py`) канонічний BGE-реранкер (`onnx-community/bge-reranker-v2-m3-ONNX`) є Apache-2.0 ONNX-зліпком із SHA-256-перевірками; локальний `jinaai/jina-reranker-v2-base-multilingual` має CC-BY-NC-4.0 і потребує `POWER_RERANKER=jina` + `POWER_ALLOW_NONCOMMERCIAL_MODELS=1`. У `v3.8.0` (`power-knowledge`) реранкінг працює через зовнішній OpenAI-сумісний HTTP SPI (`/v1/rerank`). |
+| **Cross-Encoder реранкер**       | У перехідному локальному ONNX-контурі Python (`experimental/reranker.py`) канонічний BGE-реранкер (`onnx-community/bge-reranker-v2-m3-ONNX`) є Apache-2.0 ONNX-зліпком із SHA-256-перевірками; локальний `jinaai/jina-reranker-v2-base-multilingual` має CC-BY-NC-4.0 і потребує `POWER_RERANKER=jina` + `POWER_ALLOW_NONCOMMERCIAL_MODELS=1`. У `v3.8.x` (`power-knowledge`) реранкінг працює через зовнішній OpenAI-сумісний HTTP SPI (`/v1/rerank`). |
 | **Hierarchical Index**           | `index.md` (навігаційна карта) + рекурсивні каталоги в теках для економії контексту AI-агентів. Кожна сторінка має явні посилання, маркер POWER і жорсткий бюджет 32 KiB UTF-8; великі каталоги розбиваються на `_index-N.md`.                                                                                                                                                                                                         |
 | **Graph RAG v2**                 | Фаза 3 suggester зв'язків: явні OKF `related` посилання дають сильний куратований сигнал, злитий з перетином ключових слів/тегів у **зважений двонаправлений граф подібності** зі зваженим BFS та центральністю за ступенем/вагою (`power suggest-related --v2`). Лише впевнені передбачення, без вигаданих зв'язків.                                                                                                                                                                |
 | **ColBERT Opt-In реранкер**      | Фаза 3 `POWER_RERANKER=colbert` вмикає late-interaction ColBERT реранкинг (потрібно ≥16 GB RAM, інакше пропускається); **вимкнено за замовчуванням**. Канонічний fallback — ліцензійно чистий BGE ONNX реранкер; Jina доступна лише через явний non-commercial opt-in.                                                                                                                                                                                                               |
 | **Synthesize Auto-Ingest**       | `power synthesize <path>` дзеркалить MCP `synthesize_session`: caller передає classification і content; POWER валідує metadata, пише через vault mutation boundary, регенерує hierarchical index, дописує `log.md` і запускає lint.                                                                                                                                                                                                                                                   |
 | **Статус метрики якості пошуку** | Колишнє значення `UDCG@5` — це legacy normalised discounted lexical proxy, а не EACL-2026 UDCG; воно лише діагностичне. Release-quality claims відкладено до paper-backed reference vectors справжньої UDCG.                                                                                                                                                                                                                                                                         |
-| **CI/CD**                        | Герметичні Rust + Python тести, CodeQL SAST, cargo-deny, перевірка меж `tach` та provenance-attested GitHub-релізи за контрактом `core-cli-mcp-v1`. |
+| **CI/CD**                        | Герметичні Rust (`fmt`, `clippy`, `test`) + Python тести, CodeQL SAST, `pip-audit`, перевірка меж `tach`, ворота doc-drift/MkDocs та provenance-attested GitHub-релізи за контрактом `core-cli-mcp-v1`. |
 | **Документація**                 | Повний [mkdocs-material сайт](https://weby-homelab.github.io/power-framework/) з API reference та гайдами                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Міграція наявного сховища
@@ -246,7 +246,7 @@ domains:
 
 ## Вибрані CLI-команди на `main`
 
-Нативний Rust-бінарник `power` (`crates/power-cli`) надає швидкі (`<15 ms`) команди контрольної площини (`status`, `ledger`, `exec`, `search`, `mcp-proxy` до `powerd.sock`). Перехідний Python CLI (`src/power_framework/core/cli.py`) містить усі 27 команд роботи зі сховищем і знаннями:
+Нативний Rust-бінарник `power` (`crates/power-cli`) надає швидкі (`<15 ms`) команди контрольної площини (`status`, `ledger`, `exec`, `search`, `mcp-proxy` до `powerd.sock`). Перехідний Python CLI (`src/power_framework/core/cli.py`) містить усі 27 команд роботи зі сховищем і знаннями — обидва бінарники встановлюються під іменем `power`, тому якщо Rust-бінарник стоїть першим у `PATH`, запускайте Python-команди через виконувач вашого venv (наприклад `.venv/bin/power`):
 
 ```
 power init <path>              Створити новий vault зі структурою P.A.R.A.
@@ -300,8 +300,8 @@ power search ~/my-vault "experiment" --mode auto --domain research
 
 Підключіть P.O.W.E.R. до будь-якого MCP-сумісного AI-клієнта одним із двох шляхів:
 
-1. **Rust `powerd` + `power mcp-proxy` (`v3.8.0` гібридна control plane, рекомендовано):**
-   Підключає локальні stdio-клієнти до `powerd.sock` (`<15 ms` старт CLI, верифікація `SO_PEERCRED` peer UID, MCP `2026-07-28`, `7` компактних інтент-операцій, `SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), або підключає Streamable HTTP-клієнтів напряму до `POST http://127.0.0.1:7420/mcp`.
+1. **Rust `powerd` + `power mcp-proxy` (`v3.8.x` гібридна control plane, рекомендовано):**
+   Підключає локальні stdio-клієнти до `powerd.sock` (`<15 ms` старт CLI, верифікація `SO_PEERCRED` peer UID, MCP `2026-07-28`, `7` компактних інтент-операцій, `SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), або підключає Streamable HTTP-клієнтів напряму до `POST http://127.0.0.1:7420/mcp`. *(Локальний UDS довіряє процесу користувача ОС і не автентифікує окремого людського затверджувача поза діапазоном; див. [v3.8.1 Security and human approval](docs/release-3.8.1.md#security-and-human-approval).)*
 2. **Перехідний Python-лаунчер `power-mcp` (`v3.7` transition path):**
    Надає повний сумісний набір з 21 інструменту MCP через stdio на час міграції (`ADR-0009`).
 
@@ -321,18 +321,18 @@ power search ~/my-vault "experiment" --mode auto --domain research
 *(Rust `power mcp-proxy` використовує лише `--socket`, `POWERD_SOCKET` або `XDG_RUNTIME_DIR`; кореневий `--workspace-root` контролює сам `powerd`.)*
 Для перехідного Python-сервера `power-mcp` (`POWER_VAULT_DIR=/path/to/your/my-vault`) виконайте lock-bound встановлення з [Getting Started](docs/getting-started.ua.md): встановіть `power-native-requirements.txt` через `--require-hashes`, потім точний wheel через `--no-deps`, і вкажіть у `command` виконуваний файл `power-mcp` з вашого venv.
 
-## POWER MCPFS Bridge (опційний зовнішній плагін, Linux FUSE3)
+## POWER MCPFS Bridge (опційний зовнішній UDS-плагін)
 
-Для термінальних AI-агентів, що досліджують прогресивне виявлення через ФС, у `v3.8.0`
-**POWER MCPFS Bridge** винесено з ядра в окремий плагін
-[`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/):
+Застарілу FUSE3-обгортку `v3.7` вилучено з ядра у `v3.8.0`; тепер **POWER MCPFS Bridge** існує як окремий опційний UDS-клієнт і плагін діагностики у [`plugins/power-plugin-mcpfs/`](plugins/power-plugin-mcpfs/) (без FUSE3-адаптера монтування):
 
-- **Опційний зовнішній плагін (`power mcp-proxy` / `power-mcp` stdio лишаються основними):** нативні stdio-транспорти лишаються основним швидким шляхом.
-- **UDS-делегування з `SO_PEERCRED`:** `power_plugin_mcpfs` підключає підкоманду `power integrations mcpfs doctor` і делегує діагностику напряму в `powerd.sock` (через `--socket`, `POWERD_SOCKET` або `XDG_RUNTIME_DIR`); fail-closed профілі політики та редагування секретів виконуються на боці `powerd` / `power-broker` (і через `POWER_MCP_POLICY_PROFILE` у перехідному `power-mcp`).
+- **Опційний зовнішній плагін (`power mcp-proxy` / `power-mcp` stdio лишаються основними):** нативні stdio-транспорти лишаються основним шляхом для агентів.
+- **UDS-делегування з `SO_PEERCRED`:** `power_plugin_mcpfs` підключає підкоманду `power integrations mcpfs doctor` до перехідного Python CLI (або запускається напряму через `power_plugin_mcpfs.cli:main`, якщо Rust `power` стоїть першим у `PATH`) і опитує `powerd.sock` (`--socket`, `POWERD_SOCKET` або `XDG_RUNTIME_DIR`).
 
 ```bash
 pip install ./plugins/power-plugin-mcpfs
-power integrations mcpfs doctor --socket "$XDG_RUNTIME_DIR/power/powerd.sock"
+python -c 'from power_plugin_mcpfs.cli import main; raise SystemExit(main(["doctor"]))'
+# Або через перехідний Python CLI у вашому venv:
+# .venv/bin/power integrations mcpfs doctor --socket "$XDG_RUNTIME_DIR/power/powerd.sock"
 ```
 
 Архівні матеріали та бенчмарки `v3.7` FUSE3 доступні для порівняння:
@@ -370,7 +370,7 @@ P.O.W.E.R. організовує ваш vault за методом **P.A.R.A.** 
 AI-агенти читають vault ефективно за цим алгоритмом:
 
 1. **Прочитати `index.md`** — визначити релевантну категорію за кількістю нотаток
-2. **Викликати MCP `read_sub_index`** — отримати детальні записи для категорії
+2. **Прочитати `_index.md` теки** (або викликати `read_sub_index` у перехідному Python `power-mcp`) — отримати детальні записи для категорії
 3. **Читати конкретні нотатки** — тільки коли під-індекс вказує на релевантність
 4. Використовуйте під-індекси як карту, а не завантажуйте кожен Markdown-файл.
 
@@ -519,7 +519,7 @@ flowchart TD
     GPG -->|"Вимагає"| PR
 ```
 
-### Компоненти гібридної Control Plane (`v3.8.0`)
+### Компоненти гібридної Control Plane (`v3.8.2`)
 
 | Шар / Шлях | Призначення |
 | --- | --- |
@@ -529,7 +529,7 @@ flowchart TD
 | `crates/power-mcp`, `crates/power-cli` | Сервер MCP `2026-07-28` (`7` компактних інтент-операцій, `SEP-2133`, `SEP-2663` + `Resolve`), Rust CLI `power` і синхронний `power mcp-proxy` |
 | `python/power-knowledge` | Опційний sidecar знань через приватний `knowledge.sock`: пошук FTS5, інкрементальна індексація, OpenAI-сумісний HTTP SPI (`/v1/embeddings`, `/v1/rerank`), `0o400` read-only проєкції |
 | `web/`, `deploy/web/` | Тонкий статичний SPA Web Cockpit + `/healthz` + same-origin проксі до `powerd` (без монтування хостових SQLite/vault, HTTP `exec` обмежено `readonly`) |
-| `plugins/power-plugin-mcpfs` | Винесений опційний Linux FUSE3-плагін, що делегує до `powerd.sock` (`SO_PEERCRED`) |
+| `plugins/power-plugin-mcpfs` | Винесений опційний UDS-плагін діагностики/клієнта, що делегує до `powerd.sock` (`SO_PEERCRED`) |
 
 ### Перехідна бібліотека Python (`src/power_framework/`)
 
@@ -542,7 +542,7 @@ flowchart TD
 | `core/cli.py` | Командний рядок Python із 27 командами для перехідної сумісності (`ADR-0009`) |
 | `mcp/power_server.py`, `mcp/policy.py`, `mcp/redaction.py` | Сервер official MCP Python SDK v2 із 21 інструментом через local stdio, fail-closed профілями політики та редагуванням секретів |
 
-Усі Python-компоненти використовують `power_framework.core` як внутрішнє джерело правди, тоді як `powerd` + `power-ledger` володіють авторитетним станом виконання у `v3.8.0`.
+Усі Python-компоненти використовують `power_framework.core` як внутрішнє джерело правди, тоді як `powerd` + `power-ledger` володіють авторитетним станом виконання у `v3.8.x`.
 
 </details>
 
@@ -553,17 +553,18 @@ git clone https://github.com/weby-homelab/power-framework.git
 cd power-framework
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install uv==0.11.33
-uv sync --locked --group dev
+uv sync --locked --all-packages --group dev --extra semantic --extra rerank --extra web
 
-# Rust workspace тести, clippy та аудит залежностей
-cargo test --workspace
+# Rust workspace форматування, clippy, тести та опційний локальний аудит (deny.toml)
+cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo deny check
+cargo test --workspace
+# cargo deny check   # опційна локальна перевірка (потрібен cargo-deny)
 
-# Python тести, лінтинг, перевірка типів і меж модулів
+# Python тести, лінтинг, форматування, перевірка типів і меж модулів
 pytest tests/ -q
-ruff check src/ tests/ scripts/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
-ruff format --check src/ tests/ scripts/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+ruff check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+ruff format --check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
 mypy src/power_framework/
 tach check --exact
 ```
@@ -572,6 +573,8 @@ tach check --exact
 
 Для актуальної відтворюваної інформації про реліз і evidence:
 
+- [Нотатки релізу P.O.W.E.R. 3.8.2](docs/release-3.8.2.md) — виправлення MCP stdio/HTTP handshake, двомовні посібники користувача EN/UA та вирівнювання контрактів у `README`.
+- [Нотатки релізу P.O.W.E.R. 3.8.1](docs/release-3.8.1.md) — узгодження skills/CLI, уточнення меж безпеки й підтвердження людиною, а також сумісність артефактів `core-cli-mcp-v1`.
 - [Нотатки релізу P.O.W.E.R. 3.8.0](docs/release-3.8.0.ua.md) ([EN](docs/release-3.8.0.md)) — гібридний Rust-демон `powerd` з одним записувачем, execution broker (Landlock/SSRF/redaction), MCP `2026-07-28`, опційний `power-knowledge` sidecar, тонка статична SPA та `ADR-0009` (`core-cli-mcp-v1`).
 - [Нотатки релізу P.O.W.E.R. 3.7.17](docs/release-3.7.17.md) — крос-серверний автовибір прискорювачів ONNX, OpenVINO GPU `FP16` + кеш ядер та сортування батчів за довжиною (`core-cli-mcp-v1`).
 - [Бенчмарк прискорювачів BGE-M3 (Iris Xe iGPU проти CPU)](docs/benchmarks/embedding-accelerators.ua.md) — відтворюваний замір `scripts/benchmark_embed_accelerators.py` на `i7-1165G7` + Intel Iris Xe (`6.34x` швидше за `CPUExecutionProvider`, `mean cosine = 0.999931`, специфічно для тестового хоста).
@@ -617,10 +620,10 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux (v3.8.0 release boundary)",
+  "operatingSystem": "Linux (v3.8.2 release boundary)",
   "programmingLanguage": "Python, Rust",
   "runtimePlatform": "Python 3.13–3.14 / Rust 1.90+",
-  "softwareVersion": "3.8.0",
+  "softwareVersion": "3.8.2",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
   "keywords": ["ai-agents", "control-plane", "governance", "mcp", "developer-tools", "linux-operations", "knowledge-management", "second-brain"],
   "author": {
