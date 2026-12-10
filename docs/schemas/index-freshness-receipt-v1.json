@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://weby.guru/schemas/power/index-freshness-receipt-v1.json",
+  "title": "POWER index freshness receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scope", "status"],
+  "properties": {
+    "schema_version": {
+      "const": "index-freshness-receipt-v1"
+    },
+    "scope": {
+      "const": "vault_markdown"
+    },
+    "status": {
+      "enum": ["fresh", "stale", "unknown"]
+    },
+    "reason": {
+      "type": "string",
+      "enum": ["inspection_failed"]
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "native_missing",
+          "native_stale",
+          "native_missing_fts_rows",
+          "native_extra_markdown",
+          "python_missing",
+          "python_stale",
+          "python_missing_fts_rows",
+          "python_extra_markdown"
+        ]
+      }
+    },
+    "native": {
+      "$ref": "#/$defs/counts"
+    },
+    "python": {
+      "$ref": "#/$defs/counts"
+    }
+  },
+  "$defs": {
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expected", "missing", "stale", "missing_fts_rows", "extra_markdown"],
+      "properties": {
+        "expected": {"type": "integer", "minimum": 0},
+        "missing": {"type": "integer", "minimum": 0},
+        "stale": {"type": "integer", "minimum": 0},
+        "missing_fts_rows": {"type": "integer", "minimum": 0},
+        "extra_markdown": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "unknown"}}, "required": ["status"]},
+      "then": {"required": ["reason"]}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["fresh", "stale"]}}, "required": ["status"]},
+      "then": {"required": ["issues", "native", "python"]}
+    }
+  ]
+}
