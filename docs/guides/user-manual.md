@@ -1,6 +1,6 @@
 **ENG** | [УКР](user-manual.ua.md)
 
-# P.O.W.E.R. User Manual (`v3.8.2`)
+# P.O.W.E.R. User Manual (`v3.8.3`)
 
 A practical guide to using **P.O.W.E.R.** every day — from the terminal, through AI coding agents, or via the optional Web Cockpit.
 
@@ -50,7 +50,7 @@ Once `powerd` and `power-knowledge` are installed (see [Agent Deployment Guide](
    export POWERD_SOCKET="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
    power status
    ```
-   Look for `"status": "ok"`, `"version": "3.8.2"`, and `"degraded": false` under `knowledge_sidecar`.
+   Look for `"status": "ok"`, `"version": "3.8.3"`, and `"degraded": false` under `knowledge_sidecar`.
 
 3. **Run your first vault index sync:**
    On a fresh install, the search database is empty until the first sync runs. Ask your connected AI agent to call `knowledge_query` with `action: "sync"` and your `vault_root`, or trigger it via `power mcp-proxy`:
@@ -203,4 +203,4 @@ Back up your client config (`~/.gemini/config/mcp_config.json`, `~/.config/openc
 | `HTTP 403` on `/api/v1/exec` | `workspace_write` requested over HTTP | Expected by design; use UDS (`power exec` or `mcp-proxy`) |
 | `missing socket path` | `POWERD_SOCKET` / `XDG_RUNTIME_DIR` unset | Pass `--socket /run/user/$(id -u)/power/powerd.sock` |
 
-For full release details see [POWER 3.8.2 Release Notes](../release-3.8.2.md).
+For full release details see [POWER 3.8.3 Release Notes](../release-3.8.3.md).

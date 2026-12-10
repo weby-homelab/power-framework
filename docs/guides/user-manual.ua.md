@@ -1,6 +1,6 @@
 [ENG](user-manual.md) | **УКР**
 
-# Посібник користувача P.O.W.E.R. (`v3.8.2`)
+# Посібник користувача P.O.W.E.R. (`v3.8.3`)
 
 Зрозуміла практична інструкція для щоденної роботи з **P.O.W.E.R.** — через термінал, через AI-агентів або через опційний Web Cockpit.
 
@@ -50,7 +50,7 @@
    export POWERD_SOCKET="${XDG_RUNTIME_DIR:-/tmp}/power/powerd.sock"
    power status
    ```
-   У відповіді має бути `"status": "ok"`, `"version": "3.8.2"` і `"degraded": false` для `knowledge_sidecar`.
+   У відповіді має бути `"status": "ok"`, `"version": "3.8.3"` і `"degraded": false` для `knowledge_sidecar`.
 
 3. **Виконайте першу індексацію vault:**
    На свіжій установці база пошуку порожня, доки не запущено перший sync. Попросіть підключеного агента викликати `knowledge_query` з `action: "sync"` для вашого `vault_root`, або виконайте це вручну через `power mcp-proxy`:
@@ -203,4 +203,4 @@ power --json exec \
 | `HTTP 403` на `/api/v1/exec` | Запит із `workspace_write` через HTTP | Так і задумано; використовуйте UDS (`power exec` або `mcp-proxy`) |
 | `missing socket path` | Не задано `POWERD_SOCKET` / `XDG_RUNTIME_DIR` | Передайте `--socket /run/user/$(id -u)/power/powerd.sock` |
 
-Деталі релізу дивіться в [POWER 3.8.2 Release Notes](../release-3.8.2.md).
+Деталі релізу дивіться в [POWER 3.8.3 Release Notes](../release-3.8.3.md).
