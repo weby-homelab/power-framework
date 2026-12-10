@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-REQUIRED_OKF_KEYS = ("type", "title", "description", "tags", "timestamp")
+REQUIRED_OKF_KEYS = ("type", "title", "description", "timestamp")
 ALLOWED_OKF_TYPES = frozenset(
     {"Project", "Area", "Resource", "Daily Log", "Archive", "System Guide"}
 )
@@ -154,15 +154,13 @@ def _validate_okf_values(rel: str, fm: dict[str, Any], issues: list[AuditIssue])
     note_type = fm.get("type")
     if note_type not in ALLOWED_OKF_TYPES:
         issues.append(AuditIssue(rel, "okf_invalid_type", f"Unsupported OKF type: {note_type!r}"))
-    tags = fm.get("tags")
-    if (
-        not isinstance(tags, list)
-        or not tags
-        or not all(isinstance(t, str) and t.strip() for t in tags)
+    # `tags` is optional in OKF v0.1; an explicit value must be a list of strings.
+    if "tags" in fm and (
+        fm["tags"] is None
+        or not isinstance(fm["tags"], list)
+        or not all(isinstance(t, str) for t in fm["tags"])
     ):
-        issues.append(
-            AuditIssue(rel, "okf_invalid_tags", "tags must be a non-empty list of strings")
-        )
+        issues.append(AuditIssue(rel, "okf_invalid_tags", "tags must be a list of strings"))
     ts = fm.get("timestamp")
     if ts is not None and _parse_iso_date(ts) is None:
         issues.append(AuditIssue(rel, "okf_invalid_timestamp", "timestamp must be ISO-8601"))
@@ -241,7 +239,12 @@ def _build_default_frontmatter(
         fm["description"] = snippet
     elif len(str(fm["description"])) > 150:
         fm["description"] = str(fm["description"])[:150]
-    if not fm.get("tags"):
+    # Missing tags are valid; only repair a present-but-invalid tag value here.
+    if "tags" in fm and (
+        fm["tags"] is None
+        or not isinstance(fm["tags"], list)
+        or not all(isinstance(t, str) for t in fm["tags"])
+    ):
         fm["tags"] = ["power"]
     if not fm.get("timestamp"):
         fm["timestamp"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

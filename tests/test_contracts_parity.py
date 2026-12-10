@@ -20,12 +20,48 @@ from power_knowledge.contracts import (
     KnowledgeRpcResponse,
     LedgerEventContract,
 )
+from power_knowledge.vault_ops import audit_vault, plan_or_apply_heal
 from pydantic import ValidationError
 
+from power_framework.core.parser import validate_metadata
 from power_framework.core.project_models import PROJECT_EVENT_TYPES
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTRACTS_DIR = REPO_ROOT / "contracts"
+
+
+@pytest.mark.parametrize("filename", ["note.md", "_index.md"])
+@pytest.mark.parametrize(
+    ("tags_line", "valid"),
+    [
+        ("", True),
+        ("tags: []\n", True),
+        ('tags: ["  ", framework]\n', True),
+        ("tags: framework\n", False),
+        ("tags: [42]\n", False),
+        ("tags: null\n", False),
+    ],
+)
+def test_native_and_transition_auditors_agree_on_okf_tag_shape(
+    tmp_path: Path, filename: str, tags_line: str, valid: bool
+) -> None:
+    text = (
+        "---\n"
+        "type: System Guide\n"
+        "title: Shared OKF fixture\n"
+        "description: Minimal OKF metadata for both runtimes\n"
+        "timestamp: 2026-12-10T00:00:00Z\n"
+        f"{tags_line}"
+        "---\n\nFixture body.\n"
+    )
+    (tmp_path / filename).write_text(text, encoding="utf-8")
+    report = audit_vault(tmp_path)
+
+    assert (validate_metadata(text) is not None) is valid
+    assert {issue["kind"] for issue in report["issues"]} == (
+        set() if valid else {"okf_invalid_tags"}
+    )
+    assert plan_or_apply_heal(tmp_path)["planned_count"] == 0
 
 
 def _load_schema(name: str) -> dict[str, Any]:

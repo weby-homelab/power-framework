@@ -159,6 +159,34 @@ def test_doctor_json_uses_machine_contract(tmp_path: Path, capsys, monkeypatch) 
     assert json.loads(capsys.readouterr().out)["schema_version"] == 1
 
 
+def test_doctor_verify_index_freshness_returns_status_code(
+    tmp_path: Path, capsys, monkeypatch
+) -> None:
+    receipt = {
+        "schema_version": "index-freshness-receipt-v1",
+        "scope": "vault_markdown",
+        "status": "stale",
+        "issues": ["python_stale"],
+        "native": {"expected": 1},
+        "python": {"expected": 1},
+    }
+    from power_framework.core import index_freshness_receipt as freshness
+
+    monkeypatch.setattr(freshness, "check_index_freshness", lambda _path: receipt)
+    with (
+        patch.object(
+            sys,
+            "argv",
+            ["power", "doctor", str(tmp_path), "--verify-index-freshness"],
+        ),
+        pytest.raises(SystemExit) as exc,
+    ):
+        main()
+
+    assert exc.value.code == 1
+    assert json.loads(capsys.readouterr().out) == receipt
+
+
 def test_lint_valid_vault(sample_vault: Path) -> None:
     with (
         patch.object(sys, "argv", ["power", "lint", str(sample_vault)]),

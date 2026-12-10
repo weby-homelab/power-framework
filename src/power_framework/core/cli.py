@@ -52,6 +52,7 @@ from .importer import (
     build_import_plan,
     format_import_report,
 )
+from .index_freshness_receipt import register_cli_argument, run_cli
 from .indexer import generate_log_initial, run_generate_hierarchical_index
 from .infra_models import InfraOperation, InfraRequest, InfraResponseStatus
 from .integrations import (
@@ -878,6 +879,8 @@ def _cmd_cache(args: argparse.Namespace) -> int:
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
     """Run read-only runtime and vault diagnostics for humans or agents."""
+    if getattr(args, "verify_index_freshness", False):
+        return run_cli(args.path)
     vault_dir = _resolve_path(args.path) if getattr(args, "path", None) else None
     report = run_doctor(vault_dir, probe_embedding=getattr(args, "probe_provider", False))
     if getattr(args, "json", False):
@@ -1443,6 +1446,7 @@ def main() -> None:
         default=False,
         help="Explicitly probe the configured provider without downloading a model",
     )
+    register_cli_argument(p_doctor)
     p_doctor.set_defaults(func=_cmd_doctor)
 
     p_integrations = subparsers.add_parser(

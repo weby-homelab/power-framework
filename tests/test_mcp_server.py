@@ -11,13 +11,14 @@ import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from unittest.mock import Mock
 
 import pytest
 from jsonschema import Draft202012Validator
 from mcp import Client
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import TextContent
 
 from power_framework.core import __version__
 from power_framework.core.capabilities import manifest
@@ -448,6 +449,37 @@ async def test_mcp_live_tool_error_is_safe_and_protocol_framed(sample_vault: Pat
     assert result.is_error is True
     assert "Traceback (most recent call last)" not in message
     assert str(sample_vault) not in message
+
+
+@pytest.mark.parametrize("protocol_mode", ["legacy", "auto"])
+async def test_mcp_wire_rejects_non_boolean_approval(
+    sample_vault: Path,
+    protocol_mode: Literal["legacy", "auto"],
+) -> None:
+    """Reject invalid approval types at the wire boundary in either handshake mode."""
+    config = {
+        "mcpServers": {
+            "power": {
+                "command": str(Path(sys.executable).with_name("power-mcp")),
+                "args": [],
+                "env": _mcp_process_env(sample_vault),
+            }
+        }
+    }
+    async with stdio_session(config, mode=protocol_mode) as client:
+        # An empty proposal cannot identify a write target, even on the old server.
+        for approved in (1, "true", "1", None):
+            result = await client.call_tool(
+                "apply_memory_change", {"proposal": {}, "approved": approved}
+            )
+            assert result.is_error is True
+            assert isinstance(result.content[0], TextContent)
+            assert result.content[0].text == "approved must be a JSON boolean"
+
+        denied = await client.call_tool("apply_memory_change", {"proposal": {}, "approved": False})
+        assert denied.is_error is True
+        assert isinstance(denied.content[0], TextContent)
+        assert "requires explicit approved=True" in denied.content[0].text
 
 
 async def test_destructive_mcp_tools_require_explicit_approval(sample_vault: Path) -> None:

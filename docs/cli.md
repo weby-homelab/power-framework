@@ -473,13 +473,14 @@ otherwise the report says that binding is not verified and recommends running
 `power sync` separately.
 
 ```text
-power doctor [PATH] [--json] [--probe-provider]
+power doctor [PATH] [--json] [--probe-provider] [--verify-index-freshness]
 ```
 
 | Flag | Description |
 | --- | --- |
 | `--json` | Emit the versioned machine-readable report to stdout. |
 | `--probe-provider` | Explicitly probe the configured provider without downloading a model. |
+| `--verify-index-freshness` | Emit a content-free receipt comparing in-scope Markdown with the native and Python FTS indexes; requires `PATH`. |
 
 The report distinguishes compiled ONNX providers from the provider bound by a
 real embedding session. With `--json`, stdout contains the versioned report
@@ -491,6 +492,14 @@ Exit `0` means the requested diagnostics are healthy. Exit `1` means the
 runtime, binding, vault, index, or coverage state is unavailable or degraded;
 an uncached model and excluded notes are therefore visible failures, not silent
 successes. Use `power sync PATH --strict` as the repair gate.
+
+`--verify-index-freshness` is a separate read-only receipt: exit `0` means both
+indexes match the current in-scope Markdown, `1` means at least one index is
+stale, and `2` means the inspection could not be completed safely. It emits
+[`index-freshness-receipt-v1.json`](schemas/index-freshness-receipt-v1.json) and
+never prints note paths, hashes, database paths, snippets, or exception text.
+It verifies content hashes and the presence of an FTS row; it does not prove
+postings quality, dense-vector coverage, or retrieval relevance.
 
 ### `control-plane`
 

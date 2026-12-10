@@ -209,6 +209,9 @@ class PowerMCPServer(MCPServer):
         policy = None
         try:
             try:
+                # Check the wire value before the SDK parses strings or coerces numbers.
+                if "approved" in arguments and type(arguments["approved"]) is not bool:
+                    raise ToolError("approved must be a JSON boolean")
                 policy = policy_from_env(require_explicit_enable=False)
                 if policy is not None:
                     arguments = policy.authorize_tool_call(name, arguments)
