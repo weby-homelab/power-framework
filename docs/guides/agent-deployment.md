@@ -2,7 +2,7 @@
 
 This self-contained runbook lets any autonomous AI agent or human operator deploy, connect, and verify the **POWER `v3.8.3` Hybrid Rust + Python Control Plane** on Linux (Python 3.13–3.14, systemd user/system or standalone).
 
-The `v3.8.3` download examples apply only after that release is published.
+The `v3.8.3` download examples target the [published `v3.8.3` release](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.3).
 
 > **Zero-trust reminder:** Never print, log, or embed capability tokens (`~/.config/power/capability.token`) or `/home/*/.env` secrets into vault notes, MCP transcripts, or Git commits.
 

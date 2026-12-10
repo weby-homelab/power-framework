@@ -255,6 +255,8 @@ power lint <path>              Scan for broken links, missing metadata, orphans
 power index <path>             Generate hierarchical index (index.md + _index.md files)
 power cache list|prune <path>  Inspect or explicitly prune rebuildable cache namespaces
 power doctor [path]            Read-only runtime and index diagnosis
+power doctor <path> --verify-index-freshness
+                               Content-free dual-index freshness receipt (exit 0/1/2)
 power integrations <subcommand>
                                doctor|mcp-config|skill-check|skill-install|install (adds `mcpfs` when `power-plugin-mcpfs` is installed)
 power connect [path]           Plan/apply conflict-safe local MCP client setup
@@ -375,14 +377,14 @@ AI agents read the vault efficiently by following this pattern:
 3. **Read specific notes** — only when the sub-index indicates relevance
 4. Use the sub-indexes as a map rather than loading every Markdown file.
 
-Every note starts with validated YAML frontmatter. Core fields + optional governance and graph links:
+Every note starts with validated YAML frontmatter. Required fields (`type`, `title`, `description`, `timestamp`) plus optional `tags`, governance and graph links; an explicit `tags` value must be a `list[str]`:
 
 ```yaml
 ---
 type: Project
 title: "My App"
 description: "A new project with clear goals"
-tags: [active, dev]
+tags: [active, dev] # optional: list[str]
 timestamp: 2026-07-02T19:00:00
 owner: "team-alpha" # optional: governance — responsible owner
 status: active # optional: active | review | archived
@@ -402,7 +404,7 @@ related:
 The framework combines four complementary methodologies:
 
 - **P** — **P.A.R.A.** (Projects, Areas, Resources, Archive) — Organizes files based on actionability into Projects, Areas, Resources, and Archives. P.O.W.E.R. adopts this directory structure to dictate the lifecycle of notes. Information moves organically from raw inbox captures to active project execution, long-term reference areas, and eventual archives.
-- **O** — **OKF** (Open Knowledge Format) — Standardized, Pydantic-validated YAML frontmatter (`type`, `title`, `description`, `tags`, `timestamp`, plus governance fields `owner`, `status`, `expiry`, and typed `related` graph links).
+- **O** — **OKF** (Open Knowledge Format) — Standardized, Pydantic-validated YAML frontmatter: required `type`, `title`, `description`, `timestamp`; optional `tags` (`list[str]` when present), governance fields `owner`, `status`, `expiry`, and typed `related` graph links. The native and Python OKF auditors share this contract in `v3.8.3`.
 - **W** — **LLM-Wiki** — The top-level `index.md` and per-folder `_index.md` files let an agent find a note without loading the entire vault.
 - **E.R.** — **Execution Rules** — Integrates operational rules and guidelines specifically formatted for AI agents (like `RULES.md`, `PROMPTS.md`, and system-level guidelines), enforcing safe, non-destructive editing boundaries and dictating how human and AI actors interact with the system. GPG-signed commits, PR-only workflow, cron-based sync, branch cleanup.
 
@@ -424,7 +426,7 @@ flowchart TD
 - **What it is:** A local file-system directory you choose (for example, `~/my-vault`) containing standard Markdown files (`.md`).
 - **Structure:**
     - **P.A.R.A. directories:** `00_Inbox/`, `01_Projects/`, `02_Areas/`, `03_Resources/`, `04_Archive/`, `06_Daily_Logs/`.
-    - **OKF Overlay (Open Knowledge Format):** Standardized YAML frontmatter for every note (type, title, description, tags, timestamp).
+    - **OKF Overlay (Open Knowledge Format):** Standardized YAML frontmatter for every note (`type`, `title`, `description`, `timestamp` required; `tags` optional `list[str]`).
 - **Purpose:** Stores persistent memory, lessons learned, architectural decision records (ADRs), execution plans, and session logs.
 
 #### 2. P.O.W.E.R. Control Plane — _Hybrid Rust + Python Engine & AI Toolkit_

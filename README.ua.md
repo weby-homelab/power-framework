@@ -254,6 +254,8 @@ power lint <path>              Сканувати на биті посиланн
 power index <path>             Згенерувати ієрархічний індекс (index.md + _index.md)
 power cache list|prune <path>  Переглянути або явно очистити відновлювані простори кешу
 power doctor [path]            Read-only діагностика runtime та індексу
+power doctor <path> --verify-index-freshness
+                               Ресіпт свіжості обох індексів без умісту (коди 0/1/2)
 power integrations <підкоманда>
                                doctor|mcp-config|skill-check|skill-install|install (додає `mcpfs` після встановлення `power-plugin-mcpfs`)
 power connect [path]           План/застосування безпечного локального підключення MCP
@@ -374,14 +376,14 @@ AI-агенти читають vault ефективно за цим алгори
 3. **Читати конкретні нотатки** — тільки коли під-індекс вказує на релевантність
 4. Використовуйте під-індекси як карту, а не завантажуйте кожен Markdown-файл.
 
-Кожна нотатка починається з валідованого YAML frontmatter. Обов'язкові поля + опціональні governance та графові зв'язки:
+Кожна нотатка починається з валідованого YAML frontmatter. Обов'язкові поля (`type`, `title`, `description`, `timestamp`) плюс опційні `tags`, governance та графові зв'язки; явне значення `tags` має бути `list[str]`:
 
 ```yaml
 ---
 type: Project
 title: "Мій Додаток"
 description: "Новий проєкт з чіткими цілями"
-tags: [active, dev]
+tags: [active, dev] # опційно: list[str]
 timestamp: 2026-07-02T19:00:00
 owner: "team-alpha" # опціонально: хто відповідальний
 status: active # опціонально: active | review | archived
@@ -401,7 +403,7 @@ related:
 Фреймворк поєднує чотири комплементарні методології:
 
 - **P** — **P.A.R.A.** (Projects, Areas, Resources, Archive) — організовує файли за рівнем їх активності на Projects (Проєкти), Areas (Сфери відповідальності), Resources (Ресурси) та Archives (Архіви). P.O.W.E.R. використовує цю структуру каталогів для визначення життєвого циклу нотаток. Інформація природним чином перетікає від швидких записів в Inbox до активних проєктів, довгострокових довідників та, зрештою, архівів.
-- **O** — **OKF** (Open Knowledge Format) — стандартизовані, валідовані через Pydantic схеми YAML frontmatter (`type`, `title`, `description`, `tags`, `timestamp`, а також governance-поля `owner`, `status`, `expiry` й типізовані зв'язки графа `related`).
+- **O** — **OKF** (Open Knowledge Format) — стандартизовані, валідовані через Pydantic схеми YAML frontmatter: обов'язкові `type`, `title`, `description`, `timestamp`; опційні `tags` (`list[str]`, якщо присутні), governance-поля `owner`, `status`, `expiry` і типізовані зв'язки графа `related`. Нативний і Python аудитори OKF у `v3.8.3` поділяють цей контракт.
 - **W** — **LLM-Wiki** — файли `index.md` верхнього рівня та `_index.md` у кожній теці дають агенту змогу знайти нотатку, не завантажуючи весь vault.
 - **E.R.** — **Execution Rules** (Правила Виконання) — впроваджує операційні інструкції та правила безпечної поведінки, розроблені спеціально для ШІ-агентів (наприклад, `RULES.md`, `PROMPTS.md` та системні гайди), що встановлюють безпечні, недеструктивні межі редагування та визначають, як люди й AI-агенти взаємодіють із системою. GPG-підписані коміти, PR-only workflow, cron-based sync, очищення гілок.
 
@@ -423,7 +425,7 @@ flowchart TD
 - **Що це:** Локальний каталог файлової системи на ваш вибір (наприклад, `~/my-vault`), що містить стандартні Markdown-файли (`.md`).
 - **Структура:**
     - **P.A.R.A. каталоги:** `00_Inbox/`, `01_Projects/`, `02_Areas/`, `03_Resources/`, `04_Archive/`, `06_Daily_Logs/`.
-    - **OKF Overlay (Open Knowledge Format):** Стандартизовані метадані YAML frontmatter для кожної нотатки (тип, заголовок, опис, теги, таймштамп).
+    - **OKF Overlay (Open Knowledge Format):** Стандартизовані метадані YAML frontmatter для кожної нотатки (`type`, `title`, `description`, `timestamp` — обов'язкові; `tags` — опційний `list[str]`).
 - **Призначення:** Довгострокове збереження пам'яті, засвоєних уроків, архітектурних рішень (ADRs), планів дій та логів сесій.
 
 #### 2. P.O.W.E.R. Control Plane — _Гібридний Rust + Python рушій та AI-інструментарій_
