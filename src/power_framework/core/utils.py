@@ -684,7 +684,7 @@ try:
 
     __version__ = _get_version("power-framework")
 except Exception:
-    __version__ = "3.8.2"
+    __version__ = "3.8.3"
 
 
 def run_opencode_cli(prompt: str) -> str:

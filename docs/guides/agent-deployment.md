@@ -1,14 +1,14 @@
-# Universal AI Agent Deployment Guide (POWER `v3.8.2`)
+# Universal AI Agent Deployment Guide (POWER `v3.8.3`)
 
-This self-contained runbook lets any autonomous AI agent or human operator deploy, connect, and verify the **POWER `v3.8.2` Hybrid Rust + Python Control Plane** on Linux (Python 3.13–3.14, systemd user/system or standalone).
+This self-contained runbook lets any autonomous AI agent or human operator deploy, connect, and verify the **POWER `v3.8.3` Hybrid Rust + Python Control Plane** on Linux (Python 3.13–3.14, systemd user/system or standalone).
 
-The `v3.8.2` download examples apply only after that release is published.
+The `v3.8.3` download examples apply only after that release is published.
 
 > **Zero-trust reminder:** Never print, log, or embed capability tokens (`~/.config/power/capability.token`) or `/home/*/.env` secrets into vault notes, MCP transcripts, or Git commits.
 
 ---
 
-## 1. Architecture Overview (`v3.8.2`)
+## 1. Architecture Overview (`v3.8.3`)
 
 ```text
   [AI Agents: Antigravity / OpenCode / Claude Code / Codex / Gemini / Cursor]
@@ -41,11 +41,11 @@ The `v3.8.2` download examples apply only after that release is published.
 
 ---
 
-## 2. Step 1 — Download & Cryptographically Verify `v3.8.2` Assets
+## 2. Step 1 — Download & Cryptographically Verify `v3.8.3` Assets
 
 ```bash
 set -euo pipefail
-VERSION="3.8.2"
+VERSION="3.8.3"
 TAG="v${VERSION}"
 STAGE="${HOME}/.cache/power-release-${VERSION}"
 mkdir -p "$STAGE"
@@ -78,9 +78,9 @@ set -euo pipefail
 mkdir -p "${HOME}/.local/bin" "${HOME}/.local/state/power" "${HOME}/.config/power" "${XDG_RUNTIME_DIR:-/tmp}/power"
 chmod 0700 "${HOME}/.config/power" "${XDG_RUNTIME_DIR:-/tmp}/power"
 
-tar -xzf "${HOME}/.cache/power-release-3.8.2/power-v3.8.2-linux-x86_64.tar.gz" -C "${HOME}/.cache/power-release-3.8.2"
-install -m 0755 "${HOME}/.cache/power-release-3.8.2/power-v3.8.2-linux-x86_64/powerd" "${HOME}/.local/bin/powerd"
-install -m 0755 "${HOME}/.cache/power-release-3.8.2/power-v3.8.2-linux-x86_64/power" "${HOME}/.local/bin/power"
+tar -xzf "${HOME}/.cache/power-release-3.8.3/power-v3.8.3-linux-x86_64.tar.gz" -C "${HOME}/.cache/power-release-3.8.3"
+install -m 0755 "${HOME}/.cache/power-release-3.8.3/power-v3.8.3-linux-x86_64/powerd" "${HOME}/.local/bin/powerd"
+install -m 0755 "${HOME}/.cache/power-release-3.8.3/power-v3.8.3-linux-x86_64/power" "${HOME}/.local/bin/power"
 
 # Create a non-echoed 256-bit capability token file with mode 0600
 if [[ ! -f "${HOME}/.config/power/capability.token" ]]; then
@@ -110,7 +110,7 @@ POWERD_CAPABILITY_TOKEN="$(<"${HOME}/.config/power/capability.token")" \
 ```
 
 > **Note:** `--knowledge-socket` is optional. Omit it (or start without the sidecar running) if you only need ledger, broker, and MCP control-plane operations; `powerd` will report `knowledge_sidecar.degraded = true` gracefully.
-> For `systemd`, copy `power-v3.8.2-linux-x86_64/powerd.service` (or [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.2/packaging/systemd/powerd.service)) to `~/.config/systemd/user/powerd.service`, adjust paths/token `EnvironmentFile`, and run `systemctl --user enable --now powerd`.
+> For `systemd`, copy `power-v3.8.3-linux-x86_64/powerd.service` (or [packaging/systemd/powerd.service](https://github.com/weby-homelab/power-framework/blob/v3.8.3/packaging/systemd/powerd.service)) to `~/.config/systemd/user/powerd.service`, adjust paths/token `EnvironmentFile`, and run `systemctl --user enable --now powerd`.
 > To keep `powerd.service` and `power-knowledge.service` running after logout,
 > ask the host administrator to enable lingering: `loginctl enable-linger "$USER"`.
 
@@ -164,7 +164,7 @@ Install `power-knowledge` into an isolated virtual environment (letting `pip` re
 ```bash
 python3 -m venv "${HOME}/.local/share/power/knowledge-venv"
 "${HOME}/.local/share/power/knowledge-venv/bin/pip" install \
-  "${HOME}/.cache/power-release-3.8.2/power_knowledge-3.8.2-py3-none-any.whl"
+  "${HOME}/.cache/power-release-3.8.3/power_knowledge-3.8.3-py3-none-any.whl"
 # Or from a local source checkout:
 # "${HOME}/.local/share/power/knowledge-venv/bin/pip" install ./python/power-knowledge
 ```
@@ -216,8 +216,8 @@ The `core-cli-mcp-v1` release profile does **not** publish a prebuilt `ghcr.io` 
    ```
 2. Stage the release wheel under `release/`, then build and launch `power-web` bound strictly to `127.0.0.1:8080`:
    ```bash
-   cp "${HOME}/.cache/power-release-3.8.2/power_framework-3.8.2-py3-none-any.whl" release/
-   POWER_WHEEL_FILE="power_framework-3.8.2-py3-none-any.whl" \
+   cp "${HOME}/.cache/power-release-3.8.3/power_framework-3.8.3-py3-none-any.whl" release/
+   POWER_WHEEL_FILE="power_framework-3.8.3-py3-none-any.whl" \
    POWERD_API_URL="http://host.docker.internal:7420" \
    POWER_WEB_UID="$(id -u)" POWER_WEB_GID="$(id -g)" \
    docker compose -f deploy/web/compose.yaml up -d --build
@@ -274,7 +274,7 @@ except urllib.error.HTTPError as error:
 else:
     raise SystemExit("workspace_write was not rejected with HTTP 403")
 PY
-echo "POWER v3.8.2 DEPLOYMENT VERIFIED"
+echo "POWER v3.8.3 DEPLOYMENT VERIFIED"
 ```
 
 ---

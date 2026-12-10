@@ -3,7 +3,7 @@
 Install POWER from a published release in a private virtual environment and check a new Markdown vault. No root access or Docker is required for the CLI (the `core-cli-mcp-v1` native profile does not publish a Web container image; Web source remains in [the Web deployment guide](https://github.com/weby-homelab/power-framework/blob/main/deploy/web/README.md)).
 
 Use Bash, `gh`, and Python 3.13 or 3.14 with `venv`. This example targets
-`v3.8.2` and its `power_framework-3.8.2-py3-none-any.whl` wheel **after the
+`v3.8.3` and its `power_framework-3.8.3-py3-none-any.whl` wheel **after the
 release is published**. Until then, use the [published `v3.8.1` assets](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.1)
 and set `POWER_VERSION=3.8.1` below. Always use the wheel, lock and checksums
 from the same release.
@@ -12,7 +12,7 @@ from the same release.
 
 ```bash
 set -euo pipefail
-POWER_VERSION=3.8.2
+POWER_VERSION=3.8.3
 POWER_RELEASE_DIR="$HOME/.cache/power-release-$POWER_VERSION"
 mkdir -p "$POWER_RELEASE_DIR"
 gh release download "v$POWER_VERSION" --repo weby-homelab/power-framework \

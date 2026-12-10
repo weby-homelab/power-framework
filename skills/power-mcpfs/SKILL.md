@@ -1,6 +1,6 @@
 ---
 name: power-mcpfs
-version: 3.8.2
+version: 3.8.3
 description: Safety guidance for the optional POWER MCPFS plugin and the native powerd MCP transport.
 ---
 

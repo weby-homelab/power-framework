@@ -7,18 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.3](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.3) - 2026-12-10
+
 ### Added
 
-- Add a read-only `power doctor PATH --verify-index-freshness` receipt comparing in-scope vault Markdown with both Python and native FTS indexes, with a versioned content-free JSON schema and exit codes `0/1/2`.
+- Add a read-only `power doctor PATH --verify-index-freshness` receipt comparing in-scope vault Markdown with both Python and native FTS indexes, with a versioned content-free JSON schema and exit codes `0/1/2` ([#555](https://github.com/weby-homelab/power-framework/pull/555)).
 
 ### Fixed
 
-- Reject non-boolean `approved` values at the MCP wire boundary, including SDK-coerced numbers and strings, before any state-changing tool executes.
-- Align native sidecar OKF auditing with the transition schema: `tags` is optional, while an explicit value must be a list of strings.
+- Reject non-boolean `approved` values at the MCP wire boundary, including SDK-coerced numbers and strings, before any state-changing tool executes ([#555](https://github.com/weby-homelab/power-framework/pull/555)).
+- Align native sidecar OKF auditing with the transition schema: `tags` is optional, while an explicit value must be a list of strings ([#555](https://github.com/weby-homelab/power-framework/pull/555)).
 
 ### Documentation
 
-- Record the proposed server-enforced read-only native MCP profile and its verification gates for the 3.9 line. No native Rust behavior changed in this entry.
+- Record the proposed server-enforced read-only native MCP profile and its verification gates for the 3.9 line. No native Rust behavior changed in this entry ([#555](https://github.com/weby-homelab/power-framework/pull/555)).
 
 ## [3.8.2](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.2) - 2026-12-08
 
