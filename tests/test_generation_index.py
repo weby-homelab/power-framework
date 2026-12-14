@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import time
 from contextlib import closing
 from typing import TYPE_CHECKING
 
@@ -498,6 +499,33 @@ def test_cached_generation_rechecks_file_identity_before_reuse(
 
     with pytest.raises(ActiveGenerationError, match="identity mismatch"):
         resolve_active_generation(vault)
+
+
+def test_repeated_resolution_verifies_the_generation_only_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reading the state store must not invalidate the generation cache."""
+    monkeypatch.delenv("POWER_SEARCH_DB", raising=False)
+    vault = _vault(tmp_path, "cache-hit", "first-token")
+    sync_vault_atomically(vault, sync_embeddings=False)
+    invalidate_active_generation_cache(vault)
+
+    verify = generation_index._verified_generation_path
+    calls: list[str] = []
+
+    def counting(*args: object, **kwargs: object) -> object:
+        calls.append("verify")
+        return verify(*args, **kwargs)
+
+    monkeypatch.setattr(generation_index, "_verified_generation_path", counting)
+    # A live reader keeps the WAL and SHM files around, as a long-running server does.
+    with closing(sqlite3.connect(_state_db_path(vault), timeout=30)) as conn:
+        conn.execute("SELECT 1 FROM active_generation").fetchall()
+        for _ in range(5):
+            assert resolve_active_generation(vault) is not None
+            time.sleep(0.02)
+
+    assert len(calls) == 1
 
 
 def test_publication_invalidates_generation_identity_cache(
