@@ -1133,7 +1133,11 @@ def _vector_search(
     scored: list[tuple[float, SearchResult]] = []
 
     with timing_span("scoring"):
-        for rel_path, tf_data_str, _title, _description, _note_type, _tags_str, _content in rows:
+        ranked = [(_cosine_similarity(query_vec, json.loads(row[1])), row[0]) for row in rows]
+        for similarity, rel_path in sorted(ranked, key=lambda item: item[0], reverse=True):
+            # Rank before reading: verifying a source costs milliseconds per note.
+            if similarity == 0 or (len(scored) >= max_results > 0 and similarity < scored[-1][0]):
+                break
             try:
                 source = _read_indexed_source(vault_dir, rel_path, resolved_db=resolved_db)
                 content = source.content
@@ -1143,12 +1147,6 @@ def _vector_search(
                 if resolved_scope is not None and not resolved_scope.is_path_in_scope(
                     rel_path, note_type=str(metadata.type)
                 ):
-                    continue
-
-                doc_vec = json.loads(tf_data_str)
-                similarity = _cosine_similarity(query_vec, doc_vec)
-
-                if similarity == 0:
                     continue
 
                 snippet = _matched_text(content, query_tokens, prefer_last=True)

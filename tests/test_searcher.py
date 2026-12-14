@@ -1744,3 +1744,42 @@ class TestRRFMerge:
         merged = _rrf_merge_many(lists)
 
         assert {result.rel_path for result in merged} == {"fts.md", "vector.md", "dense.md"}
+
+
+def test_vector_search_reads_only_the_sources_it_can_return(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Notes are ranked from stored vectors before any source is re-read."""
+    monkeypatch.delenv("POWER_SEARCH_DB", raising=False)
+    vault = tmp_path / "topk"
+    notes = vault / "01_Projects"
+    notes.mkdir(parents=True)
+    for index in range(6):
+        (notes / f"note-{index}.md").write_text(
+            "---\ntype: Project\n"
+            f"title: Note {index}\n"
+            "description: ranking test note\n"
+            "timestamp: 2026-07-27T00:00:00+00:00\n---\n\n"
+            + "needle "
+            + "filler " * (index * 5)
+            + "\n",
+            encoding="utf-8",
+        )
+    sync_vault_atomically(vault, sync_embeddings=False)
+
+    read = searcher._read_indexed_source
+    paths: list[str] = []
+
+    def counting(*args: object, **kwargs: object) -> object:
+        paths.append(str(args[1]))
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(searcher, "_read_indexed_source", counting)
+
+    results = searcher._vector_search(vault, "needle", max_results=2)
+
+    assert [result.rel_path for result in results] == [
+        "01_Projects/note-0.md",
+        "01_Projects/note-1.md",
+    ]
+    assert len(paths) == 2
