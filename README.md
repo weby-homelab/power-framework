@@ -6,7 +6,7 @@
 
 **Search a local Markdown vault, open the source behind a result, govern autonomous tool execution via a single-writer Rust daemon (`powerd`), and share one canonical state between humans and AI agents.**
 
-In `v3.8.3` (hybrid architecture introduced in `v3.8.0` / `ADR-0009`), P.O.W.E.R. combines the native Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) with the optional Python knowledge sidecar (`power-knowledge` over OpenAI-compatible SPI) and the transition Python runtime (`power-framework` CLI/MCP). Agents connect via synchronous stdio (`power mcp-proxy` / legacy `power-mcp`) or Streamable HTTP MCP `2026-07-28`; humans use CLI or the thin static Web SPA container (`deploy/web/`, zero host SQLite/vault bind-mounts).
+In `v3.8.4` (hybrid architecture introduced in `v3.8.0` / `ADR-0009`), P.O.W.E.R. combines the native Rust control plane (`powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power`) with the optional Python knowledge sidecar (`power-knowledge` over OpenAI-compatible SPI) and the transition Python runtime (`power-framework` CLI/MCP). Agents connect via synchronous stdio (`power mcp-proxy` / legacy `power-mcp`) or Streamable HTTP MCP `2026-07-28`; humans use CLI or the thin static Web SPA container (`deploy/web/`, zero host SQLite/vault bind-mounts).
 
 The Obsidian Second Brain is a first-class supported data substrate and memory tier within the control plane, providing structured knowledge retention, OKF frontmatter validation, and hybrid Graph RAG retrieval without usurping canonical authority.
 
@@ -22,7 +22,7 @@ The Obsidian Second Brain is a first-class supported data substrate and memory t
 
 ---
 
-**Start here:** [User Manual](docs/guides/user-manual.md) ([UA](docs/guides/user-manual.ua.md)) · [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) ([UA](docs/guides/agent-deployment.ua.md)) · [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles) · [POWER 3.8.3 Release Notes](docs/release-3.8.3.md) ([3.8.2](docs/release-3.8.2.md) · [3.8.1](docs/release-3.8.1.md) · [3.8.0](docs/release-3.8.0.md)) · [Hybrid Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
+**Start here:** [User Manual](docs/guides/user-manual.md) ([UA](docs/guides/user-manual.ua.md)) · [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) ([UA](docs/guides/agent-deployment.ua.md)) · [Install on Linux](docs/quick-start-linux.md) · [Connect an MCP client](#mcp-server-setup) · [Run the Web UI with Docker](#supported-deployment-profiles) · [POWER 3.8.4 Release Notes](docs/release-3.8.4.md) ([3.8.3](docs/release-3.8.3.md) · [3.8.2](docs/release-3.8.2.md) · [3.8.1](docs/release-3.8.1.md) · [3.8.0](docs/release-3.8.0.md)) · [Hybrid Rust `powerd` Control Plane (ADR-0009)](docs/adr/0009-hybrid-rust-powerd-control-plane.md).
 
 For downloads, use the [latest published release](https://github.com/weby-homelab/power-framework/releases/latest). For what changed between versions, read the [changelog](CHANGELOG.md).
 
@@ -77,7 +77,7 @@ Unlike generic knowledge management tools or naive agent wrappers, P.O.W.E.R. pr
 - **Windows-safe rename** — `power rename` uses `os.replace()` for the physical move, so renaming onto an existing destination works on Windows instead of raising `FileExistsError`.
 - **Bounded concurrency & 50% CPU throttling** — hard worker bounds (`max_workers <= max(1, os.cpu_count() // 2)`) and native-library thread settings (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) ensure P.O.W.E.R. never starves host resources. These are not a system-wide CPU or memory quota.
 - **Detached POWER MCPFS Bridge (optional UDS plugin)** — extracted from core in `v3.8.0` into `plugins/power-plugin-mcpfs/`, providing a minimal `PowerdUdsBridgeClient` (`powerd.sock`, `SO_PEERCRED`) and `powerd` diagnostics (without shipping a FUSE3 mount adapter).
-- **Current `v3.8.3` release** — published under the `core-cli-mcp-v1` Linux release profile (`power-framework` wheel/sdist, `power-knowledge` sidecar wheel/sdist, `powerd` + `power` `linux-x86_64` archive + `powerd.service` unit, hash-pinned native lock, SPDX SBOM, Linux upgrade matrix, and GitHub provenance attestations; no prebuilt Web container image is published in `v3.8.3`, while thin static SPA Web source remains in `web/` and `deploy/web/`). Platform support remains bounded by the [support matrix](docs/support-matrix.md).
+- **Current `v3.8.4` release** — published under the `core-cli-mcp-v1` Linux release profile (`power-framework` wheel/sdist, `power-knowledge` sidecar wheel/sdist, `powerd` + `power` `linux-x86_64` archive + `powerd.service` unit, hash-pinned native lock, SPDX SBOM, Linux upgrade matrix, and GitHub provenance attestations; no prebuilt Web container image is published in `v3.8.4`, while thin static SPA Web source remains in `web/` and `deploy/web/`). Platform support remains bounded by the [support matrix](docs/support-matrix.md).
 
 ## For AI Agents
 
@@ -102,14 +102,14 @@ the universal deployment guide and role-specific docs before touching a vault:
   [`MCPFS Security`](docs/mcpfs/POWER-MCPFS-SECURITY.md)
 - **[Migration guide](docs/migration-guide.md)** — 6-phase, manifest/hash-driven
   migration from any Markdown source methodology into a canonical POWER vault
-- **[POWER 3.8.3 release notes](docs/release-3.8.3.md)** ([3.8.2](docs/release-3.8.2.md) · [3.8.1](docs/release-3.8.1.md) · [3.8.0 EN](docs/release-3.8.0.md) · [3.8.0 UA](docs/release-3.8.0.ua.md)) — MCP wire approval hardening, dual-index freshness receipt, OKF parity, and the proposed 3.9 native read-only profile
+- **[POWER 3.8.4 release notes](docs/release-3.8.4.md)** ([3.8.3](docs/release-3.8.3.md) · [3.8.2](docs/release-3.8.2.md) · [3.8.1](docs/release-3.8.1.md) · [3.8.0 EN](docs/release-3.8.0.md) · [3.8.0 UA](docs/release-3.8.0.ua.md)) — active-generation cache fingerprint fix, pre-ranked top-K vector search speedup, and malformed `tf_data` resilience
 - **[Documentation inventory](docs/documentation-inventory.ua.md)** — audited
   entry points, linked documents, corrected drift, and evidence boundaries
 - **[Platform support matrix](docs/support-matrix.md)** — Linux profiles (verified on Ubuntu CI; matrix tagged for `v3.8.0`) and conditional model support. For an installed release, use its tagged matrix and evidence, not test results from a different version.
 
 ## Quick Start (Linux)
 
-[Follow the Linux quick start](docs/quick-start-linux.md) to install POWER (`v3.8.3` release artifacts) and check a new vault, or use the [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) for full `powerd` + `power-knowledge` service provisioning.
+[Follow the Linux quick start](docs/quick-start-linux.md) to install POWER (`v3.8.4` release artifacts) and check a new vault, or use the [Universal AI Agent Deployment Guide](docs/guides/agent-deployment.md) for full `powerd` + `power-knowledge` service provisioning.
 
 ## Supported deployment profiles
 
@@ -121,7 +121,7 @@ POWER Skill and one canonical vault. Docker and Web UI are not required.
 
 **Profile B — full human + agent server** starts from Profile A and adds
 one separately built matching `power-web` container from `deploy/web/`
-(`v3.7.15`–`v3.8.3` releases under `core-cli-mcp-v1` do not publish a prebuilt
+(`v3.7.15`–`v3.8.4` releases under `core-cli-mcp-v1` do not publish a prebuilt
 Web container image, while the thin static SPA source in `web/` and `deploy/web/`
 remains in the repository). The container serves static assets + `/healthz` and
 same-origin proxies `/api/*` and `/mcp` to host `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`),
@@ -149,13 +149,13 @@ power --version
 
 ## Windows 11 25H2 installation (deferred)
 
-Windows 11 25H2 remains outside the `v3.8.3` supported-platform boundary. The
+Windows 11 25H2 remains outside the `v3.8.4` supported-platform boundary. The
 dedicated [Windows 11 25H2 guide](docs/windows-11-installation.md) describes a
 separate installation and host-validation path; it is not a Stable release
 platform certification.
 
 No Windows CI, upgrade-matrix, compatibility, performance, or GPU claim is
-made for `v3.8.3`. Windows and macOS have no scheduled release target.
+made for `v3.8.4`. Windows and macOS have no scheduled release target.
 
 ## What's inside this development checkout
 
@@ -404,7 +404,7 @@ related:
 The framework combines four complementary methodologies:
 
 - **P** — **P.A.R.A.** (Projects, Areas, Resources, Archive) — Organizes files based on actionability into Projects, Areas, Resources, and Archives. P.O.W.E.R. adopts this directory structure to dictate the lifecycle of notes. Information moves organically from raw inbox captures to active project execution, long-term reference areas, and eventual archives.
-- **O** — **OKF** (Open Knowledge Format) — Standardized, Pydantic-validated YAML frontmatter: required `type`, `title`, `description`, `timestamp`; optional `tags` (`list[str]` when present), governance fields `owner`, `status`, `expiry`, and typed `related` graph links. The native and Python OKF auditors share this contract in `v3.8.3`.
+- **O** — **OKF** (Open Knowledge Format) — Standardized, Pydantic-validated YAML frontmatter: required `type`, `title`, `description`, `timestamp`; optional `tags` (`list[str]` when present), governance fields `owner`, `status`, `expiry`, and typed `related` graph links. The native and Python OKF auditors share this contract in `v3.8.4`.
 - **W** — **LLM-Wiki** — The top-level `index.md` and per-folder `_index.md` files let an agent find a note without loading the entire vault.
 - **E.R.** — **Execution Rules** — Integrates operational rules and guidelines specifically formatted for AI agents (like `RULES.md`, `PROMPTS.md`, and system-level guidelines), enforcing safe, non-destructive editing boundaries and dictating how human and AI actors interact with the system. GPG-signed commits, PR-only workflow, cron-based sync, branch cleanup.
 
@@ -522,7 +522,7 @@ flowchart TD
     GPG -->|"Enforces"| PR
 ```
 
-### Hybrid Control Plane Components (`v3.8.3`)
+### Hybrid Control Plane Components (`v3.8.4`)
 
 | Layer / Path | Purpose |
 | --- | --- |
@@ -576,6 +576,7 @@ tach check --exact
 
 For current, reproducible release information and evidence:
 
+- [P.O.W.E.R. 3.8.4 release notes](docs/release-3.8.4.md) — active-generation cache fix (`#561`/`#562`/`#564`) and pre-ranked top-K vector search speedup (`#563`/`#565`).
 - [P.O.W.E.R. 3.8.3 release notes](docs/release-3.8.3.md) — MCP wire approval hardening, native/Python OKF parity, and the read-only dual-index freshness receipt.
 - [P.O.W.E.R. 3.8.2 release notes](docs/release-3.8.2.md) — MCP stdio/HTTP handshake fixes, bilingual EN/UA user manuals, and `README` contract alignment.
 - [P.O.W.E.R. 3.8.1 release notes](docs/release-3.8.1.md) — skill/CLI alignment, security & human-approval boundary clarification, and `core-cli-mcp-v1` artifact compatibility.
@@ -624,10 +625,10 @@ MACHINE-READABLE-METADATA: JSON-LD BELOW
   "url": "https://github.com/weby-homelab/power-framework",
   "downloadUrl": "https://github.com/weby-homelab/power-framework/releases",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux (v3.8.3 release boundary)",
+  "operatingSystem": "Linux (v3.8.4 release boundary)",
   "programmingLanguage": "Python, Rust",
   "runtimePlatform": "Python 3.13–3.14 / Rust 1.90+",
-  "softwareVersion": "3.8.3",
+  "softwareVersion": "3.8.4",
   "license": "https://www.gnu.org/licenses/gpl-3.0",
   "keywords": ["ai-agents", "control-plane", "governance", "mcp", "developer-tools", "linux-operations", "knowledge-management", "second-brain"],
   "author": {
