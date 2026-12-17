@@ -1744,3 +1744,136 @@ class TestRRFMerge:
         merged = _rrf_merge_many(lists)
 
         assert {result.rel_path for result in merged} == {"fts.md", "vector.md", "dense.md"}
+
+
+def _write_ranking_note(path: Path, title: str, body: str) -> None:
+    path.write_text(
+        "---\n"
+        "type: Project\n"
+        f"title: {title}\n"
+        "description: ranking test note\n"
+        "timestamp: 2026-07-27T00:00:00+00:00\n"
+        "---\n\n"
+        f"{body}\n",
+        encoding="utf-8",
+    )
+
+
+def test_vector_search_reads_only_the_sources_it_can_return(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Notes are ranked from stored vectors before any source is re-read."""
+    monkeypatch.delenv("POWER_SEARCH_DB", raising=False)
+    vault = tmp_path / "topk"
+    notes = vault / "01_Projects"
+    notes.mkdir(parents=True)
+    for index in range(6):
+        _write_ranking_note(
+            notes / f"note-{index}.md",
+            f"Note {index}",
+            "needle " + "filler " * (index * 5),
+        )
+    sync_vault_atomically(vault, sync_embeddings=False)
+
+    read = searcher._read_indexed_source
+    paths: list[str] = []
+
+    def counting(*args: object, **kwargs: object) -> object:
+        paths.append(str(args[1]))
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(searcher, "_read_indexed_source", counting)
+
+    results = searcher._vector_search(vault, "needle", max_results=2)
+
+    assert [result.rel_path for result in results] == [
+        "01_Projects/note-0.md",
+        "01_Projects/note-1.md",
+    ]
+    assert len(paths) == 2
+
+
+def test_vector_search_preserves_tie_breaking_at_cutoff(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ties at the max_results cutoff must still be read and sorted by title."""
+    monkeypatch.delenv("POWER_SEARCH_DB", raising=False)
+    vault = tmp_path / "ties"
+    notes = vault / "01_Projects"
+    notes.mkdir(parents=True)
+    for index, title in enumerate(["Delta", "Charlie", "Bravo", "Alpha"]):
+        _write_ranking_note(notes / f"note-{index}.md", title, "needle filler")
+    sync_vault_atomically(vault, sync_embeddings=False)
+
+    results = _vector_search(vault, "needle", max_results=2)
+
+    assert [result.title for result in results] == ["Alpha", "Bravo"]
+
+
+def test_vector_search_skips_corrupt_tf_data_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A malformed tf_vectors payload must be skipped without aborting the search."""
+    vault = tmp_path / "corrupt-tf"
+    notes = vault / "01_Projects"
+    notes.mkdir(parents=True)
+    _write_ranking_note(notes / "valid.md", "Valid", "needle")
+    _write_ranking_note(notes / "broken-json.md", "Broken JSON", "needle")
+    _write_ranking_note(notes / "wrong-type.md", "Wrong Type", "needle")
+
+    db_path = tmp_path / "test_search.db"
+    monkeypatch.setenv("POWER_SEARCH_DB", str(db_path))
+    with closing(sqlite3.connect(db_path)) as conn:
+        _init_db(conn)
+        _sync_vault_to_db(vault, conn, sync_embeddings=False)
+        conn.execute(
+            "UPDATE tf_vectors SET tf_data = ? WHERE rel_path = ?",
+            ("{not-json", "01_Projects/broken-json.md"),
+        )
+        conn.execute(
+            "UPDATE tf_vectors SET tf_data = ? WHERE rel_path = ?",
+            ("[1, 2]", "01_Projects/wrong-type.md"),
+        )
+        conn.commit()
+
+    results = _vector_search(vault, "needle", max_results=5)
+
+    assert [result.rel_path for result in results] == ["01_Projects/valid.md"]
+
+
+def test_vector_search_fills_results_past_unreadable_top_candidate_and_guards_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Failed reads do not block lower-ranked notes, and max_results<=0 returns empty."""
+    monkeypatch.delenv("POWER_SEARCH_DB", raising=False)
+    vault = tmp_path / "unreadable-top"
+    notes = vault / "01_Projects"
+    notes.mkdir(parents=True)
+    for index in range(4):
+        _write_ranking_note(
+            notes / f"note-{index}.md",
+            f"Note {index}",
+            "needle " + "filler " * (index * 5),
+        )
+    sync_vault_atomically(vault, sync_embeddings=False)
+
+    original_read = searcher._read_indexed_source
+    reads: list[str] = []
+
+    def failing_first(*args: object, **kwargs: object) -> object:
+        rel_path = str(args[1])
+        reads.append(rel_path)
+        if rel_path == "01_Projects/note-0.md":
+            raise ValueError("corrupt source")
+        return original_read(*args, **kwargs)
+
+    monkeypatch.setattr(searcher, "_read_indexed_source", failing_first)
+
+    assert _vector_search(vault, "needle", max_results=0) == []
+    assert reads == []
+
+    results = _vector_search(vault, "needle", max_results=2)
+    assert [result.rel_path for result in results] == [
+        "01_Projects/note-1.md",
+        "01_Projects/note-2.md",
+    ]
