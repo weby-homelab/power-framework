@@ -117,15 +117,12 @@ def _file_fingerprint(path: Path) -> _FileFingerprint | None:
 
 
 def _state_fingerprint(path: Path) -> _StateFingerprint | None:
-    """Fingerprint the SQLite state database and its optional WAL/SHM files."""
+    """Key on the database and committed WAL content; reads alter -shm and ctime."""
     database = _file_fingerprint(path)
     if database is None:
         return None
-    return (
-        database,
-        _file_fingerprint(path.with_name(path.name + "-wal")),
-        _file_fingerprint(path.with_name(path.name + "-shm")),
-    )
+    wal = _file_fingerprint(path.with_name(path.name + "-wal"))
+    return (database, (*wal[:4], 0) if wal and wal[2] else None, None)
 
 
 def invalidate_active_generation_cache(vault_dir: Path | None = None) -> None:
