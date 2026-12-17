@@ -1057,7 +1057,7 @@ def _vector_search(
     Loads pre-computed term-frequency vectors from SQLite,
     then ranks by cosine similarity.
     """
-    if not vault_dir.is_dir():
+    if not vault_dir.is_dir() or max_results <= 0:
         return []
     query_tokens = _tokenize(query)
     if not query_tokens:
@@ -1105,22 +1105,13 @@ def _vector_search(
                 if resolved_scope is not None
                 else ("", [])
             )
+            query_sql = (
+                "SELECT t.rel_path, t.tf_data "
+                "FROM tf_vectors t JOIN fts_notes f ON t.rel_path = f.rel_path"
+            )
             if scope_sql:
-                cursor.execute(
-                    f"""
-                    SELECT t.rel_path, t.tf_data, f.title, f.description, f.note_type, f.tags, f.content
-                    FROM tf_vectors t
-                    JOIN fts_notes f ON t.rel_path = f.rel_path
-                    WHERE {scope_sql}
-                    """,  # noqa: S608
-                    scope_params,
-                )
-            else:
-                cursor.execute("""
-                    SELECT t.rel_path, t.tf_data, f.title, f.description, f.note_type, f.tags, f.content
-                    FROM tf_vectors t
-                    JOIN fts_notes f ON t.rel_path = f.rel_path
-                """)
+                query_sql = f"{query_sql} WHERE {scope_sql}"
+            cursor.execute(query_sql, scope_params)
             rows = cursor.fetchall()
     except ActiveGenerationError:
         raise
@@ -1133,7 +1124,19 @@ def _vector_search(
     scored: list[tuple[float, SearchResult]] = []
 
     with timing_span("scoring"):
-        for rel_path, tf_data_str, _title, _description, _note_type, _tags_str, _content in rows:
+        ranked: list[tuple[float, str]] = []
+        for rel_path, tf_data_str in rows:
+            try:
+                similarity = _cosine_similarity(query_vec, json.loads(tf_data_str))
+            except (ValueError, TypeError, AttributeError):
+                continue
+            if similarity > 0:
+                ranked.append((similarity, rel_path))
+        ranked.sort(key=lambda item: item[0], reverse=True)
+        for similarity, rel_path in ranked:
+            # Rank before reading: verifying a source costs milliseconds per note.
+            if len(scored) >= max_results and similarity < scored[-1][0]:
+                break
             try:
                 source = _read_indexed_source(vault_dir, rel_path, resolved_db=resolved_db)
                 content = source.content
@@ -1143,12 +1146,6 @@ def _vector_search(
                 if resolved_scope is not None and not resolved_scope.is_path_in_scope(
                     rel_path, note_type=str(metadata.type)
                 ):
-                    continue
-
-                doc_vec = json.loads(tf_data_str)
-                similarity = _cosine_similarity(query_vec, doc_vec)
-
-                if similarity == 0:
                     continue
 
                 snippet = _matched_text(content, query_tokens, prefer_last=True)
