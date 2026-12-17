@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.4](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.4) - 2026-12-17
+
+### Fixed
+
+- Stop re-verifying the active SQLite generation on every read by excluding `-shm`, `-wal` `ctime`, and empty `-wal` files from `_state_fingerprint` in `power_framework.core.generation_index` ([#561](https://github.com/weby-homelab/power-framework/issues/561), [#562](https://github.com/weby-homelab/power-framework/pull/562), [#564](https://github.com/weby-homelab/power-framework/pull/564), thanks to [@Turdus-M](https://github.com/Turdus-M)).
+- Skip corrupt `tf_vectors.tf_data` payloads safely in `_vector_search` and return `[]` immediately when `max_results <= 0` ([#565](https://github.com/weby-homelab/power-framework/pull/565)).
+
+### Performance
+
+- Rank stored TF vectors in `_vector_search` before calling `_read_indexed_source` and `validate_metadata`, keeping cutoff ties for identical `(-score, title)` ordering and trimming unused `fts_notes` columns from the SQL `SELECT` ([#563](https://github.com/weby-homelab/power-framework/pull/563), [#565](https://github.com/weby-homelab/power-framework/pull/565), thanks to [@Turdus-M](https://github.com/Turdus-M)).
+
 ## [3.8.3](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.3) - 2026-12-10
 
 ### Added
