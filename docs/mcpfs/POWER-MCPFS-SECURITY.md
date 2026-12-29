@@ -1,12 +1,17 @@
 # POWER MCPFS Bridge — Security Architecture & Threat Model
 
+> **Archived `v3.7` FUSE3 documentation (retired from core in `v3.8.0` / `ADR-0009`):**
+> `src/power_framework/mcpfs/` and the FUSE3 subcommands (`power integrations mcpfs {install|mount|status|list|refresh|unmount|uninstall}`) were removed from core in `v3.8.0`.
+> The detached optional plugin `plugins/power-plugin-mcpfs/` currently ships only UDS diagnostics (`power integrations mcpfs doctor`) with no FUSE3 mount adapter.
+> For active `v3.8.x` agent guidance, see [`skills/power-mcpfs/SKILL.md`](https://github.com/weby-homelab/power-framework/blob/main/skills/power-mcpfs/SKILL.md) and the [Universal AI Agent Deployment Guide](../guides/agent-deployment.md).
+
 ## Security Boundary Principles
 
 Mounting an MCP server via Linux FUSE exposes executable shell wrappers (`tools/*`) backed by `ioctl` calls to the `mcpfs-fusefs` daemon, which holds a live `stdio` session to the POWER backend. File permissions alone (`chmod 0700`) are insufficient as an authorization boundary.
 
-Therefore, POWER enforces **MCPFSPolicyContext** (`src/power_framework/mcp/policy.py`, re-exported via `src/power_framework/mcpfs/policy.py` for compatibility) identically across:
-1. `power_framework.mcpfs.server` (the MCPFS stdio backend)
-2. `PowerMCPServer` (`src/power_framework/mcp/power_server.py`) whenever `POWER_MCP_POLICY_PROFILE` or `POWER_MCPFS_PROFILE` is set
+Therefore, the archived `v3.7` FUSE3 bridge enforced **MCPFSPolicyContext** (`src/power_framework/mcp/policy.py`, historically re-exported via the now-removed `src/power_framework/mcpfs/policy.py`) identically across:
+1. `power_framework.mcpfs.server` (historical `v3.7` MCPFS stdio backend, removed in `v3.8.0`)
+2. `PowerMCPServer` (`src/power_framework/mcp/power_server.py`, still active in the transition Python runtime) whenever `POWER_MCP_POLICY_PROFILE` or `POWER_MCPFS_PROFILE` is set
 
 ## Capability Profiles
 

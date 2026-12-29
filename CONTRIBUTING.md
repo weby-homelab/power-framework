@@ -28,6 +28,7 @@ Thank you for your interest in contributing to the P.O.W.E.R. Framework!
 P.O.W.E.R. is an authoritative local-first control plane for verifiable AI-assisted software
 engineering and Linux infrastructure operations. All design decisions and PRs must align with
 [ADR-0007: North-Star Control Plane Architecture](docs/adr/0007-power-3.8-north-star-control-plane-architecture.md)
+and [ADR-0009: Hybrid Rust `powerd` Control Plane](docs/adr/0009-hybrid-rust-powerd-control-plane.md)
 and preserve the two core invariants:
 1. `LLM OUTPUT NEVER GRANTS AUTHORITY`
 2. `DERIVED STATE MUST NEVER SILENTLY BECOME CANONICAL AUTHORITY`
@@ -35,8 +36,9 @@ and preserve the two core invariants:
 ## Code Standards
 
 - **Python**: 3.13 or 3.14 with explicit type hints
-- **Formatting**: Ruff (line-length 100)
-- **Types**: MyPy strict mode
+- **Rust**: 1.90+ workspace (`crates/powerd`, `power-ledger`, `power-broker`, `power-mcp`, `power-cli`; `#![forbid(unsafe_code)]`)
+- **Formatting**: Ruff (line-length 100) and `cargo fmt`
+- **Types**: MyPy strict mode and `cargo clippy --workspace --all-targets -- -D warnings`
 - **Style**: Follow PEP 8, preserve contracts, avoid symptom masking
 - **Concurrency**: Hard 50% CPU throttling (`os.cpu_count() // 2`) on all indexing/retrieval paths
 
@@ -46,9 +48,14 @@ and preserve the two core invariants:
 2. Implement one bounded concern per PR. Never mix architectural gates or refactoring with feature code.
 3. Run quality checks locally:
    ```bash
-   ruff check src tests scripts
-   ruff format --check src tests scripts
-   mypy src/power_framework
+   cargo fmt --all -- --check
+   cargo clippy --workspace --all-targets -- -D warnings
+   cargo test --workspace
+   ruff check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+   ruff format --check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+   mypy src/power_framework/
+   tach check --exact
+   python scripts/check_doc_drift.py
    pytest tests/ -v
    ```
 4. Commit with descriptive messages and mandatory GPG signing (`git commit -S`).
@@ -58,7 +65,9 @@ and preserve the two core invariants:
 
 - All changes land through PRs (no direct pushes to `main`).
 - All CI checks must pass (tests, lint, types, doc-drift, packaging, strict docs build).
-- Review policy is mode-aware and defined by `docs/plans/POWER_3.8_DEVELOPMENT_PROTOCOL.md`.
+- Review policy is mode-aware and enforced by the live repository checks in
+  [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and status tracked in
+  [`docs/plans/STATUS.md`](docs/plans/STATUS.md).
   In `SOLO_MAINTAINER` mode, a maintainer-authored PR does not require a human GitHub
   `APPROVED` review and must never self-approve; it must pass the solo-maintainer technical
   gates, record the maintainer attestation, use an exact-head merge, and pass post-merge
@@ -74,7 +83,7 @@ and preserve the two core invariants:
 
 - **Main-First Development**: Active development, releases, and architectural gates land sequentially on `main` through standard PR and CI validation.
 - **Retired Maintenance Lines**: Historical `release/*` maintenance lines are closed after unification into `main`.
-- **Architectural Gate Policy**: Detailed gate contracts and governance specifications reside in `docs/plans/POWER_3.8_DEVELOPMENT_PROTOCOL.md`.
+- **Architectural Gate Policy**: Executable gate contracts and status reside in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`docs/plans/STATUS.md`](docs/plans/STATUS.md).
 
 
 ## Reporting Issues

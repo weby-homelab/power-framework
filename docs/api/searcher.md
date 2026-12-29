@@ -37,6 +37,12 @@ the generated reference table is in [Architecture](../architecture.md). The
 deprecated `hybrid_reranked` input alias normalizes to `reranked`; it is not a
 canonical mode. The current default is `auto`, not `reranked`.
 
+Since `v3.8.4` (`#565`), `_vector_search` (used by `vector`, `hybrid`,
+`reranked`, and `graph_assisted`) ranks stored TF vectors before reading and
+validating source notes, preserves cutoff ties for deterministic `(-score, title)`
+ordering, safely skips malformed `tf_data` payloads, and returns `[]` immediately
+when `max_results <= 0`.
+
 ## Index freshness
 
 The retrieval envelope and server discovery report the age of the selected
@@ -61,11 +67,14 @@ does not override the index integrity checks.
 ## Active-generation resolution
 
 When a vault has an immutable generation, POWER verifies the active state and
-database identity before serving retrieval. The verified identity may be
-reused by later requests only while the generation-state database (including
-its SQLite WAL/SHM files) and the immutable database fingerprint are unchanged.
-Publication explicitly invalidates this cache, and an identity or integrity
-mismatch fails closed instead of falling back to a stale generation.
+database identity before serving retrieval. Since `v3.8.4` (`#564`), the
+verified identity may be reused by later requests while the state database file
+and any committed non-empty `-wal` file (`dev`, `ino`, `size`, `mtime_ns`) and
+the immutable database fingerprint are unchanged — ignoring `-shm`, WAL `ctime`,
+and empty WAL files so read-only SQLite opens do not invalidate the cache or
+re-run `PRAGMA integrity_check` on every query. Publication explicitly
+invalidates this cache, and an identity or integrity mismatch fails closed
+instead of falling back to a stale generation.
 
 For dense retrieval, the exact vector matrix is also cached in process memory
 after that identity verification. The cache key is the vault plus the verified

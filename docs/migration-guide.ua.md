@@ -1,12 +1,12 @@
 ---
 type: Resource
-title: "Міграція для AI-агента: будь-яка Markdown-база знань у P.O.W.E.R. v3.8.0"
+title: "Міграція для AI-агента: будь-яка Markdown-база знань у P.O.W.E.R. v3.8.4"
 description: "Fail-closed manifest-driven протокол міграції наявної Markdown-бази знань у перевірений P.O.W.E.R. vault без зміни джерела."
 tags: [power, migration, guide, ai-agents, safety, verification]
 timestamp: 2026-08-17T12:00:00+03:00
 ---
 
-# Міграція для AI-агента: будь-яка Markdown-база знань у P.O.W.E.R. v3.8.0
+# Міграція для AI-агента: будь-яка Markdown-база знань у P.O.W.E.R. v3.8.4
 
 Цей гід є execution contract для будь-якого AI-агента з доступом до файлової
 системи. Він переносить Markdown або Obsidian knowledge base у канонічну
@@ -274,7 +274,7 @@ manifest checksum і нуль unaccounted authorized files.
 
 ### 3.1 Встановіть і перевірте P.O.W.E.R.
 
-Використовуйте `v3.8.0` environment із clean-install гіда:
+Використовуйте `v3.8.4` environment із clean-install гіда:
 
 ```bash
 POWER_PYTHON=/absolute/path/to/venv/bin/python

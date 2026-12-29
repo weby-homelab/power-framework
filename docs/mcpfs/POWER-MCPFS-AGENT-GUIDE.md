@@ -1,5 +1,10 @@
 # POWER MCPFS Bridge — Universal Agent Guide
 
+> **Archived `v3.7` FUSE3 documentation (retired from core in `v3.8.0` / `ADR-0009`):**
+> `src/power_framework/mcpfs/` and the FUSE3 subcommands (`power integrations mcpfs {install|mount|status|list|refresh|unmount|uninstall}`) were removed from core in `v3.8.0`.
+> The detached optional plugin `plugins/power-plugin-mcpfs/` currently ships only UDS diagnostics (`power integrations mcpfs doctor`) with no FUSE3 mount adapter.
+> For active `v3.8.x` agent guidance, see [`skills/power-mcpfs/SKILL.md`](https://github.com/weby-homelab/power-framework/blob/main/skills/power-mcpfs/SKILL.md) and the [Universal AI Agent Deployment Guide](../guides/agent-deployment.md).
+
 This guide describes how AI coding agents (**Google Antigravity**, **Claude Code**, **OpenAI Codex**, **OpenCode**, **Gemini CLI**, and local terminal LLM agents) use the mounted POWER MCPFS Bridge safely via progressive disclosure.
 
 Canonical Agent Skill: `skills/power-mcpfs/SKILL.md`.

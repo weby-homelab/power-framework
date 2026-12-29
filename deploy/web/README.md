@@ -10,9 +10,11 @@ the host `powerd` daemon using a capability bearer token and strict loopback
 `Origin` validation.
 
 ```bash
+cp "${HOME}/.cache/power-release-3.8.4/power_framework-3.8.4-py3-none-any.whl" release/
+POWER_WHEEL_FILE="power_framework-3.8.4-py3-none-any.whl" \
 POWERD_API_URL=http://host.docker.internal:7420 \
 POWER_WEB_UID="$(id -u)" POWER_WEB_GID="$(id -g)" \
-docker compose -f deploy/web/compose.yaml up -d
+docker compose -f deploy/web/compose.yaml up -d --build
 ```
 
 When using default bridge networking, `host.docker.internal` resolves via

@@ -1,5 +1,10 @@
 # POWER MCPFS Bridge — Implementation Report
 
+> **Archived `v3.7` FUSE3 implementation report (retired from core in `v3.8.0` / `ADR-0009`):**
+> `src/power_framework/mcpfs/`, `tests/mcpfs/`, and the FUSE3 subcommands were removed from core in `v3.8.0`.
+> The detached optional plugin `plugins/power-plugin-mcpfs/` currently ships only UDS diagnostics (`power integrations mcpfs doctor`) with no FUSE3 mount adapter.
+> For active `v3.8.x` agent guidance, see [`skills/power-mcpfs/SKILL.md`](https://github.com/weby-homelab/power-framework/blob/main/skills/power-mcpfs/SKILL.md) and the [Universal AI Agent Deployment Guide](../guides/agent-deployment.md).
+
 - **Target Release:** POWER Framework `v3.7.16` (branched from `v3.7.15` commit `9798f151aafc89ddd3f4115304a0c986391b1f11`)
 - **Feature Branch:** `feature/3.7.16-mcpfs-bridge`
 - **Pinned Upstream `openai/mcpfs`:** `48b359f59fb58b7d679594d42dadaa205fd2e62c` (Apache-2.0)
