@@ -1,16 +1,16 @@
-# Інформаційний гід: встановлення P.O.W.E.R. 3.8.0 на Windows 11 25H2
+# Інформаційний гід: встановлення P.O.W.E.R. 3.8.4 на Windows 11 25H2
 
-> **Не є підтримуваною платформою для `v3.8.0`.** Підтримку Windows відкладено
+> **Не є підтримуваною платформою для `v3.8.4`.** Підтримку Windows відкладено
 > на невизначений строк без запланованого release target. Команди нижче мають
 > інформаційний характер і не є доказом сумісності Windows чи release
-> certification для Linux-релізу 3.8.0.
+> certification для Linux-релізу 3.8.4.
 
-Цей гід встановлює P.O.W.E.R. `v3.8.0` в ізольоване віртуальне середовище,
+Цей гід встановлює P.O.W.E.R. `v3.8.4` в ізольоване віртуальне середовище,
 створює чистий vault, перевіряє CLI та налаштовує MCP-клієнт. Усі команди
 наведено для PowerShell.
 
 > **Release artifact:** після публікації використовуйте лише підписаний tag
-> `v3.8.0` та immutable wheel зі [сторінки релізу GitHub](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.0).
+> `v3.8.4` та immutable wheel зі [сторінки релізу GitHub](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.4).
 > Фізичні Windows-докази залишаються окремим target-host gate; дивіться
 > [матрицю підтримки платформ](support-matrix.ua.md).
 
@@ -20,7 +20,7 @@
 - Windows 11 25H2 є офіційним релізом Windows 11 (сімейство OS build `26200`).
 - ONNX Runtime підтримує Windows 11, а його Windows-збірки потребують
   актуального Microsoft Visual C++ Runtime.
-- P.O.W.E.R. `v3.8.0` має автоматизований кросплатформний regression-тест
+- P.O.W.E.R. `v3.8.4` має автоматизований кросплатформний regression-тест
   поведінки rename-overwrite у Windows.
 - Історичні нотатки фізичної перевірки Windows 11 25H2 (`4e5b2b9`, 2026-08-08) збережено в історії Git; вони не переміщують і не перевидають незмінні release-артефакти.
 
@@ -103,7 +103,7 @@ Release wheel не потребує Git і фіксує версію вихід�
 Python-залежності все одно завантажуються з налаштованого Python package index.
 
 ```powershell
-$ReleaseWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.8.0/power_framework-3.8.0-py3-none-any.whl"
+$ReleaseWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.8.4/power_framework-3.8.4-py3-none-any.whl"
 & $VenvPython -m pip install $ReleaseWheel
 if ($LASTEXITCODE -ne 0) { throw "Помилка встановлення P.O.W.E.R." }
 ```
@@ -117,7 +117,7 @@ if ($LASTEXITCODE -ne 0) { throw "Помилка встановлення P.O.W.
 if ($LASTEXITCODE -ne 0) { throw "Помилка перевірки імпортів P.O.W.E.R." }
 ```
 
-Обидві перевірки версії мають показати `3.8.0`, а import check —
+Обидві перевірки версії мають показати `3.8.4`, а import check —
 `lean FTS import: OK`. Для офіційного agent-server contract встановіть extra `[mcp]`, а
 `[semantic]` — лише для свідомо увімкненого dense search:
 
@@ -131,7 +131,7 @@ $McpRequirement = "power-framework[mcp] @ $ReleaseWheel"
 Використовуйте лише коли Git уже встановлено:
 
 ```powershell
-& $VenvPython -m pip install "git+https://github.com/weby-homelab/power-framework.git@v3.8.0"
+& $VenvPython -m pip install "git+https://github.com/weby-homelab/power-framework.git@v3.8.4"
 ```
 
 Не встановлюйте незакріплений `main`, якщо важлива відтворюваність.
@@ -247,10 +247,10 @@ $env:POWER_VAULT_DIR = $Vault
 Для оновлення до конкретного релізу замініть версію в URL wheel і повторіть
 install із `--upgrade`. Після цього перевірте `power --version`.
 
-Rollback на попередній стабільний реліз `v3.4.5`:
+Rollback на попередній патч-реліз `v3.8.3`:
 
 ```powershell
-$RollbackWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.4.5/power_framework-3.4.5-py3-none-any.whl"
+$RollbackWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.8.3/power_framework-3.8.3-py3-none-any.whl"
 & $VenvPython -m pip install --force-reinstall $RollbackWheel
 & $PowerExe --version
 ```
@@ -282,7 +282,7 @@ runtime. Зробіть backup перед видаленням будь-яког
 
 - Windows повідомляє version 25H2 / build family `26200`.
 - Обраний Python має версію 3.13 або 3.14; venv-перевірка повертає `True`.
-- `power --version` і distribution metadata повертають `3.8.0`.
+- `power --version` і distribution metadata повертають `3.8.4`.
 - `power_framework` імпортується, а офіційний agent-server install містить extra
   `[mcp]`.
 - MCP preflight запускається тим самим interpreter.

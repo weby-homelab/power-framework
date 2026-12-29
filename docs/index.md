@@ -10,6 +10,7 @@ P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software en
 - [Посібник користувача (українською)](guides/user-manual.ua.md)
 - [Universal AI Agent Deployment Guide (English)](guides/agent-deployment.md)
 - [Універсальний посібник розгортання для AI-агентів (українською)](guides/agent-deployment.ua.md)
+- [Quick Start (Linux)](quick-start-linux.md)
 - [Clean installation (English)](getting-started.md)
 - [Чисте встановлення (українською)](getting-started.ua.md)
 - [Windows 11 25H2 installation](windows-11-installation.md)
@@ -22,7 +23,7 @@ P.O.W.E.R. is a local-first control plane for verifiable AI-assisted software en
 - [Матриця підтримки платформ](support-matrix.ua.md)
 - [Інвентаризація документації](documentation-inventory.ua.md)
 
-These guides define the supported `v3.8.0` hybrid Rust + Python release artifact contracts (`powerd`, `power`, `power-knowledge`, `power-framework`), use an
+These guides define the supported `v3.8.4` hybrid Rust + Python release artifact contracts (`powerd`, `power`, `power-knowledge`, `power-framework`), use an
 isolated runtime/venv, and include executable acceptance checks. Publication is
 complete only when the signed tag, Rust binary archive, wheels, source archive, SBOM, and provenance receipts can be read back from GitHub. The
 migration guides keep the source immutable, reconcile every file by manifest
@@ -64,8 +65,9 @@ are explicitly preserved as v1.6 historical snapshots.
 - [Architecture](architecture.md)
 - [Application API v2 and source read model](api/application.md)
 - [Security threat model](threat-model.md)
-- [MCPFS Bridge Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md)
-- [MCPFS Bridge Agent Guide](mcpfs/POWER-MCPFS-AGENT-GUIDE.md)
+- [MCPFS Bridge Installation & Usage (archived `v3.7` FUSE3)](mcpfs/POWER-MCPFS-INSTALLATION.md)
+- [MCPFS Bridge Agent Guide (archived `v3.7` FUSE3)](mcpfs/POWER-MCPFS-AGENT-GUIDE.md)
+- [POWER 3.8.4 release notes](release-3.8.4.md) ([3.8.3](release-3.8.3.md) · [3.8.2](release-3.8.2.md) · [3.8.1](release-3.8.1.md))
 - [POWER 3.8.0 release notes (EN)](release-3.8.0.md)
 - [POWER 3.8.0 release notes (UA)](release-3.8.0.ua.md)
 - [POWER 3.7.17 release notes](release-3.7.17.md)

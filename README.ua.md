@@ -71,9 +71,9 @@ flowchart LR
 - **Схвалені нотатки сесій** — `synthesize_session` (у перехідному Python-сервері `power-mcp`) приймає наданий викликачем контент і вимагає явного схвалення перед записом. Підключення агента не зберігає розмови автоматично.
 - **Rust-демон з одним записувачем (`powerd`) і `power-ledger`** — Володіє канонічним журналом SQLite WAL через єдиний актор-потік (усуває багатопроцесний `SQLITE_BUSY`), обслуговує `0600` UDS з Linux `SO_PEERCRED` верифікацією peer UID, надає loopback HTTP/WebSocket API з capability bearer-токеном і забезпечує SHA-256 hash-chain + Phase-4 temporal authority (`#![forbid(unsafe_code)]`).
 - **Обмежений Linux execution broker (`power-broker`)** — Запускає робочі команди під межами Landlock FS/TCP ядра (`CompatLevel::BestEffort`), `setrlimit`, очищенням process-group `setsid()`, DNS-pinned SSRF-захистом, `env_clear()` та JSON-aware редагуванням секретів. HTTP `POST /api/v1/exec` заблоковано на `readonly` (`403 Forbidden` для `workspace_write`).
-- **MCP-нативний runtime (`2026-07-28` + перехідний Python SDK v2)** — Підключайте AI-агентів через `power mcp-proxy` або Streamable HTTP `/mcp` із `7` компактними інтент-операціями (`SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), а також через перехідний Python-сервер `power-mcp`, що надає 21 інструмент MCP локальним stdio.
+- **MCP-нативний runtime (`2026-07-28` + перехідний Python SDK v2)** — Підключайте AI-агентів через `power mcp-proxy` (динамічне узгодження `protocolVersion` без відповідей на JSON-RPC notifications з `v3.8.2`) або Streamable HTTP `/mcp` із `7` компактними інтент-операціями (`SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), а також через перехідний Python-сервер `power-mcp`, що надає 21 інструмент MCP локальним stdio (відхиляє не-булеві значення `approved` на wire-межі з `v3.8.3`).
 - **Опційний sidecar знань (`power-knowledge`)** — Ізолює лексичний пошук FTS5, інкрементальну індексацію та OpenAI-сумісний HTTP SPI (`/v1/embeddings`, `/v1/rerank`) через приватний `knowledge.sock` із коректною деградацією `powerd` коли sidecar вимкнений, плюс read-only проєкції `0o400`.
-- **Правдива discovery для агентів** — спочатку викликайте `get_server_info` (або `power doctor`), щоб перевірити версію запущеного пакета, межі vault, покриття і явний стан provider binding; стандартний виклик не завантажує модель і не звертається до мережі.
+- **Правдива discovery для агентів** — спочатку викликайте `get_server_info` (або `power doctor`), щоб перевірити версію запущеного пакета, межі vault, покриття і явний стан provider binding; стандартний виклик не завантажує модель і не звертається до мережі. `power doctor <path> --verify-index-freshness` (`v3.8.3`) формує read-only ресіпт свіжості обох індексів без вмісту нотаток (вихід `0/1/2`).
 - **Windows-safe rename** — `power rename` використовує `os.replace()` для фізичного переміщення, тому перейменування на існуючу ціль працює у Windows замість помилки `FileExistsError`.
 - **Обмежений паралелізм і 50% CPU Throttling** — жорсткі ліміти паралелізму (`max_workers <= max(1, os.cpu_count() // 2)`) та автоматичне обмеження змінних оточення (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) гарантують, що P.O.W.E.R. не перевантажує процесорні ресурси (не є системною квотою CPU або пам'яті).
 - **Винесений POWER MCPFS Bridge (опційний UDS-плагін)** — винесено з ядра у `v3.8.0` в зовнішній плагін `plugins/power-plugin-mcpfs/`, що надає мінімальний `PowerdUdsBridgeClient` (`powerd.sock`, `SO_PEERCRED`) і діагностику `powerd` (без FUSE3-адаптера монтування).
@@ -105,7 +105,7 @@ P.O.W.E.R. створений для роботи як людьми, так і A
 - **[Нотатки релізу P.O.W.E.R. 3.8.4](docs/release-3.8.4.md)** ([3.8.3](docs/release-3.8.3.md) · [3.8.2](docs/release-3.8.2.md) · [3.8.1](docs/release-3.8.1.md) · [3.8.0 UA](docs/release-3.8.0.ua.md) · [3.8.0 EN](docs/release-3.8.0.md)) — виправлення кешу активної генерації, прискорення top-K векторного пошуку та стійкість до пошкоджених `tf_data` рядків
 - **[Інвентаризація документації](docs/documentation-inventory.ua.md)** — перевірені
   точки входу, пов'язані документи, виправлений дрейф і межі доказів
-- **[Матриця підтримки платформ](docs/support-matrix.ua.md)** — Linux-профілі (перевірено на Ubuntu CI; матриця тегована для `v3.8.0`) та умовна підтримка моделей. Для встановленого релізу використовуйте його теговану матрицю й докази, а не результати тестів іншої версії.
+- **[Матриця підтримки платформ](docs/support-matrix.ua.md)** — Linux-профілі (перевірено на Ubuntu CI; матриця тегована для `v3.8.4`) та умовна підтримка моделей. Для встановленого релізу використовуйте його теговану матрицю й докази, а не результати тестів іншої версії.
 
 ## Швидкий старт (Linux)
 
@@ -252,7 +252,7 @@ domains:
 power init <path>              Створити новий vault зі структурою P.A.R.A.
 power lint <path>              Сканувати на биті посилання, відсутні метадані й сиріт
 power index <path>             Згенерувати ієрархічний індекс (index.md + _index.md)
-power cache list|prune <path>  Переглянути або явно очистити відновлювані простори кешу
+power cache list|prune         Переглянути або явно очистити відновлювані простори кешу
 power doctor [path]            Read-only діагностика runtime та індексу
 power doctor <path> --verify-index-freshness
                                Ресіпт свіжості обох індексів без умісту (коди 0/1/2)

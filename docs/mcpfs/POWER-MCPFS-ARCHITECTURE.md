@@ -1,5 +1,10 @@
 # POWER MCPFS Bridge — Architecture & Compatibility Matrix
 
+> **Archived `v3.7` FUSE3 documentation (retired from core in `v3.8.0` / `ADR-0009`):**
+> `src/power_framework/mcpfs/` and the FUSE3 subcommands (`power integrations mcpfs {install|mount|status|list|refresh|unmount|uninstall}`) were removed from core in `v3.8.0`.
+> The detached optional plugin `plugins/power-plugin-mcpfs/` currently ships only UDS diagnostics (`power integrations mcpfs doctor`) with no FUSE3 mount adapter.
+> For active `v3.8.x` agent guidance, see [`skills/power-mcpfs/SKILL.md`](https://github.com/weby-homelab/power-framework/blob/main/skills/power-mcpfs/SKILL.md) and the [Universal AI Agent Deployment Guide](../guides/agent-deployment.md).
+
 ## Status & Baseline Binding
 
 - **Target Release:** POWER Framework `v3.7.16` (initial development baseline `v3.7.15`, `9798f151aafc89ddd3f4115304a0c986391b1f11`; pre-bump `3.7.15` acceptance evidence receipts preserved under `docs/mcpfs/evidence/`).
@@ -19,7 +24,7 @@ flowchart TD
     Policy --> Resources["Scoped Read-Only Resources & MCP Skills Extension"]
 ```
 
-> **Note (`v3.8.0` / `ADR-0009`):** The diagram above preserves the `v3.7.16` in-core `power_framework.mcpfs.server` architecture. In `v3.8.0`, `mcpfs` was detached into the external plugin [`plugins/power-plugin-mcpfs/`](https://github.com/weby-homelab/power-framework/tree/v3.8.0/plugins/power-plugin-mcpfs) delegating directly over `powerd.sock` with `SO_PEERCRED` peer UID verification.
+> **Note (`v3.8.0` / `ADR-0009`):** The diagram above preserves the `v3.7.16` in-core `power_framework.mcpfs.server` architecture. In `v3.8.0`, `mcpfs` was detached into the external plugin [`plugins/power-plugin-mcpfs/`](https://github.com/weby-homelab/power-framework/tree/main/plugins/power-plugin-mcpfs), which currently provides UDS diagnostics (`doctor`) over `powerd.sock` with `SO_PEERCRED` peer UID verification and ships no FUSE3 mount adapter.
 
 ## Mounted Filesystem Layout
 

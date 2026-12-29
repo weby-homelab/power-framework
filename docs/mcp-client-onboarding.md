@@ -1,17 +1,20 @@
 # MCP client onboarding
 
-This is the canonical local-stdio setup for P.O.W.E.R. `v3.8.0` on Linux.
+This is the canonical local-stdio setup for the transition Python `power-mcp` server (`21` tools) in P.O.W.E.R. `v3.8.4` on Linux.
 It gives Codex, OpenCode, Gemini CLI, Claude Desktop, and Claude Code
-the same server process and the same vault boundary.
+the same server process and the same vault boundary. For the primary `v3.8.x`
+Rust `powerd` + `power mcp-proxy` control plane (`7` compact operations, MCP
+`2026-07-28`), see the [Universal AI Agent Deployment Guide](guides/agent-deployment.md)
+and [User Manual](guides/user-manual.md).
 
-> **Release contract:** use `v3.8.0` only after its signed tag and immutable
-> wheel appear on the [GitHub release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.0).
+> **Release contract:** use `v3.8.4` only after its signed tag and immutable
+> wheel appear on the [GitHub release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.4).
 > Then use that wheel and the exact interpreter created by the
 > [clean-install guide](getting-started.md).
 
 The [Windows 11 25H2 guide](windows-11-installation.md) is informational only.
 Windows and macOS are deferred indefinitely and are not supported MCP onboarding
-platforms for `v3.8.0`.
+platforms for `v3.8.4`.
 
 ## One-time preparation
 
@@ -25,18 +28,18 @@ POWER_VENV="$POWER_HOME/venv"
 POWER_PYTHON="$POWER_VENV/bin/python"
 POWER_CLI="$POWER_VENV/bin/power"
 POWER_VAULT="$HOME/Documents/power-vault"
-POWER_RELEASE_DIR="$HOME/.cache/power-release-3.8.0"
+POWER_RELEASE_DIR="$HOME/.cache/power-release-3.8.4"
 
 mkdir -p "$POWER_RELEASE_DIR"
-gh release download v3.8.0 --repo weby-homelab/power-framework \
-  --pattern 'power_framework-3.8.0-py3-none-any.whl' \
+gh release download v3.8.4 --repo weby-homelab/power-framework \
+  --pattern 'power_framework-3.8.4-py3-none-any.whl' \
   --pattern 'power-native-requirements.txt' \
   --dir "$POWER_RELEASE_DIR"
 python3 -m venv "$POWER_VENV"
 "$POWER_PYTHON" -m pip install --require-hashes \
   -r "$POWER_RELEASE_DIR/power-native-requirements.txt"
 "$POWER_PYTHON" -m pip install --no-deps \
-  "$POWER_RELEASE_DIR/power_framework-3.8.0-py3-none-any.whl"
+  "$POWER_RELEASE_DIR/power_framework-3.8.4-py3-none-any.whl"
 # Only for a new or empty vault:
 "$POWER_CLI" init "$POWER_VAULT"
 "$POWER_PYTHON" -c 'import sys; print(sys.executable)'
@@ -217,6 +220,7 @@ documentation](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/
 [OpenCode MCP servers](https://opencode.ai/docs/mcp-servers/), and [Claude Code
 MCP](https://code.claude.com/docs/en/mcp).
 
-For shell-capable agents opting into progressive discovery over Linux FUSE3
-instead of preloading tool schemas, see
+For archived `v3.7` Linux FUSE3 progressive-discovery notes (retired from core
+in `v3.8.0` in favor of the compact 7-tool Rust MCP and the detached UDS
+diagnostic plugin `plugins/power-plugin-mcpfs/`), see
 [POWER MCPFS Bridge Agent Guide](mcpfs/POWER-MCPFS-AGENT-GUIDE.md).

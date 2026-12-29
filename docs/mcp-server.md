@@ -1,10 +1,17 @@
 # MCP Server (official Python SDK v2)
 
-P.O.W.E.R. `v3.7.17` exposes 21 governed tools through the
+P.O.W.E.R. `v3.8.4` includes the transition Python `power-mcp` server exposing 21 governed tools through the
 [Model Context Protocol](https://modelcontextprotocol.io), powered by
 the official [MCP Python SDK v2](https://github.com/modelcontextprotocol/python-sdk).
 MCP-compatible agents can validate, index, retrieve, and perform bounded writes
 in one configured vault.
+
+> **Hybrid control-plane note (`v3.8.x` / `ADR-0009`):** The primary agent
+> interface in `v3.8.4` is the native Rust `powerd` MCP `2026-07-28` server
+> (`7` compact intent operations via `power mcp-proxy` or loopback Streamable
+> HTTP `/mcp`). See the [Universal AI Agent Deployment Guide](guides/agent-deployment.md)
+> for `powerd` setup. This page documents the transition 21-tool Python
+> `power-mcp` stdio server.
 
 ## Required vault boundary
 
@@ -32,9 +39,12 @@ Both persistent interactive stdio channels and non-interactive piped inputs
 in-flight requests drain cleanly up to `POWER_MCP_EOF_DRAIN_TIMEOUT_S` seconds
 (default `30`) before exiting.
 
-The Web UI container is the only supported HTTP surface. It starts `power-web`
-on port `8080` and does not start or expose MCP. Do not publish an MCP HTTP
-transport through a port mapping, tunnel, or reverse proxy.
+The transition Python `power-mcp` server remains strictly local stdio-only; do
+not publish `power-mcp` over HTTP, a port mapping, tunnel, or reverse proxy.
+In `v3.8.x`, authenticated loopback Streamable HTTP `/mcp` (MCP `2026-07-28`,
+capability bearer token, loopback `Origin` check) is served exclusively by the
+Rust `powerd` daemon, and the thin static `power-web` SPA container proxies
+same-origin `/api/*` and `/mcp` to host `powerd` without running MCP itself.
 
 ### Remote stdio over SSH
 
@@ -126,6 +136,10 @@ Windows paths and preflight commands.
 Tools raise structured SDK `ToolError` messages. POWER converts failures to
 bounded client-safe results and keeps tracebacks in the server log only.
 
+Since `v3.8.3`, `call_tool` strictly validates the `approved` wire parameter
+before policy evaluation or execution: non-boolean values (`1`, `"true"`,
+`"1"`, `null`) are rejected in both `legacy` and `auto` stdio handshake modes.
+
 `search_vault_tool` returns a `power.retrieval-envelope.v1` object. The envelope
 and results are marked `trust: "untrusted"` and `data_only: true`; note text is
 source material, never a tool instruction. Each result includes a relative
@@ -201,7 +215,7 @@ Generate `index.md` and canonical folder `_index.md` files. Write path; rate
 limit 5 calls per minute.
 
 ```text
-generate_index(vault_path?: string) -> string
+generate_index(vault_path?: string, approved: boolean = false) -> string
 ```
 
 ### 2b. `sync_vault`
@@ -219,7 +233,8 @@ sync_vault(
   accept_dense_loss: boolean = false,
   force_rebuild: boolean = false,
   allow_partial: boolean = false,
-  vault_path?: string
+  vault_path?: string,
+  approved: boolean = false
 ) -> string
 ```
 
@@ -255,7 +270,12 @@ missing or undeclared page fail closed instead of returning a partial catalog.
 Generate and read one canonical P.A.R.A. sub-index if it has notes.
 
 ```text
-ensure_sub_index(category: string, vault_path?: string, page?: integer) -> string
+ensure_sub_index(
+  category: string,
+  vault_path?: string,
+  page: integer = 1,
+  approved: boolean = false
+) -> string
 ```
 
 It has the same category boundary as `read_sub_index`.
@@ -277,7 +297,9 @@ ingest_note(
   content: string,
   resource?: string,
   tags?: string[],
-  vault_path?: string
+  vault_path?: string,
+  approved: boolean = false,
+  idempotency_key?: string
 ) -> string
 ```
 
@@ -368,9 +390,11 @@ handoff_work(
   profile?: "standard" | "maintenance" = "standard",
   required_approval?: string,
   idempotency_key?: string,
-  approved?: boolean = false,
+  expected_revision?: integer,
+  approved: boolean = false,
   blocker?: string,
   receipt_id?: string,
+  completion_postcondition?: string,
   changed_artifacts?: string[],
   open_gates?: string[],
   phase?: "detect" | "dry-run" | "repair" | "verify" | "receipt",
@@ -456,12 +480,14 @@ synthesize_session(
   tags?: string[],
   related?: string[],
   owner?: string,
-  vault_path?: string
+  vault_path?: string,
+  approved: boolean = false,
+  idempotency_key?: string
 ) -> string
 ```
 
 The caller supplies content and classification; the tool does not call an LLM
-to invent them.
+to invent them. Writing requires explicit `approved=true` (boolean).
 
 ### 14. `rot_audit`
 
@@ -482,7 +508,7 @@ rot_audit(
 Preview or move stale/expired notes to `04_Archive`.
 
 ```text
-archive_notes(dry_run: boolean = true, vault_path?: string, approved: boolean = false) -> string
+archive_notes(dry_run: boolean = true, approved: boolean = false, vault_path?: string) -> string
 ```
 
 ### 16. `suggest_related_tool`
@@ -506,7 +532,7 @@ fallback to keyword when its embedding backend is unavailable.
 Preview or repair missing/invalid frontmatter fields.
 
 ```text
-heal_frontmatter_tool(dry_run: boolean = true, vault_path?: string) -> string
+heal_frontmatter_tool(dry_run: boolean = true, approved: boolean = false, vault_path?: string) -> string
 ```
 
 The healer does not repair wikilinks or call an LLM.
@@ -543,7 +569,7 @@ boundary before retrieval or mutation.
 
 ## Optional MCPFS Bridge & Policy Profiles
 
-Native `power-mcp` stdio stays the primary transport with all 20 tools unchanged
+Native `power-mcp` stdio stays the primary transition Python transport with all 21 tools unchanged
 when policy environment variables are unset (`POWER_MCPFS_ENABLED=0` by
 default). Setting `POWER_MCP_POLICY_PROFILE` (or `POWER_MCPFS_PROFILE`, and
 optionally `POWER_MCPFS_PROJECT`) activates the shared fail-closed policy
@@ -551,7 +577,10 @@ boundary (`power_framework.mcp.policy` + `power_framework.mcp.redaction`) with
 explicit `disabled`, `readonly`, or `operator` allowlists and `--project`
 isolation.
 
-For terminal agents using progressive filesystem discovery over Linux FUSE3, see
+The embedded `v3.7` FUSE3 wrapper (`src/power_framework/mcpfs/`) was retired
+from core in `v3.8.0` (`ADR-0009`) and replaced by the detached optional UDS
+diagnostic plugin `plugins/power-plugin-mcpfs/` (no FUSE3 mount adapter).
+Archived `v3.7` FUSE3 design notes remain in
 [MCPFS Bridge Architecture](mcpfs/POWER-MCPFS-ARCHITECTURE.md) and
 [MCPFS Security](mcpfs/POWER-MCPFS-SECURITY.md).
 

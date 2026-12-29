@@ -6,10 +6,10 @@ P.O.W.E.R. is a single-repository, single-version, local-first control plane for
 verifiable AI-assisted software engineering and Linux operations, with an integrated
 structured knowledge substrate (Second Brain). See
 [ADR-0007](../adr/0007-power-3.8-north-star-control-plane-architecture.md).
-The Web UI introduced in the 3.7.8 release remains physically integrated into the
-`power-framework` repository and Python distribution as `power_framework.web`;
-the current stable maintenance boundary is `release/3.7` (v3.7.13), while active
-mainline development targets POWER 3.8.
+The Web UI introduced in the `3.7.8` release has evolved under
+[ADR-0009](../adr/0009-hybrid-rust-powerd-control-plane.md) into a thin static
+SPA (`web/` + `deploy/web/`) backed by the single-writer Rust daemon `powerd`.
+Active development targets `main` (current release `v3.8.4`).
 
 ```text
                            P.O.W.E.R. (ADR-0009 Topology)
@@ -38,7 +38,7 @@ mainline development targets POWER 3.8.
 1. **Canonical Repository:** `weby-homelab/power-framework`
 2. **Canonical Package:** `power-framework`
 3. **Canonical Truth:** Human-owned Markdown vault, Git history, and `.power` durable state.
-4. **Business Boundary:** `power_framework.core.application.ApplicationService` is the sole entry point for mutations and reads across CLI, MCP, and Web.
+4. **Authoritative Boundary:** `powerd` + `crates/power-ledger` own canonical execution state in `v3.8.x`; `power_framework.core.application.ApplicationService` serves as the transition Python use-case boundary for CLI and legacy `power-mcp`.
 5. **Canonical Native Linux Runtime:**
    - Managed venv at `~/.local/share/power/venv`
    - Canonical binaries: `~/.local/bin/power` and `~/.local/bin/power-mcp`
@@ -57,8 +57,6 @@ mainline development targets POWER 3.8.
    - Thin static Web UI only (no SQLite, no host vault mount, no MCP server)
    - Non-root user, read-only root filesystem, dropped Linux capabilities (`cap_drop: [ALL]`)
    - Remote access only through an authenticated reverse proxy or Tailscale.
-     - Rebuildable Web/search/model cache is mounted separately from canonical
-       `/brain`.
 8. **INFRA-1 constrained execution:**
    - optional `power-infra-broker` service, never auto-enabled;
    - Unix-domain socket with OS peer credentials, no TCP/HTTP broker;

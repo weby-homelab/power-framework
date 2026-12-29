@@ -1,17 +1,21 @@
 # Contributing
 
+See the full repository guide in [`CONTRIBUTING.md`](https://github.com/weby-homelab/power-framework/blob/main/CONTRIBUTING.md).
+
 ## Setup
 
 ```bash
 git clone https://github.com/weby-homelab/power-framework.git
 cd power-framework
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install uv==0.11.33
+uv sync --locked --group dev
 ```
 
 ## Running tests
 
 ```bash
+cargo test --workspace
 pytest tests/ -v --tb=short
 ```
 
@@ -20,9 +24,13 @@ Coverage threshold: **70%**.
 ## Linting
 
 ```bash
-ruff check src/ tests/
-ruff format --check src/ tests/
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+ruff check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
+ruff format --check src/ tests/ scripts/ benchmarks/power35/ python/power-knowledge/ plugins/power-plugin-mcpfs/ web/
 mypy src/power_framework/
+tach check --exact
+python scripts/check_doc_drift.py
 ```
 
 ## Pre-commit

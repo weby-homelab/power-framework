@@ -1,16 +1,16 @@
-# Informational: install P.O.W.E.R. 3.8.0 on Windows 11 25H2
+# Informational: install P.O.W.E.R. 3.8.4 on Windows 11 25H2
 
-> **Not a supported `v3.8.0` platform.** Windows support is deferred
+> **Not a supported `v3.8.4` platform.** Windows support is deferred
 > indefinitely and has no scheduled release target. The commands below are
 > informational and must not be presented as Windows compatibility or release
-> certification for the 3.8.0 Linux release boundary.
+> certification for the 3.8.4 Linux release boundary.
 
-This guide installs P.O.W.E.R. `v3.8.0` in an isolated virtual environment,
+This guide installs P.O.W.E.R. `v3.8.4` in an isolated virtual environment,
 creates a clean vault, verifies the CLI, and configures an MCP client. It uses
 PowerShell syntax throughout.
 
-> **Release artifact:** after publication, use only the signed `v3.8.0` tag and
-> immutable wheel from the [GitHub release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.0).
+> **Release artifact:** after publication, use only the signed `v3.8.4` tag and
+> immutable wheel from the [GitHub release page](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.4).
 > Physical Windows evidence remains a separate target-host gate; see the
 > [platform support matrix](support-matrix.md).
 
@@ -20,7 +20,7 @@ PowerShell syntax throughout.
 - Windows 11 25H2 is an official Windows 11 release (OS build family `26200`).
 - ONNX Runtime supports Windows 11, and its Windows builds require the current
   Microsoft Visual C++ runtime.
-- P.O.W.E.R. `v3.8.0` includes an automated cross-platform regression for the
+- P.O.W.E.R. `v3.8.4` includes an automated cross-platform regression for the
   Windows rename-overwrite behavior.
 - Historical physical Windows 11 25H2 smoke-check notes (`4e5b2b9`, 2026-08-08) are archived in Git history and do not move or reissue immutable release artifacts.
 
@@ -103,7 +103,7 @@ The release wheel avoids Git and pins the P.O.W.E.R. source version. Its Python
 dependencies are still resolved from the configured Python package index.
 
 ```powershell
-$ReleaseWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.8.0/power_framework-3.8.0-py3-none-any.whl"
+$ReleaseWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.8.4/power_framework-3.8.4-py3-none-any.whl"
 & $VenvPython -m pip install $ReleaseWheel
 if ($LASTEXITCODE -ne 0) { throw "P.O.W.E.R. installation failed" }
 ```
@@ -117,7 +117,7 @@ Verify the executable, distribution metadata, and lean FTS import:
 if ($LASTEXITCODE -ne 0) { throw "P.O.W.E.R. import verification failed" }
 ```
 
-Both version checks must report `3.8.0`, and the import check must print
+Both version checks must report `3.8.4`, and the import check must print
 `lean FTS import: OK`. The official agent-server contract installs the explicit
 `[mcp]` extra before configuring MCP, and `[semantic]` only when dense search is
 intentionally enabled:
@@ -132,7 +132,7 @@ $McpRequirement = "power-framework[mcp] @ $ReleaseWheel"
 Use this only when Git is installed:
 
 ```powershell
-& $VenvPython -m pip install "git+https://github.com/weby-homelab/power-framework.git@v3.8.0"
+& $VenvPython -m pip install "git+https://github.com/weby-homelab/power-framework.git@v3.8.4"
 ```
 
 Do not install unpinned `main` when reproducibility matters.
@@ -244,10 +244,10 @@ Upgrade to a specific release by replacing the version in the wheel URL and
 running the same install command with `--upgrade`. Verify `power --version`
 afterward.
 
-Rollback to the previous stable release, `v3.4.5`:
+Rollback to the previous patch release, `v3.8.3`:
 
 ```powershell
-$RollbackWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.4.5/power_framework-3.4.5-py3-none-any.whl"
+$RollbackWheel = "https://github.com/weby-homelab/power-framework/releases/download/v3.8.3/power_framework-3.8.3-py3-none-any.whl"
 & $VenvPython -m pip install --force-reinstall $RollbackWheel
 & $PowerExe --version
 ```
@@ -270,7 +270,7 @@ runtime. Back it up before deleting either directory.
 | `Activate.ps1` is blocked | Activation is optional. Continue using `$VenvPython` and `$PowerExe`. If you choose to change execution policy, review Microsoft's execution-policy guidance and organizational Group Policy first. |
 | `DLL load failed` while importing `onnxruntime` | Install or repair the current Visual C++ 2015–2022 Redistributable matching the host architecture, then reopen Terminal. |
 | `pip install git+...` fails | Install Git for Windows, or use the release-wheel path, which does not require Git. |
-| MCP client reports module not found | Its `command` points to the wrong Python. Use the full `.venv\Scripts\python.exe` path and restart the client. |
+| MCP client reports module not found | Its `command` points to the wrong Python. Use the full `.venv\Scripts\power-mcp.exe` path and restart the client. |
 | Explicit `POWER_EMBED_DEVICE=cuda` fails with `requested_onnx_provider_not_bound` | This is the fail-closed GPU contract: the session did not bind CUDA. Keep the error, verify the pip `nvidia-*` runtime and `onnxruntime-gpu`, or set `POWER_EMBED_DEVICE=auto` only when CPU fallback is intended. |
 | `power init` refuses the directory | The target is not empty. Do not bypass the guard; use a new path or follow the migration guide. |
 | Dense sync fails | Keep the failure closed. Check disk space, network/proxy access, the exact model error, and retry; FTS remains available through `sync --fts-only` and `search --mode fts`. |
@@ -279,7 +279,7 @@ runtime. Back it up before deleting either directory.
 
 - Windows reports version 25H2 / build family `26200`.
 - The selected Python is 3.13 or 3.14 and the venv check prints `True`.
-- `power --version` and distribution metadata both report `3.8.0`.
+- `power --version` and distribution metadata both report `3.8.4`.
 - `power_framework` imports successfully and the official agent-server install
   includes the `[mcp]` extra.
 - MCP preflight runs with the same interpreter.

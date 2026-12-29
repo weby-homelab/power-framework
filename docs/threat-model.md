@@ -41,7 +41,7 @@ environment is trustworthy.
 | POWER client to INFRA-1 broker | fixed Unix socket, OS peer credentials, typed response | request identifiers and broker response | AF_UNIX only; principal is server-derived; operator profile owns target/paths/credentials; no arbitrary shell, password, key, or rsync option crosses the boundary. |
 | Broker to approved receiver | non-root broker, pinned SSH policy, forced `rrsync` account | network, receiver, host-key changes, bounded source tree | strict host-key pin, no password/agent fallback, bounded immutable run, no delete/prune, secret-free receipt. |
 | Local process to network | local ONNX/FTS/index paths | OpenRouter, non-loopback Ollama, link/ROT HTTP targets | Default deny; an explicit sensitivity-appropriate egress policy is required before contact. |
-| MCP server to client/transport | configured local server | MCP client input | MCP requires a configured vault root and uses local stdio only; no MCP TCP listener or network peer exists. |
+| MCP server to client/transport | configured local server / `powerd` | MCP client input | Transition Python `power-mcp` uses local stdio only with a configured vault root. In `v3.8.4` (`ADR-0009`), Rust `powerd` serves `0600` UDS (`SO_PEERCRED`) and authenticated loopback Streamable HTTP `/mcp` (`2026-07-28`, capability bearer token + loopback `Origin` + required `MCP-Protocol-Version` + conditional `Mcp-Method` match when present). |
 | Repository/CI to dependencies | pinned and reviewed source/dependency policy | packages, model artifacts, GitHub Actions execution | dependency audit, CodeQL, integrity checks, and review gates remain required. |
 
 ### Assumptions and non-goals
@@ -52,10 +52,22 @@ environment is trustworthy.
 - Stdio MCP clients and local CLI callers are authorized to read the chosen
   vault. The framework constrains paths and writes; it cannot infer a user's
   authorization intent from arbitrary local processes.
-- HTTP MCP is removed from the supported runtime. The Web UI is the only
-  network-facing HTTP surface, while native MCP remains local stdio; exposing
-  the Web UI remotely requires an authenticated reverse proxy, Tailscale, or an
-  equivalent trusted access layer.
+- In `v3.8.4` (`ADR-0009`), the transition Python `power-mcp` server remains
+  local stdio-only; do not expose it over HTTP. Native Rust `powerd` serves
+  `0600` UDS (`SO_PEERCRED`) and authenticated loopback Streamable HTTP `/mcp`
+  (`2026-07-28`, bearer capability token, loopback `Origin`, required
+  `MCP-Protocol-Version`, and optional `Mcp-Method` verified against the
+  JSON-RPC `method` when present). The thin static `power-web` SPA proxies same-origin `/api/*`
+  and `/mcp` without mounting the vault or SQLite; HTTP `POST /api/v1/exec` is
+  locked to `readonly` (`403` for `workspace_write`). Exposing the Web UI
+  remotely requires an authenticated reverse proxy, Tailscale, or an equivalent
+  trusted access layer.
+- Local UDS MCP trusts the local OS user process and does **not** independently
+  authenticate an out-of-band human approver (`resolve_token` does not prove
+  human approval); independent out-of-band human approval is planned for
+  `v3.9.0` ([#550](https://github.com/weby-homelab/power-framework/issues/550)).
+  In the transition Python server, `call_tool` rejects non-boolean `approved`
+  wire values (`1`, `"true"`, `"1"`, `null`) since `v3.8.3`.
 - Retrieved note content is data, not instructions. Downstream LLM clients
   must still defend their own prompt and tool-execution boundaries.
 
@@ -115,9 +127,10 @@ environment is trustworthy.
   them. Delegated loaders receive a private staging directory containing only
   the approved files. Remote HF acquisition is restricted to the exact HTTPS
   `huggingface.co` origin.
-- `mcp/power_server.py` validates the configured vault root, limits write and
-  index request rates, masks error details, and fails closed for non-loopback
-  HTTP transport.
+- `mcp/power_server.py` validates the configured vault root, rejects non-boolean
+  `approved` wire values before policy evaluation or execution (`v3.8.3`),
+  limits write and index request rates, masks error details, and fails closed
+  for non-loopback HTTP transport.
 - `core/models.py` and parser paths use typed validation and safe YAML parsing;
   CI runs lint, type checks, tests, dependency audit, package smoke tests, and
   CodeQL.

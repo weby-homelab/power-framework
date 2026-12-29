@@ -114,8 +114,10 @@ tests/
   previous active DB readable.
 - **Centralized constants** — `core/constants.py` as single source for all exclusion lists, skip files, system dirs
 - **Strict mypy** — All core source modules pass `--strict` type checking
-- **Transport boundary** — native `power-mcp` uses stdio; Docker runs only the
-  authenticated `power-web` Web UI on port 8080
+- **Transport boundary** — transition Python `power-mcp` uses local stdio only;
+  in `v3.8.x`, Rust `powerd` serves authenticated loopback Streamable HTTP `/mcp`
+  (`2026-07-28`), and the thin static `power-web` container proxies same-origin
+  `/api/*` and `/mcp` on loopback port `8080` without running MCP itself.
 
 ## API boundaries
 
@@ -136,7 +138,10 @@ tests/
   conflict-safe `POWER_STATUS.md` view. `--obsidian-base` adds a marker-owned
   `POWER Control.base` with four optional tables; removing it is scoped to that
   generated file and cannot remove user notes.
-- **No circular dependencies** — Core never imports from `mcp` or `mcpfs`. `mcp` imports only from `core` (and never imports from `mcpfs`). `mcpfs` consumes `mcp.policy`, `mcp.redaction`, and `core`.
+- **No circular dependencies** — Core never imports from `mcp`. `mcp` imports
+  only from `core`. The detached `plugins/power-plugin-mcpfs/` plugin
+  communicates with `powerd.sock` over UDS (`SO_PEERCRED`) and never imports
+  from internal monolith packages.
 
 ## Project State Engine replay authority
 
@@ -191,7 +196,7 @@ otherwise it uses FTS and labels the actual mode and fallback reason. Explicit
 `semantic` remains fail-closed when its dense contract is unavailable unless the
 caller enables the documented, labelled fallback.
 
-## Canonical model contract
+## Canonical model contract (transition Python local ONNX path)
 
 - Dense embeddings: `BGEM3OnnxManager`,
   `aapot/bge-m3-onnx@76a603396f5eb9f03ed51bbab8f4893fcea7b2fe`.
@@ -201,6 +206,9 @@ caller enables the documented, labelled fallback.
   only through the explicit `POWER_RERANKER=jina` plus
   `POWER_ALLOW_NONCOMMERCIAL_MODELS=1` opt-in.
 
-Model revisions and runtime SHA-256 checksums are authoritative in
-`release/models.lock.json`. The artifact is code- and environment-scoped; it
-does not constitute a performance or quality guarantee.
+In `v3.8.0+`, `release/models.lock.json` was removed from core releases and
+`power-knowledge` delegates semantic embeddings and reranking over external
+OpenAI-compatible HTTP SPI endpoints (`/v1/embeddings`, `/v1/rerank`). The local
+ONNX models above apply only to the optional transition Python path under
+`src/power_framework/experimental/` and do not constitute a performance or
+quality guarantee.

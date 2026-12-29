@@ -71,9 +71,9 @@ Unlike generic knowledge management tools or naive agent wrappers, P.O.W.E.R. pr
 - **Approved session notes** — `synthesize_session` (on the transition Python `power-mcp` server) takes caller-supplied content and requires explicit approval before writing. Connecting an agent does not automatically save conversations.
 - **Single-writer Rust daemon (`powerd`) & `power-ledger`** — Owns the canonical SQLite WAL ledger via a single actor thread (eliminating multi-process `SQLITE_BUSY`), serves `0600` UDS with Linux `SO_PEERCRED` peer UID verification, exposes bearer-token-guarded loopback HTTP/WebSocket APIs, and enforces SHA-256 hash-chain + Phase-4 temporal authority (`#![forbid(unsafe_code)]`).
 - **Constrained Linux execution broker (`power-broker`)** — Runs workspace commands under kernel Landlock filesystem/TCP boundaries (`CompatLevel::BestEffort`), `setrlimit`, `setsid()` process-group cleanup, DNS-pinned SSRF denial, `env_clear()`, and JSON-aware secret redaction. HTTP `/api/v1/exec` is locked to `readonly` (`403 Forbidden` for `workspace_write`).
-- **MCP-native runtime (`2026-07-28` + transition Python SDK v2)** — Connect AI agents via `power mcp-proxy` or Streamable HTTP `/mcp` with `7` compact intent operations (`SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), alongside the transition Python `power-mcp` server exposing 21 MCP tools over local stdio.
+- **MCP-native runtime (`2026-07-28` + transition Python SDK v2)** — Connect AI agents via `power mcp-proxy` (dynamic `protocolVersion` negotiation with notification reply suppression since `v3.8.2`) or Streamable HTTP `/mcp` with `7` compact intent operations (`SEP-2133` Skills, `SEP-2663` Tasks + `Resolve`), alongside the transition Python `power-mcp` server exposing 21 MCP tools over local stdio (rejecting non-boolean `approved` values on the wire since `v3.8.3`).
 - **Optional knowledge sidecar (`power-knowledge`)** — Isolates FTS5 lexical search, incremental indexing, and OpenAI-compatible HTTP SPI (`/v1/embeddings`, `/v1/rerank`) over private `knowledge.sock` with graceful `powerd` degradation when offline, plus `0o400` read-only vault projections.
-- **Truthful agent discovery** — call `get_server_info` first (or `power doctor`) to verify the running package version, vault boundary, coverage, and explicit provider binding state; the default discovery call performs no model load or network access.
+- **Truthful agent discovery** — call `get_server_info` first (or `power doctor`) to verify the running package version, vault boundary, coverage, and explicit provider binding state; the default discovery call performs no model load or network access. `power doctor <path> --verify-index-freshness` (`v3.8.3`) emits a read-only, content-free dual-index freshness receipt (exit `0/1/2`).
 - **Windows-safe rename** — `power rename` uses `os.replace()` for the physical move, so renaming onto an existing destination works on Windows instead of raising `FileExistsError`.
 - **Bounded concurrency & 50% CPU throttling** — hard worker bounds (`max_workers <= max(1, os.cpu_count() // 2)`) and native-library thread settings (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `POWER_EMBED_NUM_THREADS`) ensure P.O.W.E.R. never starves host resources. These are not a system-wide CPU or memory quota.
 - **Detached POWER MCPFS Bridge (optional UDS plugin)** — extracted from core in `v3.8.0` into `plugins/power-plugin-mcpfs/`, providing a minimal `PowerdUdsBridgeClient` (`powerd.sock`, `SO_PEERCRED`) and `powerd` diagnostics (without shipping a FUSE3 mount adapter).
@@ -105,7 +105,7 @@ the universal deployment guide and role-specific docs before touching a vault:
 - **[POWER 3.8.4 release notes](docs/release-3.8.4.md)** ([3.8.3](docs/release-3.8.3.md) · [3.8.2](docs/release-3.8.2.md) · [3.8.1](docs/release-3.8.1.md) · [3.8.0 EN](docs/release-3.8.0.md) · [3.8.0 UA](docs/release-3.8.0.ua.md)) — active-generation cache fingerprint fix, pre-ranked top-K vector search speedup, and malformed `tf_data` resilience
 - **[Documentation inventory](docs/documentation-inventory.ua.md)** — audited
   entry points, linked documents, corrected drift, and evidence boundaries
-- **[Platform support matrix](docs/support-matrix.md)** — Linux profiles (verified on Ubuntu CI; matrix tagged for `v3.8.0`) and conditional model support. For an installed release, use its tagged matrix and evidence, not test results from a different version.
+- **[Platform support matrix](docs/support-matrix.md)** — Linux profiles (verified on Ubuntu CI; matrix tagged for `v3.8.4`) and conditional model support. For an installed release, use its tagged matrix and evidence, not test results from a different version.
 
 ## Quick Start (Linux)
 
@@ -253,7 +253,7 @@ The Rust `power` binary (`crates/power-cli`) provides fast `<15 ms` control-plan
 power init <path>              Create a new vault with P.A.R.A. folder structure
 power lint <path>              Scan for broken links, missing metadata, orphans
 power index <path>             Generate hierarchical index (index.md + _index.md files)
-power cache list|prune <path>  Inspect or explicitly prune rebuildable cache namespaces
+power cache list|prune         Inspect or explicitly prune rebuildable cache namespaces
 power doctor [path]            Read-only runtime and index diagnosis
 power doctor <path> --verify-index-freshness
                                Content-free dual-index freshness receipt (exit 0/1/2)

@@ -1,6 +1,6 @@
 # CLI Reference
 
-This reference is aligned with the executable P.O.W.E.R. `v3.7.17` parser.
+This reference is aligned with the executable P.O.W.E.R. `v3.8.4` transition Python CLI (`src/power_framework/core/cli.py`, 27 commands). Both the Python runtime and the native Rust CLI (`crates/power-cli`, 5 fast `<15 ms` subcommands: `status`, `ledger`, `exec`, `search`, `mcp-proxy` — see the [User Manual](guides/user-manual.md)) install as `power`; if the Rust binary is first on `PATH`, invoke the commands below through your venv executable (for example `.venv/bin/power`).
 
 ## Synopsis
 
@@ -136,7 +136,7 @@ Search the vault with a lifecycle view and one executable retrieval mode.
 ```text
 power search PATH QUERY [--max-results N] [--mode MODE]
                         [--temporal-view VIEW] [--as-of YYYY-MM-DD]
-                        [--domain DOMAIN]
+                        [--domain DOMAIN] [--json | --envelope]
 ```
 
 | Flag | Description |
@@ -146,6 +146,8 @@ power search PATH QUERY [--max-results N] [--mode MODE]
 | `--temporal-view` | `current` (default), `historical`, or `all`. |
 | `--as-of` | Inclusive ISO date lifecycle boundary. |
 | `--domain` | Optional configured domain slug for scoped retrieval. |
+| `--json` | Emit search results as machine-readable JSON. |
+| `--envelope` | Emit the full application envelope as JSON. |
 
 Dense modes require a compatible full `power sync`; `fts` requires at least an
 FTS sync. `reranked` is explicit opt-in, not the default.
@@ -222,8 +224,9 @@ power handoff list PATH
 power handoff show PATH --task-id ID
 power handoff {resume,checkpoint,input-required,complete,fail,cancel} PATH
                            --task-id ID --idempotency-key KEY --actor ACTOR
-                           [--approved] [--next-action TEXT] [--blocker TEXT]
-                           [--required-approval CLASS] [--receipt-id ID]
+                           --expected-revision N [--approved] [--next-action TEXT]
+                           [--blocker TEXT] [--required-approval CLASS]
+                           [--receipt-id ID] [--completion-postcondition TEXT]
                            [--changed-artifacts PATH ...] [--open-gates GATE ...]
                            [--phase detect|dry-run|repair|verify|receipt]
 ```
@@ -514,6 +517,7 @@ is limited to the marked generated file and never removes notes.
 ```text
 power control-plane PATH --obsidian-base
 power control-plane PATH --apply --obsidian-base
+power control-plane PATH --remove-obsidian-base   # deletes immediately (no --apply needed)
 ```
 
 ### `migrate-state`
@@ -574,19 +578,21 @@ power integrations mcp-config PATH [--client ...] [--config ...]
 power integrations skill-check [--target PATH]
 power integrations skill-install [--target PATH] [--apply --approved]
 power integrations install --power-wheel POWER.whl --manifest RELEASE.json
-                            [--home PATH] [--no-deps] [--apply --approved]
-power integrations mcpfs {doctor|install|mount|status|list|refresh|unmount|uninstall} ...
+                            --dependency-lock LOCK.txt [--home PATH]
+                            [--apply --approved]
+power integrations mcpfs doctor [--socket PATH]
 ```
 
 `mcp-config` defaults to `~/.local/bin/power-mcp`. `doctor`, all plan
 commands, and omitted `--apply` paths are read-only; no remote service or
 client configuration is contacted during planning.
 
-The nested `mcpfs` subcommand group manages the opt-in **POWER MCPFS Bridge**
-over unprivileged Linux FUSE3 backed by pinned
-`openai/mcpfs@48b359f59fb58b7d679594d42dadaa205fd2e62c` (disabled by default;
-requires `--enable` for `mount`, and `--apply --approved` for `install` /
-`uninstall`). Capabilities follow explicit fail-closed profiles (`disabled`,
-`readonly`, `operator`) plus `--project <rel_dir>` isolation. See
+The optional detached plugin [`power-plugin-mcpfs`](https://github.com/weby-homelab/power-framework/tree/main/plugins/power-plugin-mcpfs)
+attaches `power integrations mcpfs doctor [--socket PATH]` when installed; it
+delegates status diagnostics over `powerd.sock` with Linux `SO_PEERCRED` peer UID
+verification and ships no FUSE3 mount adapter. The embedded `v3.7` FUSE3
+subcommands (`install`, `mount`, `status`, `list`, `refresh`, `unmount`,
+`uninstall`) were retired from core in `v3.8.0` (`ADR-0009`). Archived `v3.7`
+FUSE3 documentation remains in
 [MCPFS Installation & Usage](mcpfs/POWER-MCPFS-INSTALLATION.md) and
 [MCPFS Security](mcpfs/POWER-MCPFS-SECURITY.md).
