@@ -19,13 +19,15 @@
 
 | Профіль | Обов'язковий runtime | Вимога Docker | Контракт canonical vault | Підтримуваний scope |
 | --- | --- | --- | --- | --- |
-| **A — headless / agent server** | Нативний Rust `powerd` (`powerd.sock`, `SO_PEERCRED`), CLI `power` із `power mcp-proxy` (або HTTP MCP `2026-07-28`), опційний sidecar `power-knowledge` та/або перехідний `power-framework[mcp]` (`power-mcp` stdio) із host-side POWER Skill і одним canonical vault. | Немає. Docker і Web UI не є передумовами. | `powerd` володіє канонічним журналом SQLite WAL; sidecar і перехідні інструменти працюють у тій самій межі vault. Web container відсутній. | Повна POWER-інсталяція для FTS/lexical і налаштованого local MCP. Semantic/reranked залишається умовним до явного evidence моделей/SPI provider. |
+| **A — headless / agent server** | Нативний Rust `powerd` (`powerd.sock`, `SO_PEERCRED`), CLI `power` із `power mcp-proxy` (або HTTP MCP `2026-07-28`), sidecar `power-knowledge` (обов'язковий для нативного lexical/hybrid пошуку) та/або перехідний `power-framework[mcp]` (`power-mcp` stdio) із host-side POWER Skill і одним canonical vault. | Немає. Docker і Web UI не є передумовами. | `powerd` володіє канонічним журналом SQLite WAL; sidecar і перехідні інструменти працюють у тій самій межі vault. Web container відсутній. | Повна POWER-інсталяція для налаштованого local MCP і лексичного пошуку (нативні маршрути пошуку `powerd` потребують запущеного `power-knowledge` sidecar — без нього повертають degraded порожні `hits`; перехідний `power-framework[mcp]` виконує FTS напряму). Semantic/reranked залишається умовним до явного evidence моделей/SPI provider. |
 | **B — full human + agent server** | Усе з Profile A плюс один окремо зібраний тонкий статичний SPA-контейнер `power-web` із `deploy/web/` (релізи `v3.7.15`–`v3.8.4` `core-cli-mcp-v1` не публікують готовий Web-образ; код живе в `web/` і `deploy/web/`). | Потрібен лише для Web UI. | Нуль bind-монтів хостового vault (`:/brain`) або SQLite. Контейнер віддає статичні асети + `/healthz` і same-origin проксіює `/api/*` та `/mcp` до хостового `powerd` (`POWERD_API_URL=http://host.docker.internal:7420`). | Автентифікований non-root Web UI на host loopback `127.0.0.1:8080`; HTTP `POST /api/v1/exec` заблоковано на `readonly` (`403` для `workspace_write`). Web MCP-сервіси відсутні. |
 
-У розгортаннях Profile B усі канонічні записи серіалізуються всередині хостового
-`powerd` без контейнерного SQLite WAL чи bind-монту vault. Віддалений доступ до
-Web потребує authenticated reverse proxy, Tailscale або еквівалентного trusted
-access layer.
+У розгортаннях Profile B запис у журнал `powerd` серіалізується всередині
+хостового `powerd` без контейнерного SQLite WAL чи bind-монту vault (якщо
+також увімкнено перехідний `power-mcp`, його схвалені записи нотаток vault
+йдуть через `ApplicationService`, а не через актор журналу `powerd`). Віддалений
+доступ до Web потребує authenticated reverse proxy, Tailscale або еквівалентного
+trusted access layer.
 
 ## Правила доказів для агентів
 

@@ -9,6 +9,10 @@ sandboxed diagnostics flow exclusively over authenticated HTTP/WebSocket calls t
 the host `powerd` daemon using a capability bearer token and strict loopback
 `Origin` validation.
 
+First download and verify the `v3.8.4` release wheel as shown in
+[Universal AI Agent Deployment Guide — Step 1](https://github.com/weby-homelab/power-framework/blob/main/docs/guides/agent-deployment.md#2-step-1--download--cryptographically-verify-v384-assets),
+then stage it under `release/` and start the container:
+
 ```bash
 cp "${HOME}/.cache/power-release-3.8.4/power_framework-3.8.4-py3-none-any.whl" release/
 POWER_WHEEL_FILE="power_framework-3.8.4-py3-none-any.whl" \

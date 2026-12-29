@@ -136,7 +136,7 @@ Search the vault with a lifecycle view and one executable retrieval mode.
 ```text
 power search PATH QUERY [--max-results N] [--mode MODE]
                         [--temporal-view VIEW] [--as-of YYYY-MM-DD]
-                        [--domain DOMAIN] [--json] [--envelope]
+                        [--domain DOMAIN] [--json | --envelope]
 ```
 
 | Flag | Description |
@@ -517,7 +517,7 @@ is limited to the marked generated file and never removes notes.
 ```text
 power control-plane PATH --obsidian-base
 power control-plane PATH --apply --obsidian-base
-power control-plane PATH --remove-obsidian-base
+power control-plane PATH --remove-obsidian-base   # deletes immediately (no --apply needed)
 ```
 
 ### `migrate-state`

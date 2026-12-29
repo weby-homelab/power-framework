@@ -65,9 +65,11 @@ and preserve the two core invariants:
 
 - All changes land through PRs (no direct pushes to `main`).
 - All CI checks must pass (tests, lint, types, doc-drift, packaging, strict docs build).
-- Review policy is mode-aware and enforced by the live repository checks in
-  [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and status tracked in
-  [`docs/plans/STATUS.md`](docs/plans/STATUS.md).
+- Review policy is mode-aware: technical gates run in
+  [`.github/workflows/ci.yml`](.github/workflows/ci.yml), current status is
+  tracked in [`docs/plans/STATUS.md`](docs/plans/STATUS.md), and review-mode /
+  approval requirements are enforced by branch protection and manual maintainer
+  process (not by CI).
   In `SOLO_MAINTAINER` mode, a maintainer-authored PR does not require a human GitHub
   `APPROVED` review and must never self-approve; it must pass the solo-maintainer technical
   gates, record the maintainer attestation, use an exact-head merge, and pass post-merge

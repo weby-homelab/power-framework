@@ -40,7 +40,9 @@ canonical mode. The current default is `auto`, not `reranked`.
 Since `v3.8.4` (`#565`), `_vector_search` (used by `vector`, `hybrid`,
 `reranked`, and `graph_assisted`) ranks stored TF vectors before reading and
 validating source notes, preserves cutoff ties for deterministic `(-score, title)`
-ordering, safely skips malformed `tf_data` payloads, and returns `[]` immediately
+ordering, skips malformed `tf_data` payloads that raise `ValueError`,
+`TypeError`, or `AttributeError` (note: oversized numeric values raising
+`OverflowError` are not caught by that handler), and returns `[]` immediately
 when `max_results <= 0`.
 
 ## Index freshness

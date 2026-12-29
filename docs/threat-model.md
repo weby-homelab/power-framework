@@ -41,7 +41,7 @@ environment is trustworthy.
 | POWER client to INFRA-1 broker | fixed Unix socket, OS peer credentials, typed response | request identifiers and broker response | AF_UNIX only; principal is server-derived; operator profile owns target/paths/credentials; no arbitrary shell, password, key, or rsync option crosses the boundary. |
 | Broker to approved receiver | non-root broker, pinned SSH policy, forced `rrsync` account | network, receiver, host-key changes, bounded source tree | strict host-key pin, no password/agent fallback, bounded immutable run, no delete/prune, secret-free receipt. |
 | Local process to network | local ONNX/FTS/index paths | OpenRouter, non-loopback Ollama, link/ROT HTTP targets | Default deny; an explicit sensitivity-appropriate egress policy is required before contact. |
-| MCP server to client/transport | configured local server / `powerd` | MCP client input | Transition Python `power-mcp` uses local stdio only with a configured vault root. In `v3.8.4` (`ADR-0009`), Rust `powerd` serves `0600` UDS (`SO_PEERCRED`) and authenticated loopback Streamable HTTP `/mcp` (`2026-07-28`, capability bearer token + loopback `Origin` + `Mcp-Method`). |
+| MCP server to client/transport | configured local server / `powerd` | MCP client input | Transition Python `power-mcp` uses local stdio only with a configured vault root. In `v3.8.4` (`ADR-0009`), Rust `powerd` serves `0600` UDS (`SO_PEERCRED`) and authenticated loopback Streamable HTTP `/mcp` (`2026-07-28`, capability bearer token + loopback `Origin` + required `MCP-Protocol-Version` + conditional `Mcp-Method` match when present). |
 | Repository/CI to dependencies | pinned and reviewed source/dependency policy | packages, model artifacts, GitHub Actions execution | dependency audit, CodeQL, integrity checks, and review gates remain required. |
 
 ### Assumptions and non-goals
@@ -55,8 +55,9 @@ environment is trustworthy.
 - In `v3.8.4` (`ADR-0009`), the transition Python `power-mcp` server remains
   local stdio-only; do not expose it over HTTP. Native Rust `powerd` serves
   `0600` UDS (`SO_PEERCRED`) and authenticated loopback Streamable HTTP `/mcp`
-  (`2026-07-28`, bearer capability token, loopback `Origin`, and matching
-  `Mcp-Method`). The thin static `power-web` SPA proxies same-origin `/api/*`
+  (`2026-07-28`, bearer capability token, loopback `Origin`, required
+  `MCP-Protocol-Version`, and optional `Mcp-Method` verified against the
+  JSON-RPC `method` when present). The thin static `power-web` SPA proxies same-origin `/api/*`
   and `/mcp` without mounting the vault or SQLite; HTTP `POST /api/v1/exec` is
   locked to `readonly` (`403` for `workspace_write`). Exposing the Web UI
   remotely requires an authenticated reverse proxy, Tailscale, or an equivalent
