@@ -358,7 +358,10 @@ jobs:
           uv sync --locked --group dev --extra web --extra semantic --extra rerank
 
       - name: Audit dependencies for known vulnerabilities
-        run: uv run pip-audit --skip-editable
+        # Temporary waiver: pillow==13.0.0 (transitive dep of optional fastembed;
+        # unused directly in POWER) has no patched PyPI release yet for CVE-2026-137940.
+        # Tracked in #572 — remove once a fixed pillow release is available.
+        run: uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 
   package-smoke:
     runs-on: ubuntu-latest
