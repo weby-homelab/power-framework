@@ -1,6 +1,5 @@
 [Unit]
 Description=POWER Control Plane Single-Writer Daemon (powerd)
-After=default.target
 
 [Service]
 Type=simple
@@ -8,6 +7,7 @@ StateDirectory=power
 StateDirectoryMode=0700
 RuntimeDirectory=power
 RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
 EnvironmentFile=-%h/.config/power/powerd.env
 ExecStart=%h/.local/bin/powerd --ledger-db %S/power/ledger.db --socket %t/power/powerd.sock --knowledge-socket %t/power/knowledge.sock --workspace-root %h/vault
 Restart=on-failure

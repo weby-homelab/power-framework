@@ -358,10 +358,13 @@ jobs:
           uv sync --locked --group dev --extra web --extra semantic --extra rerank
 
       - name: Audit dependencies for known vulnerabilities
-        # Temporary waiver: pillow==13.0.0 (transitive dep of optional fastembed;
-        # unused directly in POWER) has no patched PyPI release yet for CVE-2026-137940.
-        # Tracked in #572 — remove once a fixed pillow release is available.
-        run: uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
+        # Temporary waivers:
+        # - pillow==13.0.0 (transitive dep of optional fastembed; unused directly in POWER)
+        #   has no patched PyPI release yet for CVE-2026-137940. Tracked in #572.
+        # - bleach==6.4.0 (optional web extra; markdown_render.py) has no patched PyPI release
+        #   yet for GHSA-g75f-g53v-794x. Tracked in #575.
+        # Remove each waiver once a fixed release or migration (e.g. nh3) lands.
+        run: uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-g75f-g53v-794x
 
   package-smoke:
     runs-on: ubuntu-latest

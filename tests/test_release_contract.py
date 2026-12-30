@@ -49,3 +49,12 @@ def test_integrations_doctor_does_not_require_retired_gui_launcher() -> None:
     report = build_integrations_doctor()
     assert set(report["native"]["launchers"]) == {"power", "power-mcp"}
     assert "power-gui" not in report["native"]["launchers"]
+
+
+def test_powerd_systemd_unit_has_no_default_target_cycle_and_preserves_runtime_dir() -> None:
+    unit = (ROOT / "packaging" / "systemd" / "powerd.service").read_text(encoding="utf-8")
+    lines = [line.strip() for line in unit.splitlines()]
+    assert "WantedBy=default.target" in lines
+    assert "After=default.target" not in lines
+    assert "RuntimeDirectory=power" in lines
+    assert "RuntimeDirectoryPreserve=yes" in lines
