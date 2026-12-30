@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.5] - 2026-12-30
+
+### Fixed
+- **Remove `systemd` ordering cycle and preserve shared runtime dir in `powerd.service` ([#574](https://github.com/weby-homelab/power-framework/pull/574)):**
+  - Removed `After=default.target` from `packaging/systemd/powerd.service` to eliminate the user-session ordering cycle (`default.target → power-knowledge.service → powerd.service → default.target`) that caused `systemd` to delete `power-knowledge.service/start` on boot.
+  - Added `RuntimeDirectoryPreserve=yes` so restarting `powerd.service` does not remove `%t/power/knowledge.sock`.
+  - Added regression test `test_powerd_systemd_unit_has_no_default_target_cycle_and_preserves_runtime_dir` in `tests/test_release_contract.py`.
+- **CI `pip-audit` temporary waivers ([#573](https://github.com/weby-homelab/power-framework/pull/573), [#574](https://github.com/weby-homelab/power-framework/pull/574)):**
+  - Temporarily ignore unpatched `pillow==13.0.0` (`CVE-2026-137940`, tracked in [#572](https://github.com/weby-homelab/power-framework/issues/572)) and `bleach==6.4.0` (`GHSA-g75f-g53v-794x`, tracked in [#575](https://github.com/weby-homelab/power-framework/issues/575)).
+
+### Changed & Testing
+- **Lean Testing v2.0 pilot & hermetic test isolation ([#576](https://github.com/weby-homelab/power-framework/pull/576)):**
+  - Added `.agents/testing-profile.yaml` and updated `.agents/AGENTS.md` with tiered verification (`T1–T4` dev loop, `tach check --exact`, conservative `T6` fallback).
+  - Added autouse `_isolate_hf_hub_cache` fixture in `tests/conftest.py` to isolate non-`real_neural` tests from host model caches and LLM API keys.
+  - Added `-p no:tach` in `pyproject.toml` `addopts` (keeping explicit `tach check --exact` gate), deduplicated single-version CI jobs to Python `3.13`, and parallelized `benchmarks/power35/scripts/run_continuity_benchmark.py`.
+  - Closed mutation audit gap `M8` in `crates/power-ledger/tests/golden_parity.rs` (`import_batch` rejects `prev_event_hash` gaps even with valid `event_hash`).
+- **Documentation drift alignment ([#571](https://github.com/weby-homelab/power-framework/pull/571)):** Aligned `README.md`, `README.ua.md`, and linked docs with the `v3.8.x` contract.
+
 ## [3.8.4](https://github.com/weby-homelab/power-framework/releases/tag/v3.8.4) - 2026-12-17
 
 ### Fixed
