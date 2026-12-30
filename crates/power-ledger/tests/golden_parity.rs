@@ -660,3 +660,63 @@ fn golden_provenance_vectors_parity() {
         );
     }
 }
+
+#[test]
+fn import_batch_rejects_prev_event_hash_gap_even_with_valid_event_hash() {
+    let mut store = SqliteLedgerStore::open_in_memory().expect("mem");
+    let mut payload = serde_json::Map::new();
+    payload.insert("note".to_owned(), serde_json::json!("genesis"));
+    let ev1 = store
+        .append(AppendCommand {
+            project_id: "prj_hash_gap".to_owned(),
+            event_type: CanonicalEventType::ObservationRecorded,
+            payload,
+            actor: "agent:test".to_owned(),
+            source: "test".to_owned(),
+            session_id: None,
+            artifact_refs: Vec::new(),
+            evidence_refs: Vec::new(),
+            correlation_id: None,
+            causation_id: None,
+            idempotency_key: None,
+            event_id: None,
+            timestamp: Some("2026-12-29T00:00:00Z".to_owned()),
+        })
+        .expect("append ev1");
+
+    let mut payload2 = serde_json::Map::new();
+    payload2.insert("note".to_owned(), serde_json::json!("bad_prev_hash"));
+    let payload_digest2 = compute_payload_digest(&payload2).expect("digest2");
+    let mut ev2 = ProjectEvent {
+        event_id: "evt_hash_gap_02".to_owned(),
+        schema_version: ev1.schema_version,
+        project_id: "prj_hash_gap".to_owned(),
+        sequence: std::num::NonZeroU64::new(2).expect("seq 2"),
+        timestamp: "2026-12-29T00:01:00Z".to_owned(),
+        actor: "agent:test".to_owned(),
+        source: "test".to_owned(),
+        session_id: None,
+        event_type: CanonicalEventType::ObservationRecorded,
+        payload: payload2,
+        payload_digest: payload_digest2,
+        prev_event_hash: "0".repeat(64),
+        event_hash: String::new(),
+        artifact_refs: Vec::new(),
+        evidence_refs: Vec::new(),
+        correlation_id: None,
+        causation_id: None,
+        idempotency_key: None,
+    };
+    ev2.event_hash = compute_event_hash(&ev2).expect("hash ev2");
+
+    let err = store
+        .import_batch("prj_hash_gap", &[ev2], false)
+        .expect_err("prev_event_hash gap must be rejected");
+    assert!(
+        matches!(&err, LedgerError::Validation(msg) if msg.contains("Import hash gap")),
+        "expected Validation('Import hash gap'), got {err:?}"
+    );
+    let replayed = store.replay("prj_hash_gap", 1).expect("replay");
+    assert_eq!(replayed.len(), 1);
+    assert!(store.verify("prj_hash_gap").valid);
+}

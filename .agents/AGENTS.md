@@ -75,8 +75,8 @@ pre-commit run --all-files                     # Git hooks (ruff + mypy + pip-au
 ## Workflow
 
 1. Branch from `main`: `feature/name` or `fix/name` (sequential single-branch development on `main`)
-2. Implement with tests (regression coverage required)
-3. Run full gate: `ruff check . && mypy src && pytest tests/ -v`
+2. Implement with tests (regression coverage required; follow `.agents/testing-profile.yaml` and global `lean-agentic-testing` skill: focused `T1–T4` checks during iteration, `T6` conservative fallback on unknown impact/schemas/lockfiles/global fixtures)
+3. Run full gate before PR: `ruff check . && mypy src && tach check --exact && pytest tests/ -v` (plus Rust `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` when touching `crates/` or `contracts/`; docs-only edits run `scripts/check_doc_drift.py` and `mkdocs build --strict`)
 4. GPG-signed commit, publish branch through authenticated GitHub REST, open PR
 5. CI must pass (tests, ruff, mypy, CodeQL, coverage >=70%)
 6. Squash-merge after review

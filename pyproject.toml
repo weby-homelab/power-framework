@@ -132,7 +132,7 @@ filterwarnings = [
     "error::ResourceWarning",
     "error::pytest.PytestUnraisableExceptionWarning",
 ]
-addopts = "-v --tb=short --cov=power_framework --cov-report=term-missing --cov-fail-under=70"
+addopts = "-v --tb=short -p no:tach --cov=power_framework --cov-report=term-missing --cov-fail-under=70"
 markers = [
     "bench: optional real-vault benchmark; never a blocking hermetic CI gate",
     "neural_hermetic: mandatory offline neural contract checks using injected doubles",
