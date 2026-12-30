@@ -162,9 +162,11 @@ jobs:
               "$RUNNER_TEMP/power-release-neural-hermetic.xml"
 
       - name: Run Ruff linter
+        if: ${{ matrix.python-version == '3.13' }}
         run: uv run ruff check src/ tests/ scripts/ benchmarks/power35/
 
       - name: Run Ruff formatter check
+        if: ${{ matrix.python-version == '3.13' }}
         run: uv run ruff format --check src/ tests/ scripts/ benchmarks/power35/
 
       - name: Run MyPy type check
@@ -172,15 +174,19 @@ jobs:
         run: uv run mypy src/power_framework/
 
       - name: Verify current documentation contract
+        if: ${{ matrix.python-version == '3.13' }}
         run: uv run python scripts/check_doc_drift.py
 
       - name: Enforce the frozen complexity budget
+        if: ${{ matrix.python-version == '3.13' }}
         run: uv run python scripts/complexity_dashboard.py --baseline-revision v3.4.5 --require-budget
 
       - name: Build documentation with strict link and nav checks
+        if: ${{ matrix.python-version == '3.13' }}
         run: uv run mkdocs build --strict --site-dir "$RUNNER_TEMP/power-site"
 
       - name: Verify release metadata contract from a generated candidate
+        if: ${{ matrix.python-version == '3.13' }}
         run: uv run pytest tests/test_release_contract.py -q --no-cov --override-ini=addopts=
 
       - name: Run tests with coverage and resource warning gates

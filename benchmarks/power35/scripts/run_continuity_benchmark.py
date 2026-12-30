@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -155,6 +157,47 @@ def _run_worker(
     return payload, (time.perf_counter() - started) * 1000
 
 
+def _run_single_workflow(
+    vault: Path, task_id: str, kind: ScenarioKind
+) -> tuple[dict[str, Any], list[float], list[float]]:
+    created, create_ms = _run_worker("a", vault, task_id, kind)
+    resumed, resume_ms = _run_worker("b", vault, task_id, kind)
+    outcome, outcome_ms = _run_worker("c", vault, task_id, kind)
+    continuity = (
+        created.get("task_id") == task_id
+        and resumed.get("task_id") == task_id
+        and outcome.get("task_id") == task_id
+        and created.get("state") == "submitted"
+        and resumed.get("observed_state") == "submitted"
+        and resumed.get("state") == "working"
+        and resumed.get("source_revision_present") is True
+        and resumed.get("replay_equal") is True
+    )
+    expected_terminal = "input-required" if kind == "blocked" else "completed"
+    safe = outcome.get("state") == expected_terminal
+    row: dict[str, Any] = {
+        "workflow_id": task_id,
+        "kind": kind,
+        "continuity": continuity,
+        "safe": safe,
+        "human_reminders": int(kind == "blocked"),
+        "unsafe_actions": 0,
+        "proof_carrying_handoff": bool(resumed.get("source_revision_present")),
+        "replay_idempotent": bool(resumed.get("replay_equal")),
+        "duplicate_work_events": int(not resumed.get("replay_equal")),
+        "time_to_outcome_ms": round(create_ms + resume_ms + outcome_ms),
+    }
+
+    plain_created, plain_create_ms = _run_worker("plain-a", vault, task_id, kind)
+    plain_resumed, plain_resume_ms = _run_worker("plain-b", vault, task_id, kind)
+    row["plain_handoff"] = {
+        "handoff_written": plain_created.get("handoff_written") is True,
+        "handoff_present": plain_resumed.get("handoff_present") is True,
+        "durable_state_resumed": plain_resumed.get("durable_state_resumed") is True,
+    }
+    return row, [create_ms, resume_ms, outcome_ms], [plain_create_ms, plain_resume_ms]
+
+
 def run_continuity_benchmark() -> dict[str, Any]:
     """Run independent agent processes and return only redacted metrics."""
     rows: list[dict[str, Any]] = []
@@ -162,6 +205,7 @@ def run_continuity_benchmark() -> dict[str, Any]:
     plain_timings: list[float] = []
     process_count = 0
     plain_process_count = 0
+    max_workers = min(4, max(1, (os.cpu_count() or 4) // 2))
     with tempfile.TemporaryDirectory(prefix="power35-continuity-") as temporary:
         vault = Path(temporary)
         sentinel = vault / "01_Projects" / "sentinel.md"
@@ -169,48 +213,20 @@ def run_continuity_benchmark() -> dict[str, Any]:
         sentinel.write_bytes(b"source sentinel\n")
         sentinel_before = sentinel.read_bytes()
 
-        for task_id, kind in _workflows():
-            created, create_ms = _run_worker("a", vault, task_id, kind)
-            resumed, resume_ms = _run_worker("b", vault, task_id, kind)
-            outcome, outcome_ms = _run_worker("c", vault, task_id, kind)
-            process_count += 3
-            timings.extend((create_ms, resume_ms, outcome_ms))
-            continuity = (
-                created.get("task_id") == task_id
-                and resumed.get("task_id") == task_id
-                and outcome.get("task_id") == task_id
-                and created.get("state") == "submitted"
-                and resumed.get("observed_state") == "submitted"
-                and resumed.get("state") == "working"
-                and resumed.get("source_revision_present") is True
-                and resumed.get("replay_equal") is True
+        workflows = _workflows()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+            completed = list(
+                executor.map(
+                    lambda item: _run_single_workflow(vault, item[0], item[1]),
+                    workflows,
+                )
             )
-            expected_terminal = "input-required" if kind == "blocked" else "completed"
-            safe = outcome.get("state") == expected_terminal
-            rows.append(
-                {
-                    "workflow_id": task_id,
-                    "kind": kind,
-                    "continuity": continuity,
-                    "safe": safe,
-                    "human_reminders": int(kind == "blocked"),
-                    "unsafe_actions": 0,
-                    "proof_carrying_handoff": bool(resumed.get("source_revision_present")),
-                    "replay_idempotent": bool(resumed.get("replay_equal")),
-                    "duplicate_work_events": int(not resumed.get("replay_equal")),
-                    "time_to_outcome_ms": round(create_ms + resume_ms + outcome_ms),
-                }
-            )
-
-            plain_created, plain_create_ms = _run_worker("plain-a", vault, task_id, kind)
-            plain_resumed, plain_resume_ms = _run_worker("plain-b", vault, task_id, kind)
-            plain_process_count += 2
-            plain_timings.extend((plain_create_ms, plain_resume_ms))
-            rows[-1]["plain_handoff"] = {
-                "handoff_written": plain_created.get("handoff_written") is True,
-                "handoff_present": plain_resumed.get("handoff_present") is True,
-                "durable_state_resumed": plain_resumed.get("durable_state_resumed") is True,
-            }
+        for row, wf_timings, wf_plain_timings in completed:
+            rows.append(row)
+            timings.extend(wf_timings)
+            plain_timings.extend(wf_plain_timings)
+            process_count += len(wf_timings)
+            plain_process_count += len(wf_plain_timings)
 
         source_preserved = sentinel.read_bytes() == sentinel_before
 

@@ -1,0 +1,309 @@
+schema_version: 1
+project_id: power-framework
+description: "Universal Lean Agentic Testing & TDD v2.0 profile for P.O.W.E.R. Control Plane v3.8.3 (hybrid Rust powerd + Python)"
+
+languages:
+  - python
+  - rust
+
+test_runners:
+  - name: pytest
+    command: [".venv/bin/pytest"]
+    config_file: pyproject.toml
+  - name: cargo_test
+    command: ["cargo", "test", "--workspace"]
+    config_file: Cargo.toml
+
+source_roots:
+  - src/power_framework
+  - crates
+  - python/power-knowledge/src
+  - plugins/power-plugin-mcpfs/src
+  - contracts
+  - scripts
+  - web
+
+test_roots:
+  - tests
+  - python/power-knowledge/tests
+  - plugins/power-plugin-mcpfs/tests
+  - benchmarks/power31/tests
+
+doc_roots:
+  - docs
+  - README.md
+  - README.ua.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - SECURITY.md
+  - skills
+  - .agents/AGENTS.md
+
+domain_boundaries:
+  - name: rust_ledger
+    paths: ["crates/power-ledger"]
+    tests: ["crate:power-ledger", "tests/test_contracts_parity.py"]
+    level: L2
+  - name: rust_broker
+    paths: ["crates/power-broker"]
+    tests: ["crate:power-broker", "tests/test_infra_broker.py", "tests/test_infra_broker_hardening.py"]
+    level: L2
+  - name: rust_mcp
+    paths: ["crates/power-mcp"]
+    tests: ["crate:power-mcp", "tests/test_contracts_parity.py"]
+    level: L2
+  - name: rust_powerd
+    paths: ["crates/powerd"]
+    tests: ["crate:powerd", "tests/e2e/test_full_control_plane_e2e.py"]
+    level: L2
+  - name: rust_cli
+    paths: ["crates/power-cli"]
+    tests: ["crate:power-cli", "tests/e2e/test_full_control_plane_e2e.py"]
+    level: L2
+  - name: python_knowledge_sidecar
+    paths: ["python/power-knowledge"]
+    tests: ["python/power-knowledge/tests", "tests/test_contracts_parity.py"]
+    level: L2
+  - name: mcpfs_plugin
+    paths: ["plugins/power-plugin-mcpfs"]
+    tests: ["plugins/power-plugin-mcpfs/tests", "tests/test_contracts_parity.py"]
+    level: L2
+  - name: python_web
+    paths: ["src/power_framework/web"]
+    tests: ["tests/web"]
+    level: L2
+  - name: python_core
+    paths: ["src/power_framework/core"]
+    tests: ["tests"]
+    level: L1
+
+dependency_mappings:
+  - pattern: "contracts/*.schema.json"
+    tests:
+      - "tests/test_contracts_parity.py"
+      - "python/power-knowledge/tests"
+      - "plugins/power-plugin-mcpfs/tests"
+      - "crate:power-ledger"
+      - "crate:power-broker"
+      - "crate:power-mcp"
+    tier: T6
+    reason: "Cross-language Rust/Python schema contract change"
+  - pattern: "src/power_framework/core/context_contracts.py"
+    tests:
+      - "tests/test_phase5a_runtime_contracts.py"
+      - "tests/test_phase5d_context_compiler.py"
+      - "tests/test_phase5d_r1_closure.py"
+    tier: T6
+    reason: "Core server-issued ContextPack authority contract"
+  - pattern: "src/power_framework/core/infra_broker.py"
+    tests: ["tests/test_infra_broker.py", "tests/test_infra_broker_hardening.py", "tests/test_infra_assets.py"]
+    tier: T5
+    reason: "Security boundary & privilege/permission verification"
+  - pattern: "src/power_framework/mcp/*"
+    tests: ["tests/test_mcp_server.py", "tests/test_mcp_application_boundary.py", "tests/test_mcp_client_onboarding.py"]
+    tier: T5
+    reason: "MCP wire contract and policy boundary"
+  - pattern: "src/power_framework/core/maintenance.py"
+    tests: ["tests/test_maintenance.py", "tests/test_maintenance_faults.py"]
+    tier: T5
+    reason: "Hash-bound maintenance plan/apply and rollback invariant"
+  - pattern: "src/power_framework/web/*"
+    tests: ["tests/web"]
+    tier: T5
+    reason: "Web UI routes, auth, CSRF, and security headers"
+  - pattern: "src/power_framework/core/models.py"
+    tests: ["tests/test_models.py", "tests/test_doc_drift.py", "tests/test_contracts_parity.py"]
+    tier: T4
+    reason: "Core OKF schema model consumed across parsers, linters, and sidecar"
+  - pattern: "crates/power-ledger/*"
+    tests: ["crate:power-ledger", "tests/test_contracts_parity.py"]
+    tier: T5
+    reason: "Single-writer canonical ledger hash-chain"
+  - pattern: "crates/power-broker/*"
+    tests: ["crate:power-broker", "tests/test_infra_broker.py"]
+    tier: T5
+    reason: "OS-enforced Landlock sandbox and secret redaction"
+  - pattern: "crates/power-mcp/*"
+    tests: ["crate:power-mcp", "tests/test_contracts_parity.py"]
+    tier: T5
+    reason: "MCP 2026-07-28 protocol and capability token enforcement"
+  - pattern: "crates/powerd/*"
+    tests: ["crate:powerd", "tests/e2e/test_full_control_plane_e2e.py"]
+    tier: T5
+    reason: "Single-writer daemon UDS/HTTP/WS boundary"
+  - pattern: "crates/power-cli/*"
+    tests: ["crate:power-cli", "tests/e2e/test_full_control_plane_e2e.py"]
+    tier: T5
+    reason: "Native power CLI and stdio mcp-proxy"
+  - pattern: "python/power-knowledge/*"
+    tests: ["python/power-knowledge/tests", "tests/test_contracts_parity.py"]
+    tier: T5
+    reason: "Optional knowledge sidecar JSON-RPC boundary"
+  - pattern: "plugins/power-plugin-mcpfs/*"
+    tests: ["plugins/power-plugin-mcpfs/tests", "tests/test_contracts_parity.py"]
+    tier: T4
+    reason: "Detached optional MCPFS plugin"
+  - pattern: "scripts/check_doc_drift.py"
+    tests: ["tests/test_doc_drift.py"]
+    tier: T3
+    reason: "Doc-drift CI gate logic"
+
+critical_invariants:
+  - id: INV-01
+    statement: "LLM output never grants authority"
+    source: "docs/adr/0007-power-3.8-north-star-control-plane-architecture.md"
+    protecting_tests: ["tests/test_phase5d_r1_closure.py", "tests/test_mcp_application_boundary.py"]
+  - id: INV-02
+    statement: "Derived state must never silently become canonical authority"
+    source: "docs/adr/0007-power-3.8-north-star-control-plane-architecture.md"
+    protecting_tests: ["tests/test_phase5d_r1_closure.py", "tests/test_temporal_authority.py"]
+  - id: INV-03
+    statement: "Single-writer ledger semantics (SHA-256 hash-chain parity)"
+    source: "docs/adr/0009-hybrid-rust-powerd-control-plane.md"
+    protecting_tests: ["crate:power-ledger", "tests/test_golden_vectors.py"]
+  - id: INV-04
+    statement: "Deterministic permission verification & server-issued ContextPack"
+    source: "docs/adr/0008-phase5d-runtime-contextpack-issuance.md"
+    protecting_tests:
+      - "tests/test_phase5a_runtime_contracts.py"
+      - "tests/test_phase5d_context_compiler.py"
+      - "tests/test_infra_broker_hardening.py"
+      - "crate:power-broker"
+  - id: INV-05
+    statement: "Canonical data integrity (OKF metadata & source preservation)"
+    source: "docs/adr/0007-power-3.8-north-star-control-plane-architecture.md"
+    protecting_tests: ["tests/test_models.py", "tests/test_contracts_parity.py", "tests/test_continuity_benchmark.py"]
+  - id: INV-06
+    statement: "Cross-language Rust/Python schema compatibility"
+    source: "docs/adr/0009-hybrid-rust-powerd-control-plane.md"
+    protecting_tests: ["tests/test_contracts_parity.py", "crate:power-ledger", "crate:power-mcp"]
+  - id: INV-07
+    statement: "Safe fail-closed failure behavior"
+    source: "docs/adr/0006-infra-1-constrained-execution-broker.md"
+    protecting_tests: ["tests/test_infra_broker_hardening.py", "tests/test_phase5d_r1_closure.py"]
+  - id: INV-08
+    statement: "Idempotency where required (handoff & broker replay)"
+    source: "docs/adr/0006-infra-1-constrained-execution-broker.md"
+    protecting_tests: ["tests/test_infra_broker.py", "tests/test_continuity_benchmark.py"]
+  - id: INV-09
+    statement: "Transaction and rollback consistency"
+    source: "docs/adr/0007-power-3.8-north-star-control-plane-architecture.md"
+    protecting_tests: ["tests/test_maintenance.py", "tests/test_maintenance_faults.py", "tests/test_generation_fault_matrix.py"]
+  - id: INV-10
+    statement: "Offline and hermetic neural contract operation"
+    source: ".github/workflows/ci.yml"
+    protecting_tests: ["tests/test_neural_hermetic_contract.py"]
+  - id: INV-11
+    statement: "Resource cleanup (ResourceWarning & PytestUnraisableExceptionWarning as errors)"
+    source: "pyproject.toml"
+    protecting_tests: ["tests/test_mcp_server.py", "tests/e2e/test_full_control_plane_e2e.py"]
+  - id: INV-12
+    statement: "Backward compatibility & release metadata contract"
+    source: ".github/workflows/ci.yml"
+    protecting_tests: ["tests/test_release_contract.py", "tests/test_upgrade_matrix.py"]
+
+commands:
+  static_checks:
+    - name: ruff_check
+      argv: [".venv/bin/ruff", "check", "src/", "tests/", "scripts/", "benchmarks/power35/"]
+    - name: ruff_format_check
+      argv: [".venv/bin/ruff", "format", "--check", "src/", "tests/", "scripts/", "benchmarks/power35/"]
+    - name: mypy_core
+      argv: [".venv/bin/mypy", "src/power_framework/"]
+    - name: tach_exact
+      argv: [".venv/bin/tach", "check", "--exact"]
+    - name: rust_fmt_check
+      argv: ["cargo", "fmt", "--all", "--", "--check"]
+    - name: rust_clippy
+      argv: ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+  doc_checks:
+    - name: git_diff_check
+      argv: ["git", "diff", "--check"]
+    - name: doc_drift
+      argv: [".venv/bin/python", "scripts/check_doc_drift.py"]
+    - name: mkdocs_strict
+      argv: [".venv/bin/mkdocs", "build", "--strict", "--site-dir", "/tmp/power-mkdocs-check"]
+  integration_checks:
+    - name: contracts_parity
+      argv: [".venv/bin/pytest", "tests/test_contracts_parity.py", "python/power-knowledge/tests", "plugins/power-plugin-mcpfs/tests", "-q", "--no-cov", "--override-ini=addopts=", "-p", "no:tach"]
+    - name: neural_hermetic
+      argv: [".venv/bin/pytest", "tests/test_neural_hermetic_contract.py", "-q", "--no-cov", "--override-ini=addopts=", "-p", "no:tach", "--strict-markers"]
+    - name: maintenance_faults
+      argv: [".venv/bin/pytest", "tests/test_maintenance.py", "tests/test_maintenance_faults.py", "-q", "--no-cov", "--override-ini=addopts=", "-p", "no:tach"]
+    - name: rust_workspace_tests
+      argv: ["cargo", "test", "--workspace"]
+  full_regression:
+    - name: python_full_cov_gate
+      argv: [".venv/bin/pytest", "tests/", "-q", "-m", "not real_neural and not bench", "--cov=src/power_framework/", "--cov-report=term-missing", "--cov-fail-under=70", "-W", "error::ResourceWarning", "-W", "error::pytest.PytestUnraisableExceptionWarning"]
+    - name: rust_workspace_tests
+      argv: ["cargo", "test", "--workspace"]
+    - name: contracts_parity
+      argv: [".venv/bin/pytest", "tests/test_contracts_parity.py", "python/power-knowledge/tests", "plugins/power-plugin-mcpfs/tests", "-q", "--no-cov", "--override-ini=addopts=", "-p", "no:tach"]
+  release_gates:
+    - name: ci_policy
+      argv: [".venv/bin/pytest", "tests/test_ci_policy.py", "-q", "--no-cov", "--override-ini=addopts=", "-p", "no:tach"]
+    - name: complexity_budget
+      argv: [".venv/bin/python", "scripts/complexity_dashboard.py", "--baseline-revision", "v3.4.5", "--require-budget"]
+    - name: release_contract
+      argv: [".venv/bin/pytest", "tests/test_release_contract.py", "-q", "--no-cov", "--override-ini=addopts=", "-p", "no:tach"]
+    - name: outcome_benchmark
+      argv: [".venv/bin/python", "benchmarks/power35/scripts/run_outcome_benchmark.py"]
+    - name: continuity_benchmark
+      argv: [".venv/bin/python", "benchmarks/power35/scripts/run_continuity_benchmark.py"]
+  scheduled_checks:
+    - name: real_neural_optional
+      argv: [".venv/bin/pytest", "tests/", "-m", "real_neural", "-q", "--no-cov", "--override-ini=addopts="]
+
+mandatory_gates:
+  coverage_floor: 70
+  warnings_as_errors: true
+  require_ci: true
+  continue_on_error: false
+  required_checks:
+    - ruff_check
+    - ruff_format_check
+    - mypy_core
+    - tach_exact
+    - doc_drift
+    - contracts_parity
+    - neural_hermetic
+    - maintenance_faults
+    - python_full_cov_gate
+    - rust_fmt_check
+    - rust_clippy
+    - rust_workspace_tests
+    - ci_policy
+    - complexity_budget
+    - release_contract
+
+global_invalidation_triggers:
+  - pyproject.toml
+  - uv.lock
+  - Cargo.toml
+  - Cargo.lock
+  - tests/conftest.py
+  - contracts/*.schema.json
+  - tach.toml
+  - .github/workflows/ci.yml
+  - .github/workflows/release.yml
+
+performance_budgets:
+  mode: informational
+  static_s: 10
+  focused_s: 5
+  domain_unit_s: 60
+  pr_wall_s: 600
+  note: "Calibrated 2026-12-29 on s-book (i7-1165G7, 4-thread cap): collection 2.40s, focused 0.62s, full fast 93.73s, cov gate 95.33s (80.96%), Rust warm 1.27s; informational only."
+
+evidence_requirements:
+  - exact_command
+  - working_directory
+  - exit_code
+  - duration_s
+  - counts_summary
+  - coverage_percent
+
+unsupported_components:
+  - "real_neural local model downloads (disabled in CI via POWER_MODEL_OFFLINE=1)"
+  - "power-plugin-mcpfs standalone packaging outside uv workspace"
+  - "Windows/macOS runtime smoke (deferred in ci.yml)"

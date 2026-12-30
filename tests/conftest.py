@@ -115,6 +115,19 @@ def isolated_search_db(tmp_path: Path, monkeypatch):
     return db
 
 
+@pytest.fixture(autouse=True)
+def _isolate_hf_hub_cache(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep non-real_neural tests hermetic from host model caches and LLM env keys."""
+    if request.node.get_closest_marker("real_neural") is not None:
+        return
+    monkeypatch.delenv("HF_HOME", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hf_hub_cache"))
+
+
 @pytest.fixture
 def sample_vault(tmp_path: Path) -> Path:
     """Create a sample vault directory with valid OKF notes."""
