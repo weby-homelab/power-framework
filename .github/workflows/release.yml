@@ -516,7 +516,7 @@ jobs:
           ref: ${{ needs.signed_tag_admission.outputs.tag_target }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - name: Build the tag-bound wheel and export the image without registry access
@@ -574,13 +574,13 @@ jobs:
             --output power-oci-export/power-web.oci.tar.gpg power-web.oci.tar
           rm -- power-web.oci.tar
       - name: Attest the exact ciphertext and tag-binding receipt
-        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             ${{ runner.temp }}/power-oci-export/power-web.oci.tar.gpg
             ${{ runner.temp }}/power-oci-export/tag-binding.txt
       - name: Upload immutable staging input, not a release asset
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: power-web-oci-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/power-oci-export/
@@ -1516,7 +1516,7 @@ jobs:
       - *validate_tag
       - *verify_key
       - *reject_existing
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.13"
       - name: Install native release tooling
@@ -1603,7 +1603,7 @@ jobs:
             > dist/power-framework.release-receipt.json
           (cd dist && sha256sum -- * > "$RUNNER_TEMP/core-sums" && cp "$RUNNER_TEMP/core-sums" SHA256SUMS && sha256sum --check --strict SHA256SUMS)
       - name: Attest the complete core asset set
-        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:
           subject-path: dist/*
       - *recheck_tag
